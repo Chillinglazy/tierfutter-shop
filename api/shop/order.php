@@ -105,7 +105,7 @@ if (USE_PROCEDURES) {
   json_response(['order_id' => $orderId, 'total' => $total], 201);
 }
 
-// OHNE STORED PROCEDURES (z. B. InfinityFree)
+// OHNE STORED PROCEDURES (Notlösung, DB_PROCEDURES = false)
 // Ab hier alles in einer Transaktion: Warenkorb lesen, Bestellung speichern,
 // Warenkorb leeren, Newsletter. Geht etwas schief, wird nichts gespeichert.
 $pdo->beginTransaction();

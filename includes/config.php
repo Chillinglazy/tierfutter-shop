@@ -15,7 +15,7 @@ set_exception_handler(function (Throwable $e) {
 // DATENBANK-ZUGANGSDATEN: stehen in config.local.php (nicht in Git).
 // Vorlage: config.local.example.php (gleicher Ordner) kopieren und in config.local.php umbenennen.
 if (!is_file(__DIR__ . '/config.local.php')) {
-  json_response(['error' => 'config.local.php fehlt. Siehe README, Abschnitt Installation.'], 500);
+  json_response(['error' => 'config.local.php fehlt. Siehe README, Abschnitt Online stellen.'], 500);
 }
 require __DIR__ . '/config.local.php';
 
@@ -31,8 +31,8 @@ $pdo = new PDO(
 );
 
 // STORED PROCEDURES: Mit DB_PROCEDURES = true in config.local.php ruft die Website
-// alle Abläufe mit CALL auf (database/procedures.sql muss importiert sein, z. B. bei alwaysdata).
-// Fehlt die Einstellung (InfinityFree erlaubt keine Prozeduren), gelten die SQL-Befehle in PHP.
+// alle Abläufe mit CALL auf (database/procedures.sql muss importiert sein; so läuft es bei alwaysdata).
+// Fehlt die Einstellung oder steht sie auf false, gelten als Notlösung die SQL-Befehle in PHP.
 define('USE_PROCEDURES', defined('DB_PROCEDURES') && DB_PROCEDURES === true);
 
 // Prozedur aufrufen, z. B. db_call($pdo, 'sp_warenkorb_anzeigen(?)', [$userId]).

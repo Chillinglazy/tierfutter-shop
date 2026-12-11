@@ -1,5 +1,8 @@
 # Tierfutter-Shop – Verlauf
 
+## Nachtrag 12.12.2026 – nur noch alwaysdata
+Die Website läuft nur noch bei alwaysdata. README, CLAUDE.md/AGENTS.md, STAND, ENTSCHEIDE und docs/ zeigen nur noch den aktuellen Stand: XAMPP-Installation, InfinityFree-Anleitung und überholte Entscheide entfernt. Auch Code-Kommentare, die Meldung im SQL-Editor (admin.js v6) und `config.local.example.php` (jetzt alwaysdata-Vorlage mit `DB_PROCEDURES = true`) angepasst. Neue Regel: .md-Dateien enthalten nur den aktuellen Stand.
+
 ## Nachtrag 12.12.2026 00:25 – Admin-Team dokumentiert
 PR #15 selbst gemerged (neue Regel: Claude merged bei grünen Tests). Die drei Admins (Quang, Aiyana, Dmitri) stehen jetzt in README und `database/update_admin.sql`, mit Platzhaltern statt echter E-Mail-Adressen.
 

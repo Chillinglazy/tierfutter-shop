@@ -6,11 +6,11 @@
 -- Daten werden beim Anlegen nicht verändert; erst ein CALL ändert etwas.
 --
 -- WEBSITE: Ob PHP diese Prozeduren aufruft, steht in includes/config.local.php:
---   DB_PROCEDURES = true  → PHP ruft alles mit CALL auf (z. B. bei alwaysdata, das erlaubt Prozeduren)
---   fehlt / false         → PHP arbeitet mit normalen SQL-Befehlen (InfinityFree erlaubt keine Prozeduren)
+--   DB_PROCEDURES = true  → PHP ruft alles mit CALL auf (so läuft die Website bei alwaysdata)
+--   fehlt / false         → Notlösung: PHP arbeitet mit normalen SQL-Befehlen
 -- Die Prozeduren machen dasselbe wie die SQL-Befehle in PHP.
 --
--- Online (alwaysdata, phpMyAdmin): die Datei procedures-online.sql aus dem Upload-Paket nehmen.
+-- Online (alwaysdata, phpMyAdmin): die Datei 2_procedures-online.sql aus dem Upload-Paket nehmen.
 -- Sie ist gleich, nur ohne den festen Datenbanknamen tierfutter_shop.
 --
 -- Voraussetzung: Datenbank tierfutter_shop mit schema.sql (oder allen update_*.sql).

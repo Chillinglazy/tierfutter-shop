@@ -1,7 +1,7 @@
 -- Tierfutter-Shop – Update: Administrator-Rolle
 -- Für eine bestehende Datenbank: ergänzt in der Tabelle users die Spalte role.
 -- Alle bisherigen Benutzer werden Kunden (role = 'kunde'). Daten bleiben erhalten.
--- Läuft mit MySQL 8 (z. B. MySQL Workbench) und mit MariaDB (XAMPP, phpMyAdmin).
+-- Läuft mit MySQL 8 (MySQL Workbench) und mit MariaDB (alwaysdata, phpMyAdmin).
 -- MySQL Workbench: Datei öffnen → Blitz-Symbol (ganzes Skript ausführen).
 -- phpMyAdmin: Haus-Symbol → Importieren → update_admin.sql auswählen → Importieren.
 -- Zweimal ausführen schadet nicht (die Spalte wird nur angelegt, wenn sie fehlt).

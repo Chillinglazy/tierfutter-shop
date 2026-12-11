@@ -6,7 +6,7 @@ AGB und Datenschutzerklärung. Bestellen geht mit Konto oder als Gast.
 
 - **Frontend:** HTML, CSS, JavaScript (ohne Framework, ohne Build)
 - **Backend:** PHP 8 mit PDO
-- **Datenbank:** MySQL / MariaDB (XAMPP), Datenbank `tierfutter_shop`
+- **Datenbank:** MariaDB bei alwaysdata (lokal zum Üben MySQL 8), mit 25 Stored Procedures
 
 ---
 
@@ -24,17 +24,15 @@ Warenkorb und bestellt. Auch nach dem Login bleibt man auf dieser Seite.
 - Technik: PHP mit PDO (Standard, nicht vorgegeben)
 - Weitere Funktionen sind freiwillig, es gibt keine Vorgaben der Lehrperson
 
-**Umgebung (aktuell)**
-- Website: online bei InfinityFree (PHP 8, MySQL/MariaDB), siehe *Online stellen*
-- Lokal: nur MySQL Community Server 8 mit MySQL Workbench (kein XAMPP mehr).
-  SQL-Dateien in Workbench öffnen und mit dem Blitz-Symbol ausführen.
+**Umgebung**
+- Website: online bei **alwaysdata** (Gratis-Plan *Free*, PHP 8, MariaDB),
+  Adresse `https://<konto>.alwaysdata.net`. Die PHP-Dateien rufen dort die
+  Stored Procedures aus `database/procedures.sql` auf.
+- Dateien hochladen mit FileZilla (FTP) in den Ordner `www/`, Online-Datenbank
+  verwalten mit phpMyAdmin (https://phpmyadmin.alwaysdata.com).
+- Lokal: MySQL Community Server 8 mit MySQL Workbench, nur für die Datenbank
+  (SQL-Datei öffnen, Blitz-Symbol). Die Website selbst läuft nur online.
 - Alle SQL-Skripte laufen mit MySQL 8 und MariaDB.
-
-**Umgebung (früher)**
-- Windows mit XAMPP Control Panel v3.3.0 (Apache, MariaDB 10.4, PHP 8.2)
-- phpMyAdmin oder MySQL Workbench zum Verwalten der Datenbank
-- Eigene Datenbank `tierfutter_shop`. Die vorhandenen Datenbanken
-  `phpmyadmin` und `test` werden nicht verändert.
 
 ---
 
@@ -43,8 +41,8 @@ Warenkorb und bestellt. Auch nach dem Login bleibt man auf dieser Seite.
 | Bereich | Stand |
 |---|---|
 | Landingpage mit Produktfilter (`index.html`, `css/style.css`, `js/script.js`) | ✅ fertig |
-| Produkte aus der Datenbank (`api/shop/products.php`), Änderung in phpMyAdmin sofort sichtbar | ✅ fertig |
-| Datenbankschema mit echten Produkten (`database/schema.sql`) | ✅ fertig, in MariaDB 10.4 (XAMPP) getestet |
+| Produkte aus der Datenbank (`api/shop/products.php`), Änderung in der Datenbank sofort sichtbar | ✅ fertig |
+| Datenbankschema mit echten Produkten (`database/schema.sql`) | ✅ fertig, mit MySQL 8 und MariaDB getestet |
 | Registrierung (Name, E-Mail, Passwort) | ✅ fertig |
 | Login / Logout mit Session und Login-Protokoll | ✅ fertig |
 | Warenkorb in der Datenbank (eingeloggt) | ✅ fertig |
@@ -59,7 +57,7 @@ Warenkorb und bestellt. Auch nach dem Login bleibt man auf dieser Seite.
 | "Meine Pläne": Ernährungspläne im Kundenkonto speichern, anzeigen, löschen (`api/ernaehrungsplan/saved_plans.php`) | ✅ fertig |
 | Mehrere Krankheiten gleichzeitig wählen: kombinierter Plan mit Hinweisen zu Kombinationen | ✅ fertig |
 | AGB- und Datenschutz-Seite (Mustertexte) | ✅ fertig |
-| Online stellen bei InfinityFree: https://tierfutter-shop.great-site.net | ✅ online |
+| Online bei alwaysdata, PHP ruft die Stored Procedures auf | ✅ online |
 | Admin-Rolle und Datenbankverwaltung im Browser (`admin.html`, `api/admin/admin_db.php`), Knopf *⚙ Admin* im Header mit eigenem Admin-Login | ✅ fertig |
 | SQL-Editor im Admin-Bereich: Stored Procedures mit `CALL` aufrufen, Ergebnisse als Tabelle (`api/admin/sql_editor.php`) | ✅ fertig |
 | Echte Zahlung / Lieferung | ❌ nicht geplant (Schulprojekt) |
@@ -67,164 +65,71 @@ Warenkorb und bestellt. Auch nach dem Login bleibt man auf dieser Seite.
 
 ---
 
-## Installation (XAMPP, früherer lokaler Betrieb)
+## Online stellen (alwaysdata)
 
-> Wird nicht mehr verwendet. Die Website läuft bei InfinityFree, lokal gibt es
-> nur noch MySQL 8 mit Workbench. Die Anleitung bleibt für die Dokumentation.
+Die Website läuft bei **alwaysdata** (Gratis-Plan *Free*: 1 GB Speicher, ohne
+Werbung, PHP und MariaDB). Dort darf man eigene Stored Procedures anlegen, und
+die PHP-Dateien rufen die Abläufe mit `CALL` auf.
 
-PHP läuft nur über den Apache-Server, nicht beim Doppelklick auf
-`index.html` und nicht mit "Live Server".
+Alle Pfade im Code sind relativ (`api/shop/products.php`), der Shop läuft
+deshalb direkt im Ordner `www/`. Die Zugangsdaten stehen getrennt vom Code in
+`includes/config.local.php` (nicht in Git).
 
-1. **Projekt für Apache verfügbar machen.** Entweder den Projektordner nach
-   `C:\xampp\htdocs\tierfutter-shop` kopieren bzw. dorthin klonen, oder ihn an
-   seinem Ort lassen und in `htdocs` nur eine Verknüpfung (Junction) darauf
-   anlegen. Dann gibt es keine zweite Kopie. Einmalig in der
-   Eingabeaufforderung (cmd) ausführen, `<Projektordner>` durch den eigenen
-   Pfad ersetzen:
-   ```
-   mklink /J C:\xampp\htdocs\tierfutter-shop "<Projektordner>"
-   ```
-   Wird der Projektordner verschoben oder umbenannt, die Verknüpfung in
-   `htdocs` löschen und neu anlegen. Beim Löschen der Verknüpfung bleibt der
-   Projektordner erhalten.
-2. **Zugangsdaten anlegen:** Im Ordner `includes/` die Datei
-   `config.local.example.php` kopieren und die Kopie in `config.local.php`
-   umbenennen. Für XAMPP passen die Werte so
-   (Benutzer `root`, kein Passwort). Sonst Benutzer und Passwort dort ändern.
-   `config.local.php` wird nicht in Git gespeichert.
-3. **XAMPP Control Panel:** Apache und MySQL starten.
-4. **Datenbank importieren** mit phpMyAdmin:
-   - `http://localhost/phpmyadmin` öffnen
-   - Links oben auf das Haus-Symbol klicken (keine Datenbank auswählen)
-   - Reiter *Importieren* → *Datei auswählen* → `database/schema.sql` → unten *Importieren*
-   - Links erscheint `tierfutter_shop` mit 14 Tabellen, `products` enthält 21 Produkte
-   - **Achtung:** Das Skript löscht die Tabellen in `tierfutter_shop` und
-     legt sie neu an. Alle Benutzer, Warenkörbe und Bestellungen gehen dabei
-     verloren. Die Datenbanken `phpmyadmin` und `test` werden nicht verändert.
-   - **Bestehende Datenbank ohne Bestellungen?** Statt `schema.sql` nur
-     `database/update_orders.sql` importieren. Das Skript legt nur die
-     Tabellen `orders`, `order_items` und `newsletter` an, alle anderen Daten
-     bleiben erhalten.
-   - **Bestehende Datenbank ohne Ernährungsplan?** Zusätzlich
-     `database/update_ernaehrungsplan.sql` importieren. Das Skript legt
-     `conditions`, `plan_steps`, `product_conditions`, `combination_notes`,
-     `saved_plans` und `saved_plan_conditions` an und ergänzt die
-     Diät-Produkte (IDs 9 bis 22). Alle anderen Daten bleiben erhalten. Wer
-     eine ältere Version schon importiert hat, importiert die Datei einfach
-     noch einmal: Sie rüstet fehlende Teile nach und übernimmt gespeicherte
-     Pläne in die neue Struktur.
-   - **Bestehende Datenbank ohne Admin-Rolle?** Zusätzlich
-     `database/update_admin.sql` importieren. Das Skript ergänzt in `users`
-     die Spalte `role` (alle bisherigen Benutzer sind `kunde`). Es läuft mit
-     MariaDB (XAMPP) und mit MySQL 8 (z. B. MySQL Workbench, dort das ganze
-     Skript mit dem Blitz-Symbol ausführen).
-5. **Im Browser öffnen:** `http://localhost/tierfutter-shop/`
-6. **Admin festlegen (optional):** In phpMyAdmin → `tierfutter_shop` →
-   Reiter *SQL* ausführen:
-   `UPDATE users SET role = 'admin' WHERE email = 'deine@email.ch';`
-   Danach im Header auf *⚙ Admin* klicken und mit diesem Konto im
-   Admin-Login anmelden. Erst dann öffnet sich die Datenbankverwaltung
-   (`admin.html`).
-
----
-
-## Online stellen (InfinityFree)
-
-**Live:** https://tierfutter-shop.great-site.net (kostenloses Hosting bei
-InfinityFree, PHP 8 und MySQL/MariaDB).
-
-Der Code musste dafür kaum geändert werden: Alle Pfade sind relativ
-(`api/shop/products.php`), der Shop läuft deshalb im Hauptordner (`htdocs/`)
-genauso wie lokal im Unterordner `tierfutter-shop/`. Die Zugangsdaten stehen
-schon getrennt vom Code in `includes/config.local.php`.
+**Schalter `DB_PROCEDURES`:** In `includes/config.local.php` steht
+`const DB_PROCEDURES = true;`. Dann rufen die PHP-Dateien die Prozeduren aus
+`database/procedures.sql` auf (`db_call()` in `includes/config.php`). Steht dort
+`false`, arbeiten dieselben Dateien mit Prepared Statements direkt in PHP. Das
+ist die Notlösung, falls die Prozeduren einmal fehlen. Nur
+`api/admin/admin_db.php` (Datenbankverwaltung) arbeitet immer mit normalem
+SQL, weil Tabellen und Spalten dort erst zur Laufzeit feststehen.
 
 ### Ablauf
 
-1. **Konto und Website:** Auf infinityfree.com registrieren, im Client Area
-   *Create Account* und eine Subdomain wählen (hier
-   `tierfutter-shop.great-site.net`).
-2. **Datenbank anlegen:** Im Control Panel unter *MySQL Databases* eine
-   Datenbank erstellen (Name `shop` → `if0_<Kontonummer>_shop`). Oben stehen
-   *MySQL Hostname* (z. B. `sql301.infinityfree.com`), *Username* und
-   *Password* (Augen-Symbol).
-3. **Datenbank importieren:** Neben der Datenbank auf *Admin* (phpMyAdmin),
-   links die Datenbank anklicken, *Importieren*. Importiert wird `schema.sql`
-   **ohne** die Zeilen `CREATE DATABASE …` und `USE tierfutter_shop;` (auf
-   Shared Hosting ist der Datenbankname vorgegeben) und mit
-   `SET NAMES utf8mb4;` am Anfang (damit Umlaute stimmen). Im lokalen
-   Upload-Paket heisst diese Datei `datenbank-import.sql`.
-4. **Dateien hochladen:** Im *File Manager* den Ordner `htdocs/` öffnen, die
-   Beispieldatei löschen und hochladen: `index.html`, `agb.html`,
-   `datenschutz.html`, `.htaccess`, `api/`, `css/`, `js/`, `assets/`,
-   `includes/` (am einfachsten als ZIP hochladen und dort entpacken).
-   `index.html` muss direkt in `htdocs/` liegen. Nicht hochladen: `.git/`,
-   `database/`, `Abgabe/`, `README.md`, `CLAUDE.md`, `EER-Diagramm.png`.
-5. **Zugangsdaten:** Auf dem Server `includes/config.local.php` mit Host,
-   Datenbankname, Benutzer und Passwort aus Schritt 2 füllen (Vorlage
-   `config.local.example.php`; der Host ist **nicht** `localhost`).
-6. **Testen:** Adresse öffnen, Produkte erscheinen, registrieren, bestellen,
-   Ernährungsplan ausprobieren. Optional unter *Free SSL Certificates* ein
-   Zertifikat für `https://` anlegen.
+Ausführlich steht er in `ANLEITUNG.md` im lokalen Upload-Paket
+`online-upload-alwaysdata/`. Das Paket ist nicht in Git, weil es die echten
+Zugangsdaten enthält.
 
-**Update Datenbankverwaltung (Admin):** Auf dem Server diese Dateien neu
-hochladen bzw. ersetzen: `index.html`, `admin.html`, `js/script.js`,
-`js/admin.js`, `css/admin.css`, `api/admin/admin_db.php`, `api/admin/admin_login.php`,
-`api/konto/login.php`, `api/konto/session.php`, `includes/config.php` (die vorhandene
-`includes/config.local.php` **nicht** überschreiben, sonst ist das
-Datenbank-Passwort weg). In phpMyAdmin der
-Online-Datenbank (Reiter *SQL*) den Inhalt von `database/update_admin.sql`
-**ohne** die Zeile `USE tierfutter_shop;` ausführen und danach das eigene Konto mit `UPDATE users SET role = 'admin' WHERE email = '…';`
-zum Admin machen (ohne `USE`, der Datenbankname ist vorgegeben).
-
-Das lokale Upload-Paket (Ordner `online-upload/`: `htdocs/`, ZIP,
-`datenbank-import.sql`, `ANLEITUNG.md`) ist in `.gitignore` eingetragen,
-weil seine `config.local.php` das echte Passwort enthält.
-
-## Online stellen mit Stored Procedures (alwaysdata)
-
-InfinityFree erlaubt keine Stored Procedures. Bei **alwaysdata** (Gratis-Plan
-„Free“: 1 GB Speicher, ohne Werbung, PHP und MariaDB) darf man eigene
-Prozeduren anlegen. Dort ruft die Website die Abläufe mit `CALL` auf.
-
-**Schalter statt zweiter Code-Version:** In `includes/config.local.php` steht
-`const DB_PROCEDURES = true;`. Dann rufen die PHP-Dateien die Prozeduren aus
-`database/procedures.sql` auf (`db_call()` in `includes/config.php`). Fehlt die
-Zeile (wie auf InfinityFree) oder steht `false`, arbeiten dieselben Dateien wie
-bisher mit Prepared Statements. So bleibt die InfinityFree-Seite unverändert
-lauffähig, und beide Anbieter bekommen exakt denselben Code.
-Nur `api/admin/admin_db.php` (Datenbankverwaltung) arbeitet immer mit normalem
-SQL, weil Tabellen und Spalten dort erst zur Laufzeit feststehen.
-
-Ablauf in Kurzform (ausführlich in `ANLEITUNG.md` im Upload-Paket
-`online-upload-alwaysdata/`):
-
-1. Konto auf alwaysdata.com (Plan *Free*), Website `<konto>.alwaysdata.net`.
-2. Im Panel *Datenbanken → MySQL* eine Datenbank `<konto>_shop` anlegen.
-3. In phpMyAdmin (https://phpmyadmin.alwaysdata.com) die Datenbank wählen und
-   nacheinander importieren: `1_datenbank-import.sql` (= `schema.sql` ohne
-   `CREATE DATABASE`/`USE`), dann `2_procedures-online.sql` (=
-   `procedures.sql` ohne den festen Datenbanknamen `tierfutter_shop.`).
-4. Dateien per FTP (FileZilla) in den Ordner `www/` hochladen.
+1. Konto auf alwaysdata.com (Plan *Free*), Website `<konto>.alwaysdata.net`,
+   Root-Ordner `/www/`, PHP 8.1 oder neuer.
+2. Im Panel *Databases → MySQL* eine Datenbank `<konto>_shop` anlegen.
+3. In phpMyAdmin (https://phpmyadmin.alwaysdata.com) links die Datenbank
+   anklicken und nacheinander importieren: `1_datenbank-import.sql` (=
+   `schema.sql` ohne `CREATE DATABASE`/`USE`, der Datenbankname ist
+   vorgegeben), dann `2_procedures-online.sql` (= `procedures.sql` ohne den
+   festen Datenbanknamen `tierfutter_shop.`).
+4. Dateien mit FileZilla in den Ordner `www/` hochladen: `index.html`,
+   `admin.html`, `agb.html`, `datenschutz.html`, `.htaccess`, `api/`, `css/`,
+   `js/`, `assets/`, `includes/`. `index.html` muss direkt in `www/` liegen
+   (nicht `www/www/`). Nicht hochladen: `.git/`, `database/`, `docs/`,
+   `archiv/`, `tools/`, `Abgabe/`, die `.md`-Dateien.
 5. `www/includes/config.local.php` mit Host `mysql-<konto>.alwaysdata.net`,
-   Datenbank, Benutzer, Passwort und `DB_PROCEDURES = true` hochladen.
+   Datenbank, Benutzer, Passwort und `DB_PROCEDURES = true` hochladen
+   (Vorlage `config.local.example.php`).
+6. Admins festlegen: im Shop registrieren, dann im Admin-Bereich
+   `CALL sp_rolle_aendern(<user_id>, 'admin');` oder in phpMyAdmin
+   `UPDATE users SET role = 'admin' WHERE email = '…';`.
+
+**Update hochladen:** Nur die geänderten Dateien mit FileZilla in die
+bestehenden Ordner unter `www/` ziehen. `www/includes/config.local.php`
+**nie** überschreiben (dort steht das echte Datenbank-Passwort). Danach im
+Browser **Strg + F5**.
 
 ### Fehlersuche
 
 Der Shop zeigt Fehlerdetails absichtlich nicht im Browser. Am schnellsten
 grenzt man einen Fehler ein, indem man die API direkt aufruft:
-`https://tierfutter-shop.great-site.net/api/shop/products.php`.
+`https://<konto>.alwaysdata.net/api/shop/products.php`.
 
 | Anzeige | Ursache | Lösung |
 |---|---|---|
-| `Serverfehler. Bitte später erneut versuchen.` | Keine Verbindung zur Datenbank | Passwort, Host und Datenbankname in `includes/config.local.php` prüfen. **So war es beim ersten Test:** Es stand noch der Platzhalter statt des MySQL-Passworts drin, deshalb erschienen keine Produkte. |
-| `config.local.php fehlt` | Datei nicht hochgeladen | Datei nach `htdocs/includes/` legen |
-| Seite nicht gefunden (404) | Dateien im falschen Ordner, z. B. `htdocs/htdocs/` | Inhalt eine Ebene höher verschieben |
-| `{"products":[]}` | Import in eine andere Datenbank | Richtige Datenbank anklicken, Import wiederholen |
-| Umlaute kaputt (`Ã¼`) | Import ohne UTF-8 | Import mit `SET NAMES utf8mb4;` wiederholen |
-| Symbole im Ernährungsplan als `?` oder `??` | Datenbank wurde mit Zeichensatz `latin1` angelegt (Standard bei InfinityFree). Die Tabellen bekamen diesen Zeichensatz, Emojis lassen sich darin nicht speichern. **So war es beim zweiten Upload.** | Online-Variante von `database/update_utf8mb4.sql` (ohne `USE`) importieren. Seitdem legt `schema.sql` jede Tabelle ausdrücklich mit `utf8mb4` an. |
-| alwaysdata: `Serverfehler`, obwohl die Zugangsdaten stimmen | `2_procedures-online.sql` fehlt (PROCEDURE … does not exist) | `2_procedures-online.sql` in die richtige Datenbank importieren oder vorübergehend `DB_PROCEDURES = false` setzen |
-| Produkte als JSON, Seite trotzdem leer | Alte Dateien im Browser-Cache | **Strg + F5** |
-| Neue Knöpfe/Änderungen fehlen nach dem Upload (z. B. *⚙ Admin*) | Browser zeigt die alte `index.html` aus dem Cache | **Strg + F5** oder Inkognito-Fenster. Seit dem 20.11.2026 sagt `.htaccess` dem Browser, HTML-Seiten nicht zwischenzuspeichern. |
+| `Serverfehler. Bitte später erneut versuchen.` | Keine Verbindung zur Datenbank oder Prozeduren fehlen | Host, Datenbankname, Benutzer und Passwort in `www/includes/config.local.php` prüfen (kein Platzhalter mehr drin). In phpMyAdmin prüfen, ob unter *Prozeduren* die `sp_…` stehen, sonst `2_procedures-online.sql` importieren. |
+| `config.local.php fehlt` | Datei nicht hochgeladen | Datei nach `www/includes/` legen |
+| Seite nicht gefunden (404) | Dateien im falschen Ordner, z. B. `www/www/` | Inhalt eine Ebene höher verschieben |
+| `{"products":[]}` | Import in eine andere Datenbank | Links `<konto>_shop` anklicken, Import wiederholen |
+| Umlaute kaputt (`Ã¼`) | Import ohne UTF-8 | Import wiederholen; jedes Skript beginnt mit `SET NAMES utf8mb4;` |
+| Symbole im Ernährungsplan als `?` oder `??` | Tabellen mit Zeichensatz `latin1` statt `utf8mb4` | Online-Variante von `database/update_utf8mb4.sql` (ohne `USE`) importieren. `schema.sql` legt jede Tabelle ausdrücklich mit `utf8mb4` an. |
+| Prozeduren-Import: „access denied“ | Benutzer darf keine Prozeduren anlegen | alwaysdata-Support fragen; bis dahin `DB_PROCEDURES = false` setzen |
+| Neue Knöpfe/Änderungen fehlen nach dem Upload | Browser zeigt alte Dateien aus dem Cache | **Strg + F5** oder Inkognito-Fenster. `.htaccess` sagt dem Browser, HTML-Seiten nicht zwischenzuspeichern. |
 
 ---
 
@@ -245,7 +150,7 @@ tierfutter-shop/
 │   ├── ernaehrungsplan/ Ernährungsplan und gespeicherte Pläne
 │   └── admin/          Admin-Login, Datenbankverwaltung, SQL-Editor
 ├── includes/           PHP-Dateien, die nur eingebunden werden (gesperrt)
-├── database/           SQL-Skripte für phpMyAdmin (gesperrt)
+├── database/           SQL-Skripte für Workbench und phpMyAdmin (gesperrt)
 ├── tools/optik/        Optik-Prüfer (klickt alles an, findet optische Fehler; nicht hochladen)
 ├── docs/               Projekt-Konzept, Anleitung Optik-Prüfer (nicht hochladen)
 ├── archiv/             Sicherungen und alte Dateien (nicht hochladen)
@@ -299,7 +204,7 @@ VS-Code-Datei sowie versteckte Dateien und Ordner wie `.git` und
 | `database/update_ernaehrungsplan.sql` | Nur die Ernährungsplan-Tabellen, gespeicherte Pläne und Diät-Produkte (für eine bestehende Datenbank) |
 | `database/update_admin.sql` | Nur die Spalte `users.role` für die Admin-Rolle (für eine bestehende Datenbank) |
 | `database/update_utf8mb4.sql` | Stellt alle Tabellen auf `utf8mb4` um und trägt die Symbole der Krankheiten neu ein (wenn sie als `?` erscheinen) |
-| `database/procedures.sql` | 25 Stored Procedures (Produkte, Registrieren, Login, Warenkorb, Bestellen auch als Gast, Meine Bestellungen, Ernährungsplan, Meine Pläne, Umsatz pro Produkt, Rolle ändern); in Workbench zum Ausprobieren, bei alwaysdata ruft die Website sie auf (`DB_PROCEDURES = true`) |
+| `database/procedures.sql` | 25 Stored Procedures (Produkte, Registrieren, Login, Warenkorb, Bestellen auch als Gast, Meine Bestellungen, Ernährungsplan, Meine Pläne, Umsatz pro Produkt, Rolle ändern); die Website ruft sie bei alwaysdata auf (`DB_PROCEDURES = true`), in Workbench zum Ausprobieren |
 | `.gitignore` | Dateien, die nicht in Git gespeichert werden (z. B. `config.local.php`) |
 | `Tierfutter-Shop.code-workspace` | VS-Code-Arbeitsbereich (Einrückung 2 Leerzeichen) |
 
@@ -483,9 +388,9 @@ Kardinalitäten:
 
 **Die Regeln gelten automatisch.** Man muss nichts konfigurieren. Sie stehen
 als `ON DELETE …` direkt in den Fremdschlüsseln der Tabellen (`schema.sql`,
-`update_orders.sql`, `update_ernaehrungsplan.sql`). Sobald die Datei importiert ist, setzt MariaDB sie bei
-jedem Löschen selbst durch, egal ob in phpMyAdmin, MySQL Workbench oder per
-SQL-Befehl.
+`update_orders.sql`, `update_ernaehrungsplan.sql`). Sobald die Datei importiert ist, setzt die Datenbank sie bei
+jedem Löschen selbst durch, egal ob in phpMyAdmin, MySQL Workbench, in der
+Datenbankverwaltung der Website oder per SQL-Befehl.
 
 **Sie reagieren nur, wenn jemand etwas löscht.** Von selbst wird nie etwas
 gelöscht, und auch die Website löscht weder Benutzer noch Produkte.
@@ -503,7 +408,7 @@ gelöscht, und auch die Website löscht weder Benutzer noch Produkte.
 | `orders.user_id` | `SET NULL` | User gelöscht → seine Bestellungen **bleiben**, nur `user_id` wird leer (Aufbewahrungspflicht für Geschäftsunterlagen) |
 | `order_items.product_id` | `RESTRICT` | Ein Produkt, das schon bestellt wurde, **kann nicht gelöscht werden**. Die Datenbank lehnt das Löschen mit einer Fehlermeldung ab. |
 
-Beispiele in phpMyAdmin:
+Beispiele:
 
 | Du löschst … | Was automatisch passiert |
 |---|---|
@@ -513,7 +418,8 @@ Beispiele in phpMyAdmin:
 | ein Produkt, das nie bestellt wurde | Es wird gelöscht, auch aus allen Warenkörben. |
 
 Die Regeln ansehen: in phpMyAdmin eine Tabelle öffnen (z. B. `order_items`)
-→ *Struktur* → *Beziehungsansicht*.
+→ *Struktur* → *Beziehungsansicht*, oder in Workbench die Tabelle mit
+*Alter Table* → Reiter *Foreign Keys* öffnen.
 
 Ausserdem speichert `order_items` Name und Preis zum Bestellzeitpunkt. Ändert
 sich später der Produktpreis, bleibt die alte Bestellung korrekt.
@@ -648,15 +554,15 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
 
 ## Bearbeiten
 
-- **Produkte ändern:** nur in der Datenbank. In phpMyAdmin `tierfutter_shop`
-  → `products` → bei der Zeile *Bearbeiten* (oder *Einfügen* für ein neues
-  Produkt). Danach die Website neu laden (F5), die Änderung ist sofort da.
+- **Produkte ändern:** nur in der Datenbank: im Admin-Bereich der Website
+  (Tabelle `products`, Zeile bearbeiten oder hinzufügen) oder in phpMyAdmin
+  bei alwaysdata (`<konto>_shop` → `products` → *Bearbeiten*). Danach die Website neu laden (F5), die Änderung ist sofort da.
   - `animal`, `food_type`, `special` und `taste` genau wie im Filter-Dropdown
     von `index.html` schreiben (z. B. `Hund`, `Nassfutter`), sonst findet der
     Filter das Produkt nicht. Neue Werte zusätzlich als `<option>` in
     `index.html` eintragen.
   - `description` ist die Textzeile unter dem Produktnamen.
-  - Änderungen in phpMyAdmin stehen nicht in `schema.sql`. Wer sie behalten
+  - Änderungen in der Datenbank stehen nicht in `schema.sql`. Wer sie behalten
     will, trägt sie dort auch ein. Ein neuer Import setzt sonst alle
     Produkte auf den Stand von `schema.sql` zurück.
 - **Im Browser (Admin):** Im Header *⚙ Admin* klicken und im Admin-Login mit
@@ -684,12 +590,12 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
 3. Menge im Warenkorb ändern, Seite neu laden: Der Login und der Warenkorb bleiben.
 4. Logout: Warenkorb ist leer. Wieder einloggen: Der Warenkorb ist wieder da.
 5. Mit falschem Passwort einloggen: "E-Mail oder Passwort ist falsch."
-6. In phpMyAdmin prüfen: `users`, `carts`, `login_log`, `cart_items` sind gefüllt.
-7. In phpMyAdmin den Preis eines Produkts ändern, Website neu laden: Der neue Preis erscheint.
+6. Im Admin-Bereich oder in phpMyAdmin prüfen: `users`, `carts`, `login_log`, `cart_items` sind gefüllt.
+7. Im Admin-Bereich den Preis eines Produkts ändern, Website neu laden: Der neue Preis erscheint.
 8. Als Gast bestellen, ohne AGB-Häkchen: Bestellen ist nicht möglich. Mit
    Häkchen: "Danke … Bestellung Nr. …", der Warenkorb ist leer.
 9. Eingeloggt bestellen, danach "Bestellungen" im Header öffnen: Die Bestellung erscheint.
-10. In phpMyAdmin prüfen: `orders`, `order_items` und (mit Häkchen) `newsletter` sind gefüllt.
+10. Im Admin-Bereich oder in phpMyAdmin prüfen: `orders`, `order_items` und (mit Häkchen) `newsletter` sind gefüllt.
 11. Ernährungsplan: Katze + Übergewicht → Plan mit "Katzen niemals hungern lassen" und dem Produkt "Leicht & Fit" (Katze). Hund + Diabetes → Futter-Zeile nur für Hunde. Ein Produkt aus dem Plan in den Warenkorb legen.
 12. Katze + Chronische Nierenerkrankung + Diabetes wählen → Hinweis "Mehrere Krankheiten" mit Text zu Niere + Diabetes, zwei Abschnitte und ein gemeinsamer Bereich "Empfohlene Produkte".
 13. Als Gast "Einloggen und Plan speichern" → Login. Eingeloggt "Plan speichern", dann im Header "Meine Pläne": Plan anzeigen und löschen.
@@ -700,7 +606,7 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
 `database/procedures.sql` legt 25 gespeicherte Prozeduren an. Sie machen
 dasselbe wie die PHP-Dateien, laufen aber direkt in der Datenbank. Die ersten
 10 sind die wichtigsten Abläufe zum Zeigen, die weiteren 14 braucht die
-Website zusätzlich, wenn sie mit `DB_PROCEDURES = true` läuft (alwaysdata).
+Website zusätzlich (bei alwaysdata läuft sie mit `DB_PROCEDURES = true`).
 `sp_rolle_aendern` ist für Admins im SQL-Editor gedacht.
 MySQL Workbench: Datei öffnen, Blitz-Symbol, danach z. B.:
 
@@ -746,10 +652,8 @@ CALL sp_umsatz_pro_produkt();
 Fehler meldet eine Prozedur mit `SIGNAL` (z. B. „Der Warenkorb ist leer.“),
 Transaktionen werden bei einem Fehler mit `ROLLBACK` zurückgesetzt.
 Ob die Website die Prozeduren aufruft, entscheidet `DB_PROCEDURES` in
-`includes/config.local.php` (siehe *Online stellen mit Stored Procedures*).
-InfinityFree erlaubt keine Stored Procedures: dort `procedures.sql` nicht
-importieren und `DB_PROCEDURES` weglassen. Getestet mit MySQL 8 (Workbench)
-und MariaDB 10.11.
+`includes/config.local.php` (siehe *Online stellen*). Getestet mit MySQL 8
+(Workbench) und MariaDB 10.11.
 
 ### SQL-Editor im Admin-Bereich
 
@@ -781,10 +685,9 @@ Zwei Sonderfälle:
   Datenbankverwaltung), und der letzte Admin bleibt immer Admin. Der User
   meldet sich danach neu im Admin-Bereich an.
 
-Auf InfinityFree gibt es keine Prozeduren: Der Editor zeigt dann einen
-Hinweis statt der Liste. Sind die Prozeduren importiert, aber
-`DB_PROCEDURES` ist nicht `true`, funktioniert der Editor trotzdem (mit
-Hinweis, dass die Website selbst sie nicht nutzt).
+Fehlen die Prozeduren in der Datenbank, zeigt der Editor einen Hinweis statt
+der Liste. Steht `DB_PROCEDURES` nicht auf `true`, funktioniert der Editor
+trotzdem (mit Hinweis, dass die Website selbst sie nicht nutzt).
 
 ## Entscheidungen im Projektverlauf
 
@@ -795,23 +698,22 @@ aufgebaut ist:
 |---|---|---|
 | Warenkorb vor dem Login | Als Gast im Browser (`localStorage`), beim Login oder bei der Registrierung in die Datenbank übernommen | `carts` braucht einen User. So geht der Gast-Warenkorb trotzdem nicht verloren. |
 | Ein Warenkorb pro User | Wird bei der Registrierung angelegt, beim Login nötigenfalls nachgeholt | Erfüllt die 1 : 1-Beziehung `users` – `carts` |
-| Produkte | Zuerst fest in `script.js`, dann in die Datenbank verschoben (`products.php`) | Preise und Namen nur an einer Stelle ändern, in phpMyAdmin |
+| Produkte | Zuerst fest in `script.js`, dann in die Datenbank verschoben (`products.php`) | Preise und Namen nur an einer Stelle ändern, in der Datenbank |
 | `schema.sql` | Fehlte zu Beginn und wurde nach dem geplanten Datenmodell neu erstellt, danach um Produkt- und Bestelltabellen erweitert | Eine Datei, mit der sich die ganze Datenbank aufbauen lässt |
 | Bestellen | Auch als Gast möglich, mit Kontaktdaten, Lieferadresse, Pflicht-Zustimmung zu AGB und Datenschutz, Newsletter freiwillig | Realistischer Ablauf eines Online-Shops |
 | Zahlung | Nur die Zahlungsart wird gespeichert, keine Kartendaten | Kartendaten dürfen nur zertifizierte Zahlungsanbieter verarbeiten (PCI DSS) |
 | Löschregeln | Standard `CASCADE`, Ausnahmen `SET NULL` (Bestellungen bleiben) und `RESTRICT` (bestellte Produkte) | Bestellungen sind Geschäftsunterlagen und müssen erhalten bleiben |
 | Ordnerstruktur | Dateien nach Aufgabe sortiert (`api/`, `includes/`, `database/` …), nicht öffentliche Ordner gesperrt | Übersicht und Sicherheit |
 | API-Unterordner (2026-11-27) | Die 12 PHP-Dateien in `api/` nach Thema aufgeteilt: `konto/`, `shop/`, `ernaehrungsplan/`, `admin/` | Man findet eine Datei schneller und sieht sofort, wozu sie gehört |
-| Stored Procedures (2026-11-27) | Abläufe zusätzlich als Prozeduren in `database/procedures.sql`; PHP ruft sie nicht auf, sondern nutzt weiter Prepared Statements | InfinityFree erlaubt auf dem Gratis-Hosting keine Stored Procedures, die Live-Seite muss trotzdem laufen |
-| Umzug zu alwaysdata (2026-11-27) | Schalter `DB_PROCEDURES` in `config.local.php`: `true` = PHP ruft die Prozeduren mit `CALL` auf, sonst Prepared Statements wie bisher. Kein eigener Branch. | alwaysdata erlaubt Prozeduren. Mit dem Schalter läuft derselbe Code bei beiden Anbietern, InfinityFree muss nichts ändern, und Fehler müssen nicht in zwei Versionen behoben werden. |
-| Ernährungsplan | Pläne in der Datenbank (`conditions`, `plan_steps`), Produkte über `product_conditions` verknüpft, neuer Wert `Diät` im Spezialfutter-Filter | Pläne und Zuordnungen lassen sich in phpMyAdmin ändern, ohne Code anzupassen. Unterschiede zwischen Hund und Katze (z. B. Diabetes) über `plan_steps.animal`. |
+| Stored Procedures | Die Abläufe stehen als Prozeduren in `database/procedures.sql`, PHP ruft sie mit `CALL` auf (Schalter `DB_PROCEDURES = true` in `config.local.php`). Der Weg mit Prepared Statements bleibt im Code als Notlösung (`DB_PROCEDURES = false`). | Die Logik liegt in der Datenbank und lässt sich in Workbench und im SQL-Editor vorführen. Fehlen die Prozeduren einmal, läuft der Shop trotzdem weiter. |
+| Ernährungsplan | Pläne in der Datenbank (`conditions`, `plan_steps`), Produkte über `product_conditions` verknüpft, neuer Wert `Diät` im Spezialfutter-Filter | Pläne und Zuordnungen lassen sich in der Datenbank ändern, ohne Code anzupassen. Unterschiede zwischen Hund und Katze (z. B. Diabetes) über `plan_steps.animal`. |
 | Ernährungsplan für Kunden | Bereich nach oben verschoben, Auswahl mit Kacheln statt Dropdowns, Pläne im Konto speicherbar | Kunden sollen den Plan selbst finden, übersichtlich auswählen und später wieder öffnen können |
 | Mehrere Krankheiten | Mehrfachauswahl, pro Krankheit ein Abschnitt, empfohlene Produkte in einem gemeinsamen Bereich (ohne Doppelte, mit "Passt zu"), Hinweise zu Kombinationen in `combination_notes`, gespeicherte Pläne über `saved_plan_conditions` (N : M) | Ein Tier kann mehrere Krankheiten haben. Ein automatisch gemischter Plan wäre medizinisch nicht sicher, darum entscheidet die Tierarztpraxis, was Vorrang hat. |
 | Bestehende Produkte im Plan | Nur dort zugeordnet, wo sie passen (Senior-Futter bei Gelenkproblemen), für alle Kategorien zusätzlich neue Diät-Produkte | «Getreidefrei» ist z. B. nicht automatisch für Allergiker geeignet |
 | Zugangsdaten | In `includes/config.local.php`, nicht in Git | Passwörter gehören nicht in ein öffentliches Repository |
 | Datenbankverwaltung | Eigene Seite `admin.html` mit Rolle `admin` in `users`, Änderungen über feste Aktionen (Zeilen, Tabellen, Spalten) statt freiem SQL-Feld; Shop-Tabellen geschützt | Admins sollen ohne phpMyAdmin arbeiten können. Ein freies SQL-Feld könnte mit einem Tippfehler den ganzen Shop löschen. |
 | SQL-Editor (2026-11-27) | Im Admin-Bereich ein Eingabe- und Ausgabefenster, aber nur für `CALL` von Prozeduren `sp_…`; der Server zerlegt den Befehl und setzt Werte über Platzhalter ein | Prozeduren sollen sich auf der Website vorführen lassen. Ein freies SQL-Feld bleibt zu gefährlich (siehe Datenbankverwaltung), Prozeduren machen nur, was in `procedures.sql` festgelegt ist. |
-| Hosting | Kostenlos bei InfinityFree, Upload über den Dateimanager, Datenbank mit angepasster `schema.sql` | Schulprojekt ohne Budget; PHP und MySQL wie lokal, kein Code-Umbau nötig. Auf Shared Hosting ist der Datenbankname vorgegeben, darum ohne `CREATE DATABASE`/`USE`. |
+| Hosting | Kostenlos bei alwaysdata (Plan *Free*), Upload mit FileZilla nach `www/`, Datenbank mit angepasster `schema.sql` und `procedures.sql` | Schulprojekt ohne Budget; alwaysdata erlaubt Stored Procedures und zeigt keine Werbung. Der Datenbankname ist vorgegeben (`<konto>_shop`), darum ohne `CREATE DATABASE`/`USE`. |
 
 ## Hinweise
 

@@ -148,7 +148,7 @@ $procs = procedures($pdo);
 $proc = $procs[strtolower($name)] ?? null;
 if ($proc === null) {
   sql_error($procs === []
-    ? 'In dieser Datenbank gibt es keine Prozeduren. Auf InfinityFree sind Stored Procedures nicht erlaubt; bei alwaysdata zuerst 2_procedures-online.sql importieren.'
+    ? 'In dieser Datenbank gibt es keine Prozeduren. Zuerst 2_procedures-online.sql in phpMyAdmin importieren.'
     : "Die Prozedur $name gibt es nicht. Erlaubt sind nur Prozeduren sp_… aus der Liste.");
 }
 
