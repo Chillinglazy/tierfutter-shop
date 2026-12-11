@@ -27,7 +27,7 @@ So ist das Projekt organisiert, damit jede neue Sitzung sofort weiterarbeiten ka
 3. Ändern. Bei CSS/JS die `?v=N` in den HTML-Dateien erhöhen.
 4. Testen: `php -l` für alle PHP-Dateien, Testserver mit Test-DB (siehe `docs/optik-pruefer.md`), beide Modi `DB_PROCEDURES` true/false, wenn PHP betroffen. Bei sichtbaren Änderungen Optik-Prüfer.
 5. Doku: README.md, CLAUDE.md, STAND.md (abhaken ✅), verlauf.md.
-6. Commit, Branch pushen, Pull Request öffnen. **Der Nutzer merged auf main.**
+6. Commit, Branch pushen, Pull Request öffnen und **selbst auf main mergen, wenn alle Tests grün sind** (seit 12.12.2026).
 7. Lokalen Ordner `C:\Users\qhuyn\Desktop\Web-App-projects\tierfutter-shop` nachziehen: Git dort erreicht GitHub nicht → git bundle in den Ordner legen, daraus holen, Bundle danach nach `archiv/`.
 8. Wenn online betroffen: Upload-Paket erneuern und Schritt-für-Schritt-Anleitung geben (InfinityFree Dateimanager, alwaysdata FileZilla/phpMyAdmin, lokal MySQL Workbench).
 

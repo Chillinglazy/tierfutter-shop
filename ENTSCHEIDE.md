@@ -9,6 +9,7 @@ Technische Entscheide zum Shop selbst (Warenkorb, Löschregeln, Zahlung …) ste
 | 23.10.2026 | Zugangsdaten nur in `includes/config.local.php`, nie in git | Passwörter gehören nicht ins Repository |
 | 06.11.2026 | Ernährungsplan in der Datenbank (`conditions`, `plan_steps`, `product_conditions`), 14 Diät-Produkte | Pläne ohne Code-Änderung pflegbar |
 | 06.11.2026 | Claude arbeitet auf Branches + Pull Requests, ich merge selbst auf main | Kontrolle über main; lokale Sicherheitsregel blockiert Merges durch Claude |
+| 12.12.2026 | Claude merged/pusht ab jetzt selbst auf main, wenn alle Tests grün sind (ersetzt den Entscheid vom 06.11.) | schneller fertig, ich muss nicht jeden PR selbst mergen |
 | 06.11.2026 | Änderungen direkt im lokalen Ordner `C:\Users\qhuyn\Desktop\Web-App-projects\tierfutter-shop` | dort arbeite ich, kein Hin- und Herkopieren |
 | 13.11.2026 | Hosting kostenlos bei InfinityFree | kein Budget, PHP + MySQL wie lokal |
 | 20.11.2026 | Kein XAMPP mehr: lokal nur MySQL 8 + Workbench, Website nur online | eigene Arbeitsumgebung; Anleitungen für Workbench/InfinityFree |
