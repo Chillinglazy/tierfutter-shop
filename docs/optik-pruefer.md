@@ -36,5 +36,5 @@ Dauer: ca. 3–4 Minuten, rund 170 Fotos. Exit-Code 0 = keine Befunde.
 Danach 0 Befunde.
 
 ## Nicht automatisch prüfbar
-- Live-Seiten (InfinityFree/alwaysdata) sind vom Claude-Rechner aus gesperrt → dort schaut der Nutzer selbst.
+- Die Live-Seite bei alwaysdata ist vom Claude-Rechner aus gesperrt → dort schaut der Nutzer selbst.
 - Echter Bestellabschluss und Löschen (werden bewusst nicht geklickt).

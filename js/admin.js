@@ -312,12 +312,12 @@ async function openSqlEditor() {
     procs = res.procedures;
     $('sqlProcCount').textContent = procs.length;
     $('sqlProcList').innerHTML = procs.map((p, i) => `<li><button type="button" data-proc="${i}" title="In den Editor einfügen"><b>${esc(p.name)}</b><small>(${p.params.map(a => esc((a.mode === 'IN' ? '' : a.mode + ' ') + a.name + ' ' + a.type)).join(', ')})</small></button></li>`).join('') || '<li class="sql-hint">Keine Prozeduren gefunden.</li>';
-    // Hinweis: InfinityFree erlaubt keine Prozeduren, bei alwaysdata muss 2_procedures-online.sql importiert sein.
+    // Hinweis: Damit die Liste erscheint, muss 2_procedures-online.sql importiert sein.
     const mode = $('sqlMode');
     mode.hidden = !!procs.length && res.procedures_mode;
     mode.className = 'sql-mode' + (procs.length ? '' : ' warn');
     mode.textContent = !procs.length
-      ? '⚠ In dieser Datenbank gibt es keine Stored Procedures. Auf InfinityFree sind sie nicht erlaubt; bei alwaysdata zuerst 2_procedures-online.sql in phpMyAdmin importieren.'
+      ? '⚠ In dieser Datenbank gibt es keine Stored Procedures. Zuerst 2_procedures-online.sql in phpMyAdmin importieren.'
       : 'ℹ Die Prozeduren sind vorhanden, die Website selbst nutzt sie aber nicht (DB_PROCEDURES ist in config.local.php nicht auf true). Aufrufen kannst du sie hier trotzdem.'
   } catch (err) {
     showSqlError(err.message)
