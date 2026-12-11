@@ -26,7 +26,7 @@ Warenkorb und bestellt. Auch nach dem Login bleibt man auf dieser Seite.
 
 **Umgebung**
 - Website: online bei **alwaysdata** (Gratis-Plan *Free*, PHP 8, MariaDB),
-  Adresse `https://<konto>.alwaysdata.net`. Die PHP-Dateien rufen dort die
+  Adresse https://tierfutter-shop.alwaysdata.net. Die PHP-Dateien rufen dort die
   Stored Procedures aus `database/procedures.sql` auf.
 - Dateien hochladen mit FileZilla (FTP) in den Ordner `www/`, Online-Datenbank
   verwalten mit phpMyAdmin (https://phpmyadmin.alwaysdata.com).
@@ -57,7 +57,7 @@ Warenkorb und bestellt. Auch nach dem Login bleibt man auf dieser Seite.
 | "Meine Pläne": Ernährungspläne im Kundenkonto speichern, anzeigen, löschen (`api/ernaehrungsplan/saved_plans.php`) | ✅ fertig |
 | Mehrere Krankheiten gleichzeitig wählen: kombinierter Plan mit Hinweisen zu Kombinationen | ✅ fertig |
 | AGB- und Datenschutz-Seite (Mustertexte) | ✅ fertig |
-| Online bei alwaysdata, PHP ruft die Stored Procedures auf | ✅ online |
+| Online bei alwaysdata (https://tierfutter-shop.alwaysdata.net), PHP ruft die Stored Procedures auf | ✅ online |
 | Admin-Rolle und Datenbankverwaltung im Browser (`admin.html`, `api/admin/admin_db.php`), Knopf *⚙ Admin* im Header mit eigenem Admin-Login | ✅ fertig |
 | SQL-Editor im Admin-Bereich: Stored Procedures mit `CALL` aufrufen, Ergebnisse als Tabelle (`api/admin/sql_editor.php`) | ✅ fertig |
 | Echte Zahlung / Lieferung | ❌ nicht geplant (Schulprojekt) |
@@ -118,7 +118,7 @@ Browser **Strg + F5**.
 
 Der Shop zeigt Fehlerdetails absichtlich nicht im Browser. Am schnellsten
 grenzt man einen Fehler ein, indem man die API direkt aufruft:
-`https://<konto>.alwaysdata.net/api/shop/products.php`.
+`https://tierfutter-shop.alwaysdata.net/api/shop/products.php`.
 
 | Anzeige | Ursache | Lösung |
 |---|---|---|

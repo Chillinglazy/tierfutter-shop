@@ -1,5 +1,5 @@
 # Tierfutter-Shop – Projektregeln
-Schulprojekt: kleiner Webshop für Tierfutter (Floki Hunde und Katze GmbH) mit Login, Warenkorb, Bestellung, Ernährungsplan und Admin-Bereich. HTML/CSS/JS ohne Build, PHP 8 + PDO, MariaDB mit Stored Procedures; live nur bei **alwaysdata**.
+Schulprojekt: kleiner Webshop für Tierfutter (Floki Hunde und Katze GmbH) mit Login, Warenkorb, Bestellung, Ernährungsplan und Admin-Bereich. HTML/CSS/JS ohne Build, PHP 8 + PDO, MariaDB mit Stored Procedures; live nur bei **alwaysdata**: https://tierfutter-shop.alwaysdata.net
 
 > **Neue Sitzung: zuerst `STAND.md` lesen**, vor Änderungen `ENTSCHEIDE.md`. Grosse Dateien (README.md, script.js) nur ausschnittweise.
 > Jeden Wunsch / Fehler / Entscheid **sofort** in `STAND.md`; Erledigtes dort rausnehmen → `verlauf.md`.
@@ -49,7 +49,7 @@ German-language school project: a small pet-food web shop (Tierfutter-Shop, Barg
 
 ## Running and checking
 
-- **Hosting: only alwaysdata** (free plan, PHP 8, MariaDB). Files go via FTP (FileZilla) to `www/`; the live DB is `<konto>_shop`, managed in phpMyAdmin at phpmyadmin.alwaysdata.com. The server's `config.local.php` sets `DB_PROCEDURES = true`. Locally the user only has MySQL Community Server 8 + MySQL Workbench (scripts run with the lightning icon), no local web server. Give instructions for that setup.
+- **Hosting: only alwaysdata** at https://tierfutter-shop.alwaysdata.net (free plan, PHP 8, MariaDB). Files go via FTP (FileZilla) to `www/`; the live DB is `<konto>_shop`, managed in phpMyAdmin at phpmyadmin.alwaysdata.com. The server's `config.local.php` sets `DB_PROCEDURES = true`. Locally the user only has MySQL Community Server 8 + MySQL Workbench (scripts run with the lightning icon), no local web server. Give instructions for that setup.
 - Do not import `database/schema.sql` into the real database: it drops all tables and wipes users and orders.
 - Testing pattern: copy the project to the scratchpad, point the copy's `includes/config.local.php` at a temporary database (`tierfutter_shop_tmp`), import a `sed`-renamed copy of `schema.sql` (and `procedures.sql`), serve the copy with `php -S 127.0.0.1:<port> -t <copy>`, exercise the API with `curl -H 'Content-Type: application/json'` and the UI in the browser, then drop the temp DB. Test with `DB_PROCEDURES = true` (live mode); when PHP with both branches changes, also with `false`. If testing against the real DB, use clearly fake accounts and delete only those rows afterwards. Native Windows binaries fail when the shell cwd path is too long; `cd /c/` first and pass paths as arguments. The live site cannot be reached from Claude's machine; the user checks it.
 
