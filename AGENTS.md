@@ -25,7 +25,7 @@ Schulprojekt: kleiner Webshop für Tierfutter (Floki Hunde und Katze GmbH) mit L
 1. Vor jeder Änderung sichern: git-Commit auf einem Branch `claude/<thema>` reicht.
 2. Selbst testen (php -l, Testserver mit Test-DB, echter Klick im Browser), bevor „fertig“ gemeldet wird.
 3. Danach CLAUDE.md, README.md, STAND.md und verlauf.md aktualisieren – Veraltetes dabei entfernen.
-4. Branch pushen, Pull Request öffnen und **selbst auf main mergen, sobald alle Tests grün sind** (Regel seit 12.12.2026). Sind Tests rot oder unklar: nicht mergen, sondern melden. Danach den lokalen Ordner auf denselben Stand bringen (Git auf dem PC erreicht GitHub nicht: per git bundle).
+4. Branch pushen und **selbst auf main mergen und pushen** (Erlaubnis des Nutzers, Regel seit 12.12.2026). Git im lokalen Ordner erreicht GitHub direkt; `gh` ist nicht installiert, darum `git merge --no-ff` + `git push origin main` statt Pull Request. Sind Tests rot: nicht mergen, sondern melden.
 5. Jede neue Funktion / jeder neue Knopf bekommt eine Schritt-für-Schritt-Erklärung für den Nutzer (auf Deutsch, für Workbench / alwaysdata mit FileZilla und phpMyAdmin).
 5b. Bei sichtbaren Änderungen den Optik-Prüfer laufen lassen (Agent `.claude/agents/optik-pruefer.md`): klickt wie ein Mensch alles an, findet und repariert optische Fehler.
 6. Bei jedem Feature fragen: „Was passiert, wenn genau dieses Teil ausfällt?“ (z. B. Datenbank weg, Prozedur fehlt, Gast statt Login)

@@ -8,7 +8,7 @@ Technische Entscheide zum Shop selbst (Warenkorb, Löschregeln, Zahlung …) ste
 | 23.10.2026 | `README.md` ist die eine grosse Projektdoku, auf Deutsch (Schweizer „ss“) | Abgabe an die Lehrperson, alles an einem Ort |
 | 23.10.2026 | Zugangsdaten nur in `includes/config.local.php`, nie in git | Passwörter gehören nicht ins Repository |
 | 06.11.2026 | Ernährungsplan in der Datenbank (`conditions`, `plan_steps`, `product_conditions`), 14 Diät-Produkte | Pläne ohne Code-Änderung pflegbar |
-| 12.12.2026 | Claude arbeitet auf Branches + Pull Requests und merged selbst auf main, wenn alle Tests grün sind | schneller fertig, ich muss nicht jeden PR selbst mergen |
+| 12.12.2026 | Claude arbeitet auf Branches, merged selbst auf main und pusht (ohne auf mich zu warten); nur bei roten Tests melden statt mergen | schneller fertig, ich muss nicht jeden PR selbst mergen |
 | 06.11.2026 | Änderungen direkt im lokalen Ordner `C:\Users\qhuyn\Desktop\Web-App-projects\tierfutter-shop` | dort arbeite ich, kein Hin- und Herkopieren |
 | 12.12.2026 | Website läuft nur noch bei alwaysdata (Plan Free); lokal nur MySQL 8 + Workbench | kein Budget; alwaysdata erlaubt Stored Procedures; Anleitungen für Workbench, FileZilla, phpMyAdmin |
 | 20.11.2026 | Admin-Bereich mit festen Aktionen statt freiem SQL-Feld, 3 Admins (ich + 2 Teammitglieder) | freies SQL könnte den Shop mit einem Tippfehler löschen |
