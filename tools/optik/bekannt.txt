@@ -1,0 +1,12 @@
+# Gewollte Befunde: ein Teil einer Zeile aus bericht.txt genügt, je mit Grund (nach Blick aufs Foto).
+div.flavour     # Produktverpackung ist eine Zeichnung: Geschmack (Huhn …) liegt bewusst auf dem Etikett
+Zu klein | index.html | small | 7px     # Mini-Schriftzug „TIERFUTTER-SHOP“ auf der gezeichneten Verpackung (.bag small), Deko
+Zu klein | admin.html | small | 7px     # dieselbe Verpackung in der Admin-Vorschau
+Abgeschnitten | index.html | section.hero     # Deko-Kreis im Hero ragt absichtlich über den Rand (Foto 320 px geprüft, Text vollständig)
+Abgeschnitten | admin.html | section.hero     # derselbe Hero nach "Zurück zum Shop"
+admin_db.php?action=tables     # admin.html fragt vor dem Admin-Login die Tabellen ab, 401 = "bitte einloggen" (gewollt)
+status of 401 (Unauthorized)     # dieselbe 401-Meldung als Konsolen-Text
+status of 404 (Not Found)     # nur auf dem Testserver ohne favicon.ico, kein sichtbarer Fehler
+Wort getrennt | index.html | p | Online-Shop     # Umbruch am Bindestrich (AGB), normal
+Überlappt | admin.html | code / code     # Inline-Code im SQL-Editor-Text bricht über zwei Zeilen, Foto geprüft: nichts überlappt
+Überlappt | admin.html | small / h2 | (p_     # Prozedurliste ist ein Scroll-Bereich, halb sichtbarer Eintrag am unteren Rand

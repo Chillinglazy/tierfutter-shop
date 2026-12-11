@@ -34,3 +34,19 @@ online-upload/
 
 # Upload-Paket für alwaysdata (config.local.php mit echten Zugangsdaten)
 online-upload-alwaysdata/
+
+# Abgabe-Dokumente (Word, PDF, PowerPoint) bleiben lokal
+Abgabe/
+
+# Git-Bundles (Übertragung vom Claude-Cloud-Rechner in den lokalen Ordner)
+*.bundle
+
+# Geheimnisse und lokale Claude-Einstellungen
+.env
+*.key
+secrets*
+.claude/settings.local.json
+
+# Fotos und Berichte des Optik-Prüfers
+tools/optik/ausgabe/
+__pycache__/
