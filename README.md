@@ -246,7 +246,15 @@ tierfutter-shop/
 │   └── admin/          Admin-Login, Datenbankverwaltung, SQL-Editor
 ├── includes/           PHP-Dateien, die nur eingebunden werden (gesperrt)
 ├── database/           SQL-Skripte für phpMyAdmin (gesperrt)
+├── tools/optik/        Optik-Prüfer (klickt alles an, findet optische Fehler; nicht hochladen)
+├── docs/               Projekt-Konzept, Anleitung Optik-Prüfer (nicht hochladen)
+├── archiv/             Sicherungen und alte Dateien (nicht hochladen)
+├── .claude/agents/     KI-Agent „Optik-Prüfer“
 ├── README.md           Projektdokumentation (gesperrt)
+├── CLAUDE.md, AGENTS.md  Projektregeln für Claude / andere KI-Werkzeuge (gesperrt)
+├── STAND.md            Aktueller Stand und offene Punkte (gesperrt)
+├── ENTSCHEIDE.md       Entscheide mit Datum und Grund (gesperrt)
+├── verlauf.md          Was wann gemacht wurde (gesperrt)
 ├── .htaccess           Sperrt Dateien, die nicht zur Website gehören
 ├── .gitignore          Dateien, die nicht in Git kommen
 └── Tierfutter-Shop.code-workspace   VS-Code-Arbeitsbereich (gesperrt)

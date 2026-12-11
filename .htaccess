@@ -4,6 +4,9 @@
 # Versteckte Dateien und Ordner: .git, .gitignore, .htaccess
 RedirectMatch 404 /\.
 
+# Projekt-Ordner, die nicht zur Website gehören (falls sie mit hochgeladen werden)
+RedirectMatch 404 ^/(.*/)?(docs|archiv|tools)/
+
 # Dokumentation und Editor-Einstellungen
 <FilesMatch "\.(md|code-workspace)$">
   Require all denied

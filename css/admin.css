@@ -261,6 +261,11 @@ textarea {
   .create-col {
     flex-wrap: wrap
   }
+
+  /* 11.12.2026 Optik-Prüfer: auf dem Handy waren Spaltenname und Datentyp abgeschnitten ("Bitte w") */
+  .create-col label {
+    flex: 1 1 140px
+  }
 }
 
 /* SQL-EDITOR */

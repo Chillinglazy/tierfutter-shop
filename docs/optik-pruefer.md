@@ -1,0 +1,40 @@
+# Optik-Prüfer – Tierfutter-Shop
+
+Werkzeug: `tools/optik/pruefer.py` (Python + Playwright). Agent-Beschreibung: `.claude/agents/optik-pruefer.md`.
+
+## Was er macht
+- Öffnet `index.html` als **Gast** und **eingeloggt** sowie `admin.html` als **Admin**.
+- 6 Grössen: 320×568, 390×844, 430×932, 820×1180, 960×540, 1366×768. Sprache: nur Deutsch.
+- Klickt jeden sichtbaren Link/Knopf einmal an (gleiche Knöpfe, z. B. 21× „In den Warenkorb“, nur einmal; `--voll` = alle).
+  Nie angeklickt: Absende-Knöpfe (`type=submit`), rote Knöpfe (`.danger`), Löschen/Abmelden/Speichern/Erstellen.
+- Misst: Überlauf, Abgeschnitten, Wort getrennt, Ausserhalb, Überlappt (Textflächen), Verdeckt (schwebender Kasten über einem Bild), Zu klein (< 9 px), Fehler (Konsole, HTTP ≥ 400, kaputte Bilder).
+- Ergebnis in `tools/optik/ausgabe/` (nicht in git): `bericht.txt`, Fotos, `uebersicht-N.png` (Übersichtsblätter zum Ansehen).
+- Gewollte Befunde stehen mit Grund in `tools/optik/bekannt.txt`.
+
+## So startet man ihn (im Claude-Cloud-Rechner)
+```bash
+# 1. Test-Datenbank (nie die echte!)
+mariadb-install-db --user=root --datadir=/tmp/optik/data
+mariadbd --user=root --datadir=/tmp/optik/data --socket=/tmp/optik/my.sock --pid-file=/tmp/optik/db.pid --port=3306 &
+mariadb -uroot -S /tmp/optik/my.sock < database/schema.sql
+mariadb -uroot -S /tmp/optik/my.sock < database/procedures.sql
+#    Benutzer shop/test anlegen; Kopie des Projekts mit includes/config.local.php auf 127.0.0.1 / shop / test
+# 2. Testserver
+php -S 127.0.0.1:8080 -t <kopie> &
+# 3. Testkonto registrieren (api/konto/register.php), in der Test-DB role='admin' setzen
+# 4. Lauf (Chrome: /usr/bin/google-chrome, weil der Playwright-Download gesperrt ist)
+OPTIK_CHROME=/usr/bin/google-chrome OPTIK_EMAIL=<testkonto> OPTIK_PASSWORT=<testpasswort> \
+  python3 tools/optik/pruefer.py --url http://127.0.0.1:8080
+```
+Dauer: ca. 3–4 Minuten, rund 170 Fotos. Exit-Code 0 = keine Befunde.
+
+## Erster Lauf 11.12.2026
+3 echte Fehler gefunden und repariert (Vorher/Nachher-Bild im Projekt-Chat):
+1. AGB/Datenschutz auf 320 px: Titel „Geschäftsbedingungen“ breiter als der Bildschirm → `.legal h1` mit `clamp()` und Silbentrennung.
+2. Admin „Neue Tabelle“ auf dem Handy: Spaltenname/Datentyp abgeschnitten („Bitte w“) → `.create-col label { flex: 1 1 140px }`.
+3. Startseite: Sprechblase verdeckte den Schriftzug „TIERFUTTER“ im Logo → Blase unter dem Bild (`.hero-art { padding-bottom: 72px }`).
+Danach 0 Befunde.
+
+## Nicht automatisch prüfbar
+- Live-Seiten (InfinityFree/alwaysdata) sind vom Claude-Rechner aus gesperrt → dort schaut der Nutzer selbst.
+- Echter Bestellabschluss und Löschen (werden bewusst nicht geklickt).

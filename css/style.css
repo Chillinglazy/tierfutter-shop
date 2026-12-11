@@ -186,9 +186,15 @@ h1 em {
   transform: rotate(-5deg)
 }
 
+/* 11.12.2026 Optik-Prüfer: Die Sprechblase lag auf dem Schriftzug "TIERFUTTER" im Logo.
+   Jetzt hat das Bild unten Platz und die Blase sitzt darunter. */
+.hero-art {
+  padding-bottom: 72px
+}
+
 .bubble {
   position: absolute;
-  bottom: 5px;
+  bottom: 0;
   right: 0;
   background: white;
   padding: 15px 20px;
@@ -618,7 +624,10 @@ label.check a,
 }
 
 .legal h1 {
-  font-size: 40px
+  /* 11.12.2026 Optik-Prüfer: "Geschäftsbedingungen" war auf 320 px breiter als der Bildschirm */
+  font-size: clamp(28px, 9vw, 40px);
+  overflow-wrap: break-word;
+  hyphens: auto
 }
 
 .legal h2 {

@@ -1,4 +1,44 @@
-# CLAUDE.md
+# Tierfutter-Shop – Projektregeln
+Schulprojekt: kleiner Webshop für Tierfutter (Floki Hunde und Katze GmbH) mit Login, Warenkorb, Bestellung, Ernährungsplan und Admin-Bereich. HTML/CSS/JS ohne Build, PHP 8 + PDO, MySQL/MariaDB; live bei InfinityFree, alwaysdata in Vorbereitung.
+
+> **Neue Sitzung: zuerst `STAND.md` lesen**, vor Änderungen `ENTSCHEIDE.md`. Grosse Dateien (README.md, script.js) nur ausschnittweise.
+> Jeden Wunsch / Fehler / Entscheid **sofort** in `STAND.md`; Erledigtes dort rausnehmen → `verlauf.md`.
+
+## Aufbau
+- `STAND.md` = Stand + **einzige** Offen-Liste · `ENTSCHEIDE.md` = Entscheide des Nutzers (Datum · Entscheid · Grund)
+- `verlauf.md` = was wann gemacht wurde · `archiv/` = Sicherungen + Altes · `docs/` = Konzept, Checklisten, Optik-Prüfer
+- `README.md` = grosse Projektdoku (Datenmodell, Ablauf, Sicherheit) – mit dem Code synchron halten
+- Website: `index.html`, `admin.html`, `agb.html`, `datenschutz.html`, `css/`, `js/`, `assets/`, `api/` (konto, shop, ernaehrungsplan, admin)
+- Gesperrt: `includes/` (config.php, config.local.php), `database/` (SQL-Skripte, procedures.sql)
+- Lokal, nicht in git: `Abgabe/` (Bericht, Präsentation), `online-upload/`, `online-upload-alwaysdata/` (Upload-Pakete mit Zugangsdaten)
+
+## Befehle
+- PHP prüfen: `for f in api/*/*.php includes/*.php; do php -l "$f"; done`
+- Testen: Kopie + Test-DB, `php -S 127.0.0.1:8080 -t <kopie>` (Ablauf unten unter „Running and checking“, README „Testen“)
+- Datenbank lokal: MySQL Workbench, SQL-Datei öffnen, Blitz-Symbol. Nie `schema.sql` in die echte DB (löscht Benutzer und Bestellungen).
+- Ausliefern: Upload-Paket in `online-upload*/` erneuern, Nutzer lädt hoch (InfinityFree Dateimanager / alwaysdata FileZilla).
+- Optik prüfen: Agent `.claude/agents/optik-pruefer.md`, Werkzeug und Befehle in `docs/optik-pruefer.md`.
+
+## Arbeitsweise (immer)
+1. Vor jeder Änderung sichern: git-Commit auf einem Branch `claude/<thema>` reicht.
+2. Selbst testen (php -l, Testserver mit Test-DB, echter Klick im Browser), bevor „fertig“ gemeldet wird.
+3. Danach CLAUDE.md, README.md, STAND.md und verlauf.md aktualisieren.
+4. Branch pushen und Pull Request öffnen – **der Nutzer merged selbst auf main** (Claude darf nicht auf main mergen/pushen). Danach den lokalen Ordner auf denselben Stand bringen (Git auf dem PC erreicht GitHub nicht: per git bundle).
+5. Jede neue Funktion / jeder neue Knopf bekommt eine Schritt-für-Schritt-Erklärung für den Nutzer (auf Deutsch, für Workbench / InfinityFree / alwaysdata, kein XAMPP).
+5b. Bei sichtbaren Änderungen den Optik-Prüfer laufen lassen (Agent `.claude/agents/optik-pruefer.md`): klickt wie ein Mensch alles an, findet und repariert optische Fehler.
+6. Bei jedem Feature fragen: „Was passiert, wenn genau dieses Teil ausfällt?“ (z. B. Datenbank weg, Prozedur fehlt, Gast statt Login)
+7. Umlaute und Zeilenenden erhalten (unter Windows nicht mit PowerShell Get-/Set-Content). Schweizer „ss“ statt „ß“.
+
+## Tabu
+- Geheimnisse (Passwörter, `includes/config.local.php`, Upload-Pakete mit Zugangsdaten) nie in Doku, Chat oder git. Konten/Logins macht der Nutzer selbst.
+- Nichts löschen, ohne zu fragen – lieber nach `archiv/`.
+- Nie `config.local.php` auf dem Server überschreiben lassen, nie `htdocs/htdocs` verschachteln (beides schon passiert).
+- Keine MariaDB-only-SQL (`ADD COLUMN IF NOT EXISTS`): alles muss auch auf MySQL 8 laufen.
+- Kein freies SQL-Feld im Admin; der SQL-Editor erlaubt nur `CALL sp_…`.
+
+---
+
+# Technische Anleitung (bisherige CLAUDE.md, unverändert)
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
