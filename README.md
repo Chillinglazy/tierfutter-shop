@@ -666,6 +666,9 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
   `id` entsteht automatisch). Eigene Tabellen lassen sich wieder löschen,
   dafür muss man den Namen eintippen. Leeres Feld = `NULL` bzw. Standardwert.
   Weitere Admins: in `users` bei `role` den Wert `admin` wählen.
+  **Admins im Projekt:** Quang, Aiyana und Dmitri (das Projektteam). Gesetzt wird
+  die Rolle über die E-Mail-Adresse des Kontos, siehe Ende von
+  `database/update_admin.sql`, oder im SQL-Editor mit `CALL sp_rolle_aendern(<user_id>, 'admin');`.
 - **Farben:** oben in `css/style.css` unter `:root`
 - **Adresse und E-Mail:** im Footer von `index.html`
 - **Einrückung:** HTML, CSS, JavaScript und PHP mit zwei Leerzeichen.

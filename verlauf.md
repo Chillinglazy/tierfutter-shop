@@ -1,5 +1,8 @@
 # Tierfutter-Shop – Verlauf
 
+## Nachtrag 12.12.2026 00:25 – Admin-Team dokumentiert
+PR #15 selbst gemerged (neue Regel: Claude merged bei grünen Tests). Die drei Admins (Quang, Aiyana, Dmitri) stehen jetzt in README und `database/update_admin.sql`, mit Platzhaltern statt echter E-Mail-Adressen.
+
 ## Nachtrag 11.12.2026 15:15 – Projekt geordnet
 Grundordnung nach Skill „projekt-start“ angelegt: `STAND.md` (einzige Offen-Liste), `ENTSCHEIDE.md`, `verlauf.md`, `archiv/`, `AGENTS.md`, `docs/projekt-konzept.md`, Optik-Prüfer-Agent (`.claude/agents/optik-pruefer.md`). Bestehende `CLAUDE.md` oben um deutsche Projektregeln ergänzt, alter Inhalt bleibt darunter. Alte `*.bundle`-Dateien aus dem Ordner nach `archiv/` verschoben. Ziel: jede neue Sitzung weiss sofort, wo das Projekt steht.
 Optik-Prüfer gebaut (`tools/optik/pruefer.py`, Anleitung `docs/optik-pruefer.md`) und auf Testserver + Test-DB laufen lassen: 6 Grössen, Gast/Kunde/Admin, 174 Fotos. 3 echte Fehler repariert (siehe docs/optik-pruefer.md), danach 0 Befunde. `.htaccess` sperrt zusätzlich `docs/`, `archiv/`, `tools/`.
