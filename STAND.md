@@ -1,5 +1,5 @@
 # Tierfutter-Shop – Stand
-Stand: 11.12.2026 15:15
+Stand: 12.12.2026 00:25
 
 ## Jetzt
 - Shop läuft live bei InfinityFree: https://tierfutter-shop.great-site.net (Prepared Statements, keine Stored Procedures erlaubt).
@@ -8,7 +8,6 @@ Stand: 11.12.2026 15:15
 - Lokal: MySQL 8 + Workbench, kein XAMPP mehr. Projekt-Grundordnung (diese Datei, ENTSCHEIDE, verlauf, Optik-Prüfer) seit 11.12.2026.
 
 ## Offene Fragen an mich
-- [ ] Lokale Änderung in `database/update_admin.sql` (Admin-Namen statt Beispiel-E-Mail) ist nicht committet. Behalten (dann echte E-Mail-Adressen eintragen, nicht ins öffentliche git) oder verwerfen?
 - [ ] alwaysdata: Ist die Seite dort schon online und funktioniert alles (Login, Bestellen, SQL-Editor)? Adresse für die Doku?
 - [ ] Sind die 3 Admin-Konten (du + 2 Teammitglieder) live gesetzt?
 
@@ -22,6 +21,7 @@ Stand: 11.12.2026 15:15
 - [ ] „Passwort vergessen“ (optional, falls Zeit bleibt).
 
 ## Erledigt zuletzt (max. 10, älteres → verlauf.md)
+- ✅ 12.12. Admin-Team (Quang, Aiyana, Dmitri) in README und `update_admin.sql` dokumentiert, ohne E-Mail-Adressen.
 - ✅ 11.12. Projekt-Grundordnung angelegt (STAND, ENTSCHEIDE, verlauf, archiv, AGENTS, docs/projekt-konzept.md, Optik-Prüfer).
 - ✅ 11.12. Optik-Prüfer erster Lauf: 3 Fehler repariert (AGB-Titel auf 320 px, Admin „Neue Tabelle“ auf dem Handy, Sprechblase über dem Logo), danach 0 Befunde.
 - ✅ 27.11. SQL-Editor im Admin: Klartext-Passwort wird gehasht, Prozedur `sp_rolle_aendern` (PR #14).
