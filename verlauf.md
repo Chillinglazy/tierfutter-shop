@@ -1,0 +1,14 @@
+# Tierfutter-Shop – Verlauf
+
+## Nachtrag 11.12.2026 15:15 – Projekt geordnet
+Grundordnung nach Skill „projekt-start“ angelegt: `STAND.md` (einzige Offen-Liste), `ENTSCHEIDE.md`, `verlauf.md`, `archiv/`, `AGENTS.md`, `docs/projekt-konzept.md`, Optik-Prüfer-Agent (`.claude/agents/optik-pruefer.md`). Bestehende `CLAUDE.md` oben um deutsche Projektregeln ergänzt, alter Inhalt bleibt darunter. Alte `*.bundle`-Dateien aus dem Ordner nach `archiv/` verschoben. Ziel: jede neue Sitzung weiss sofort, wo das Projekt steht.
+Optik-Prüfer gebaut (`tools/optik/pruefer.py`, Anleitung `docs/optik-pruefer.md`) und auf Testserver + Test-DB laufen lassen: 6 Grössen, Gast/Kunde/Admin, 174 Fotos. 3 echte Fehler repariert (siehe docs/optik-pruefer.md), danach 0 Befunde. `.htaccess` sperrt zusätzlich `docs/`, `archiv/`, `tools/`.
+
+## Rückblick bis 27.11.2026
+- 23.10.: Start: Landingpage mit Produktfilter, Registrierung, Login, Warenkorb (Gast + Datenbank), Bestellung, AGB/Datenschutz.
+- 26.10.: Erste Abgabe (Bericht + Präsentation in `Abgabe/`), Projekt vorläufig fertig.
+- 30.10.: Projektordner nach `Web-App-projects\tierfutter-shop` umgezogen.
+- 06.11.: Ernährungsplan (7 Kategorien, Mehrfachauswahl, „Meine Pläne“, 14 Diät-Produkte), PR #1; zweite Abgabe.
+- 13.11.: Live bei InfinityFree (PR #5/#6), Bericht mit Kapitel „Online-Bereitstellung“.
+- 20.11.: Admin-Datenbankverwaltung (PR #7–#11), MySQL-8-Tauglichkeit, utf8mb4-Reparatur, kein XAMPP mehr.
+- 27.11.: API-Unterordner (PR #12), Stored Procedures + alwaysdata-Schalter (PR #13), SQL-Editor im Admin (PR #14).
