@@ -7,9 +7,9 @@
   <title>
    Datenbankverwaltung · Tierfutter-Shop
   </title>
-  <link href="css/style.css?v=7" rel="stylesheet"/>
-  <link href="css/admin.css?v=4" rel="stylesheet"/>
-  <script defer="" src="js/admin.js?v=6">
+  <link href="css/style.css?v=8" rel="stylesheet"/>
+  <link href="css/admin.css?v=5" rel="stylesheet"/>
+  <script defer="" src="js/admin.js?v=7">
   </script>
  </head>
  <body>
@@ -69,6 +69,11 @@
    <aside class="admin-side">
     <button class="btn sql-open" id="sqlOpen" onclick="openSqlEditor()" type="button">
      ▶ SQL-Editor (CALL)
+    </button>
+    <button class="btn sql-open" id="supportOpen" onclick="openSupport()" type="button">
+     ✉ Support
+     <span class="support-badge" hidden="" id="supportCount">
+     </span>
     </button>
     <h2>
      Tabellen
@@ -145,6 +150,80 @@
       <p class="sql-hint">
        Noch nichts ausgeführt. Eine Prozedur aus der Liste anklicken oder einen CALL-Befehl eintippen.
       </p>
+     </div>
+    </div>
+    <!-- SUPPORT: Anfragen der Kunden beantworten (api/admin/support.php) -->
+    <div hidden="" id="supportView">
+     <div class="admin-title">
+      <h1>
+       Support-Anfragen
+      </h1>
+      <label class="support-filter">
+       Status
+       <select id="supportFilter">
+        <option value="">
+         Alle
+        </option>
+        <option>
+         offen
+        </option>
+        <option>
+         in Bearbeitung
+        </option>
+        <option>
+         erledigt
+        </option>
+       </select>
+      </label>
+     </div>
+     <p>
+      Eine Anfrage anklicken, um den Verlauf zu sehen. Kunden mit Konto lesen deine Antwort im Shop unter
+      «Anfragen». Gästen bitte per E-Mail antworten (Link bei der Anfrage).
+     </p>
+     <div class="admin-scroll">
+      <table class="admin-table support-table" id="supportTable">
+      </table>
+     </div>
+     <div class="support-detail" hidden="" id="supportDetail">
+      <h2 id="supportTitle">
+      </h2>
+      <p class="support-meta" id="supportMeta">
+      </p>
+      <div id="supportThread">
+      </div>
+      <form id="supportReplyForm">
+       <label for="supportReply">
+        Antwort an den Kunden
+       </label>
+       <textarea id="supportReply" maxlength="2000" required="" rows="4"></textarea>
+       <p class="demo" hidden="" id="supportGuestNote">
+        Gast ohne Konto: Er sieht die Antwort nicht auf der Website. Bitte per E-Mail antworten; hier kannst du die Antwort als Notiz festhalten.
+       </p>
+       <div class="admin-buttons">
+        <button class="btn solid" type="submit">
+         Antwort senden
+        </button>
+       </div>
+      </form>
+      <form class="admin-inline" id="supportStatusForm">
+       <label>
+        Status
+        <select id="supportStatus">
+         <option>
+          offen
+         </option>
+         <option>
+          in Bearbeitung
+         </option>
+         <option>
+          erledigt
+         </option>
+        </select>
+       </label>
+       <button class="btn" type="submit">
+        Status speichern
+       </button>
+      </form>
      </div>
     </div>
     <div hidden="" id="tableView">

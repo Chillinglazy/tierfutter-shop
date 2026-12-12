@@ -397,3 +397,84 @@ textarea {
     grid-template-columns: 1fr
   }
 }
+
+/* SUPPORT: Anfragen der Kunden */
+.support-badge {
+  display: inline-block;
+  min-width: 20px;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: #c2552d;
+  color: white;
+  font-size: 11px;
+  text-align: center
+}
+
+.support-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px
+}
+
+.support-filter select {
+  width: auto;
+  margin-top: 0;
+  padding: 8px 10px
+}
+
+.support-row {
+  cursor: pointer
+}
+
+.support-row:hover td,
+.support-row.active td {
+  background: #f3f7f0
+}
+
+.support-row:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px
+}
+
+.support-new {
+  color: #c2552d;
+  font-size: 10px
+}
+
+.support-detail {
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  scroll-margin-top: 16px
+}
+
+.support-detail h2 {
+  margin-top: 0;
+  overflow-wrap: anywhere
+}
+
+.support-meta {
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--muted);
+  overflow-wrap: anywhere
+}
+
+.support-meta a {
+  text-decoration: underline;
+  color: var(--green)
+}
+
+.support-meta .status {
+  margin-right: 6px
+}
+
+#supportReplyForm {
+  margin-top: 16px
+}
+
+#supportReplyForm label {
+  margin-bottom: 0
+}

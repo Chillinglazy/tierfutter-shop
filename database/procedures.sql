@@ -1,4 +1,4 @@
--- Tierfutter-Shop – Stored Procedures (25 Prozeduren)
+-- Tierfutter-Shop – Stored Procedures (33 Prozeduren)
 -- Die Abläufe des Shops als gespeicherte Prozeduren (Stored Procedures).
 -- Zum Zeigen und Ausprobieren in MySQL Workbench (MySQL 8) bzw. MariaDB.
 -- MySQL Workbench: Datei öffnen → Blitz-Symbol (ganzes Skript ausführen).
@@ -48,6 +48,14 @@ DROP PROCEDURE IF EXISTS tierfutter_shop.sp_kombinationshinweise;
 DROP PROCEDURE IF EXISTS tierfutter_shop.sp_plan_speichern;
 DROP PROCEDURE IF EXISTS tierfutter_shop.sp_plan_loeschen;
 DROP PROCEDURE IF EXISTS tierfutter_shop.sp_plaene_anzeigen;
+DROP PROCEDURE IF EXISTS tierfutter_shop.sp_faq_liste;
+DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_anzahl_stunde;
+DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_anfrage_anlegen;
+DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_meine;
+DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_nachricht;
+DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_liste;
+DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_verlauf;
+DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_status;
 
 DELIMITER $$
 
@@ -443,6 +451,151 @@ BEGIN
   JOIN conditions c ON c.condition_id = spc.condition_id
   WHERE sp.user_id = p_user_id
   ORDER BY sp.created_at DESC, sp.plan_id DESC, c.sort_order;
+END$$
+
+-- SUPPORT: häufige Fragen (nur sichtbare), in der festgelegten Reihenfolge.
+-- Beispiel: CALL sp_faq_liste();
+CREATE PROCEDURE tierfutter_shop.sp_faq_liste()
+BEGIN
+  SELECT faq_id, question, answer
+  FROM faq
+  WHERE visible = 1
+  ORDER BY sort_order, faq_id;
+END$$
+
+-- SUPPORT: Anzahl Anfragen der letzten Stunde (Schutz gegen Spam).
+-- Zählt die Anfragen des Users bzw. von derselben IP-Adresse.
+-- Beispiel: CALL sp_support_anzahl_stunde(NULL, '127.0.0.1');
+CREATE PROCEDURE tierfutter_shop.sp_support_anzahl_stunde(IN p_user_id INT UNSIGNED, IN p_ip VARCHAR(45) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci)
+BEGIN
+  SELECT COUNT(*) AS anzahl
+  FROM support_tickets
+  WHERE created_at > NOW() - INTERVAL 1 HOUR
+    AND (user_id = p_user_id OR ip_address = p_ip);
+END$$
+
+-- SUPPORT: neue Anfrage mit der ersten Nachricht anlegen (Transaktion).
+-- p_user_id NULL = Gast. Die Bestellung muss zum User gehören, sonst Fehler.
+-- Beispiel: CALL sp_support_anfrage_anlegen(1, NULL, 'Max', 'max@beispiel.ch', 'Produkt', 'Frage', 'Hallo …', '127.0.0.1', @ticket); SELECT @ticket;
+CREATE PROCEDURE tierfutter_shop.sp_support_anfrage_anlegen(
+  IN p_user_id INT UNSIGNED, IN p_order_id INT UNSIGNED,
+  IN p_name VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  IN p_email VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  IN p_category VARCHAR(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  IN p_subject VARCHAR(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  IN p_message TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  IN p_ip VARCHAR(45) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  OUT p_ticket_id INT UNSIGNED)
+BEGIN
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
+
+  IF p_order_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM orders WHERE order_id = p_order_id AND user_id = p_user_id
+  ) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Diese Bestellung gehört nicht zu deinem Konto.';
+  END IF;
+
+  START TRANSACTION;
+  INSERT INTO support_tickets (user_id, order_id, name, email, category, subject, ip_address)
+  VALUES (p_user_id, p_order_id, p_name, p_email, p_category, p_subject, p_ip);
+  SET p_ticket_id = LAST_INSERT_ID();
+  INSERT INTO support_messages (ticket_id, sender, author_id, message)
+  VALUES (p_ticket_id, 'kunde', p_user_id, p_message);
+  COMMIT;
+END$$
+
+-- SUPPORT: Meine Anfragen – alle Anfragen eines Users mit ihren Nachrichten
+-- (eine Zeile pro Nachricht), neueste Anfrage zuerst.
+-- Beispiel: CALL sp_support_meine(1);
+CREATE PROCEDURE tierfutter_shop.sp_support_meine(IN p_user_id INT UNSIGNED)
+BEGIN
+  SELECT t.ticket_id, t.order_id, t.category, t.subject, t.status, t.created_at, t.updated_at,
+         m.message_id, m.sender, m.message, m.created_at AS message_at
+  FROM support_tickets t
+  JOIN support_messages m ON m.ticket_id = t.ticket_id
+  WHERE t.user_id = p_user_id
+  ORDER BY t.updated_at DESC, t.ticket_id DESC, m.created_at, m.message_id;
+END$$
+
+-- SUPPORT: Nachricht zu einer Anfrage schreiben.
+-- p_sender 'kunde': nur zur eigenen Anfrage; eine erledigte Anfrage wird wieder 'offen'.
+-- p_sender 'support': Antwort eines Admins; eine offene Anfrage wird 'in Bearbeitung'.
+-- Beispiel: CALL sp_support_nachricht(1, 2, 'support', 'Danke für deine Nachricht …');
+CREATE PROCEDURE tierfutter_shop.sp_support_nachricht(
+  IN p_ticket_id INT UNSIGNED, IN p_user_id INT UNSIGNED,
+  IN p_sender VARCHAR(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  IN p_message TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci)
+BEGIN
+  DECLARE v_owner INT UNSIGNED;
+  DECLARE v_found INT DEFAULT 0;
+
+  SELECT COUNT(*), MAX(user_id) INTO v_found, v_owner FROM support_tickets WHERE ticket_id = p_ticket_id;
+  IF v_found = 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Diese Anfrage gibt es nicht.';
+  END IF;
+  IF p_sender = 'kunde' AND (v_owner IS NULL OR v_owner <> p_user_id) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Diese Anfrage gehört nicht zu deinem Konto.';
+  END IF;
+  IF p_sender NOT IN ('kunde', 'support') THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Absender muss kunde oder support sein.';
+  END IF;
+
+  INSERT INTO support_messages (ticket_id, sender, author_id, message)
+  VALUES (p_ticket_id, p_sender, p_user_id, p_message);
+  UPDATE support_tickets
+  SET updated_at = NOW(),
+      status = CASE
+        WHEN p_sender = 'kunde' AND status = 'erledigt' THEN 'offen'
+        WHEN p_sender = 'support' AND status = 'offen' THEN 'in Bearbeitung'
+        ELSE status END
+  WHERE ticket_id = p_ticket_id;
+END$$
+
+-- SUPPORT (Admin): Liste der Anfragen mit Anzahl Nachrichten. p_status NULL = alle.
+-- Offene zuerst, dann die zuletzt geänderten.
+-- Beispiel: CALL sp_support_liste('offen');
+CREATE PROCEDURE tierfutter_shop.sp_support_liste(IN p_status VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci)
+BEGIN
+  SELECT t.ticket_id, t.user_id, t.order_id, t.name, t.email, t.category, t.subject, t.status,
+         t.created_at, t.updated_at, COUNT(m.message_id) AS messages,
+         SUBSTRING_INDEX(GROUP_CONCAT(m.sender ORDER BY m.created_at DESC, m.message_id DESC), ',', 1) AS last_sender
+  FROM support_tickets t
+  LEFT JOIN support_messages m ON m.ticket_id = t.ticket_id
+  WHERE p_status IS NULL OR t.status = p_status
+  GROUP BY t.ticket_id, t.user_id, t.order_id, t.name, t.email, t.category, t.subject, t.status, t.created_at, t.updated_at
+  ORDER BY FIELD(t.status, 'offen', 'in Bearbeitung', 'erledigt'), t.updated_at DESC, t.ticket_id DESC;
+END$$
+
+-- SUPPORT (Admin): eine Anfrage mit allen Nachrichten (2 Ergebnisse: Anfrage, Nachrichten).
+-- Beispiel: CALL sp_support_verlauf(1);
+CREATE PROCEDURE tierfutter_shop.sp_support_verlauf(IN p_ticket_id INT UNSIGNED)
+BEGIN
+  SELECT ticket_id, user_id, order_id, name, email, category, subject, status, created_at, updated_at
+  FROM support_tickets
+  WHERE ticket_id = p_ticket_id;
+
+  SELECT m.message_id, m.sender, m.message, m.created_at, u.name AS author
+  FROM support_messages m
+  LEFT JOIN users u ON u.user_id = m.author_id
+  WHERE m.ticket_id = p_ticket_id
+  ORDER BY m.created_at, m.message_id;
+END$$
+
+-- SUPPORT (Admin): Status setzen ('offen', 'in Bearbeitung', 'erledigt').
+-- Beispiel: CALL sp_support_status(1, 'erledigt');
+CREATE PROCEDURE tierfutter_shop.sp_support_status(IN p_ticket_id INT UNSIGNED, IN p_status VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci)
+BEGIN
+  IF p_status NOT IN ('offen', 'in Bearbeitung', 'erledigt') THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Status muss offen, in Bearbeitung oder erledigt sein.';
+  END IF;
+  UPDATE support_tickets SET status = p_status, updated_at = NOW() WHERE ticket_id = p_ticket_id;
+  IF ROW_COUNT() = 0 AND NOT EXISTS (SELECT 1 FROM support_tickets WHERE ticket_id = p_ticket_id) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Diese Anfrage gibt es nicht.';
+  END IF;
 END$$
 
 DELIMITER ;

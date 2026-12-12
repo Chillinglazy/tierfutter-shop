@@ -34,6 +34,9 @@ const CORE_TABLES = [
   'combination_notes' => ['condition_a', 'condition_b', 'note'],
   'saved_plans' => ['plan_id', 'user_id', 'animal', 'pet_name', 'created_at'],
   'saved_plan_conditions' => ['plan_id', 'condition_id'],
+  'support_tickets' => ['ticket_id', 'user_id', 'order_id', 'name', 'email', 'category', 'subject', 'status', 'ip_address', 'created_at', 'updated_at'],
+  'support_messages' => ['message_id', 'ticket_id', 'sender', 'author_id', 'message', 'created_at'],
+  'faq' => ['faq_id', 'question', 'answer', 'sort_order', 'visible'],
 ];
 
 // Spalten, die nie angezeigt oder geändert werden (Passwort-Hashes).
