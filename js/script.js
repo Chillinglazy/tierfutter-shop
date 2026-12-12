@@ -217,7 +217,9 @@ function showUser() {
   document.getElementById('logoutBtn').hidden = !currentUser;
   document.getElementById('ordersBtn').hidden = !currentUser;
   document.getElementById('plansBtn').hidden = !currentUser;
+  document.getElementById('ticketsBtn').hidden = !currentUser;
   updatePlanSave();
+  fillSupportForm();
   document.getElementById('registerBtn').hidden = !!currentUser;
   document.getElementById('loginBtn').hidden = !!currentUser;
   document.getElementById('cartNote').textContent = currentUser ? 'Dein Warenkorb ist in deinem Konto gespeichert.' : 'Als Gast wird der Warenkorb auf diesem Gerät gespeichert. Du kannst auch ohne Konto bestellen.'
@@ -439,6 +441,106 @@ function openSavedPlan(idList, animal, pet) {
   showPlan(ids, animal, pet || '')
 }
 
+// SUPPORT: häufige Fragen (faq.php), Anfrage-Formular und "Meine Anfragen" (tickets.php)
+const dateTime = s => new Date(s.replace(' ', 'T')).toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' });
+
+async function loadFaq() {
+  const list = document.getElementById('faqList');
+  try {
+    const { faq } = await api('support/faq.php');
+    list.innerHTML = faq.map(f => `<details class="faq"><summary>${esc(f.question)}</summary><p>${esc(f.answer)}</p></details>`).join('')
+      || '<p class="demo">Noch keine Fragen erfasst.</p>'
+  } catch (err) {
+    list.innerHTML = '<p class="demo">Die häufigen Fragen konnten nicht geladen werden. Du kannst uns trotzdem eine Anfrage schicken oder an aiyana.leemann@tierfutter-shop.ch schreiben.</p>'
+  }
+}
+
+// Formular an Gast / eingeloggten User anpassen: eingeloggt sind Name und E-Mail fest (aus dem Konto),
+// dazu kann man eine eigene Bestellung auswählen.
+async function fillSupportForm() {
+  const name = document.getElementById('spName');
+  const email = document.getElementById('spEmail');
+  const orderLabel = document.getElementById('spOrderLabel');
+  name.disabled = email.disabled = !!currentUser;
+  name.value = currentUser ? currentUser.name : '';
+  email.value = currentUser ? currentUser.email || '' : '';
+  document.getElementById('supportNote').textContent = currentUser
+    ? 'Du bist eingeloggt. Unsere Antwort findest du oben unter «Anfragen».'
+    : 'Als Gast antworten wir dir per E-Mail. Mit Konto siehst du unsere Antworten oben unter «Anfragen».';
+  orderLabel.hidden = true;
+  if (!currentUser) return;
+  try {
+    const { orders } = await api('shop/orders.php');
+    document.getElementById('spOrder').innerHTML = '<option value="">Keine</option>' + orders.map(o => `<option value="${o.order_id}">Nr. ${o.order_id} vom ${new Date(o.ordered_at.replace(' ', 'T')).toLocaleDateString('de-CH')} · ${money(o.total)}</option>`).join('');
+    orderLabel.hidden = !orders.length
+  } catch {}
+}
+
+document.getElementById('supportForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const v = id => document.getElementById(id).value;
+  const button = document.getElementById('supportSubmit');
+  const message = document.getElementById('supportMessage');
+  button.disabled = true;
+  message.textContent = '';
+  try {
+    const res = await api('support/tickets.php', {
+      action: 'create',
+      name: v('spName'),
+      email: v('spEmail'),
+      category: v('spCategory'),
+      order_id: v('spOrder'),
+      subject: v('spSubject'),
+      message: v('spMessage'),
+      website: v('spWebsite')
+    });
+    ['spCategory', 'spOrder', 'spSubject', 'spMessage'].forEach(id => document.getElementById(id).value = '');
+    message.textContent = '♡ Danke! Deine Anfrage Nr. ' + res.ticket_id + ' ist eingegangen. ' + (currentUser ? 'Die Antwort erscheint oben unter «Anfragen».' : 'Wir antworten dir per E-Mail.')
+  } catch (err) {
+    message.textContent = err.message
+  } finally {
+    button.disabled = false
+  }
+});
+
+// MEINE ANFRAGEN: Verlauf jeder Anfrage, darunter ein Feld für eine weitere Nachricht.
+async function openTickets(data) {
+  const list = document.getElementById('ticketsList');
+  if (!data) {
+    list.textContent = 'Wird geladen …';
+    document.getElementById('tickets').showModal()
+  }
+  try {
+    const { tickets } = await api('support/tickets.php', data);
+    list.innerHTML = tickets.length ? tickets.map((t, i) => `<details class="order ticket"${i === 0 ? ' open' : ''}>
+      <summary class="order-head"><strong>Nr. ${t.ticket_id} · ${esc(t.subject)}</strong><span class="status status-${esc(t.status.replace(' ', '-'))}">${esc(t.status)}</span></summary>
+      <small>${esc(t.category)}${t.order_id ? ' · Bestellung Nr. ' + t.order_id : ''} · gestellt am ${dateTime(t.created_at)}</small>
+      ${t.messages.map(m => `<div class="msg msg-${esc(m.sender)}"><small>${m.sender === 'support' ? 'Support' : 'Du'} · ${dateTime(m.created_at)}</small><p>${esc(m.message)}</p></div>`).join('')}
+      <form class="ticket-reply" data-ticket="${t.ticket_id}">
+      <label>Weitere Nachricht<textarea maxlength="2000" required rows="3"></textarea></label>
+      <button class="btn solid" type="submit">Nachricht senden</button>
+      </form>
+      </details>`).join('') : 'Du hast noch keine Support-Anfragen. Stelle eine Frage im Bereich «Support» weiter unten auf der Seite.'
+  } catch (err) {
+    if (data) throw err;
+    list.textContent = err.message
+  }
+}
+
+document.getElementById('ticketsList').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target;
+  const button = form.querySelector('button');
+  button.disabled = true;
+  try {
+    await openTickets({ action: 'reply', ticket_id: +form.dataset.ticket, message: form.querySelector('textarea').value });
+    toast('Nachricht gesendet')
+  } catch (err) {
+    toast(err.message);
+    button.disabled = false
+  }
+});
+
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => {
   if (e.target === d) {
     const r = d.getBoundingClientRect();
@@ -460,6 +562,8 @@ async function loadProducts() {
 }
 save();
 loadConditions();
+loadFaq();
+fillSupportForm();
 loadProducts().then(() => api('konto/session.php')).then(res => res.user && loggedIn(res.user, false)).catch(() => {
   // z. B. User in der Datenbank gelöscht: wieder als Gast anzeigen.
   currentUser = null;

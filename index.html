@@ -7,8 +7,8 @@
    Tierfutter-Shop · Bargen
   </title>
   <meta content="Tierfutter passend zu deinem Liebling. Entdecke den Tierfutter-Shop aus Bargen, Schaffhausen." name="description"/>
-  <link href="css/style.css?v=7" rel="stylesheet"/>
-  <script defer="" src="js/script.js?v=9">
+  <link href="css/style.css?v=8" rel="stylesheet"/>
+  <script defer="" src="js/script.js?v=10">
   </script>
  </head>
  <body>
@@ -46,7 +46,10 @@
     <button class="btn" hidden="" id="plansBtn" onclick="openPlans()">
      Meine Pläne
     </button>
-    <a class="btn" href="admin.html?v=6" id="adminBtn" title="Nur für Administratoren, Login erforderlich">
+    <button class="btn" hidden="" id="ticketsBtn" onclick="openTickets()" title="Meine Support-Anfragen">
+     Anfragen
+    </button>
+    <a class="btn" href="admin.html?v=7" id="adminBtn" title="Nur für Administratoren, Login erforderlich">
      ⚙ Admin
     </a>
     <button class="btn" hidden="" id="logoutBtn" onclick="logout()">
@@ -63,6 +66,9 @@
    </a>
    <a href="#sortiment">
     Unser Sortiment
+   </a>
+   <a href="#support">
+    Support
    </a>
    <a href="#kontakt">
     Kontakt
@@ -301,6 +307,107 @@
     <div class="grid" id="products">
     </div>
    </section>
+   <!-- SUPPORT: häufige Fragen (api/support/faq.php) und Anfrage-Formular (api/support/tickets.php) -->
+   <section class="support" id="support">
+    <div class="section-head">
+     <div>
+      <div class="eyebrow">
+       Support
+      </div>
+      <h2>
+       Wie können wir helfen?
+      </h2>
+     </div>
+     <span>
+      Antwort meist innert 1–2 Werktagen
+     </span>
+    </div>
+    <div class="support-grid">
+     <div class="support-faq">
+      <h3>
+       Häufige Fragen
+      </h3>
+      <div id="faqList">
+       <p class="demo">
+        Fragen werden geladen …
+       </p>
+      </div>
+     </div>
+     <form class="support-form" id="supportForm">
+      <h3>
+       Anfrage stellen
+      </h3>
+      <p class="demo" id="supportNote">
+       Als Gast antworten wir dir per E-Mail. Mit Konto siehst du unsere Antworten oben unter «Anfragen».
+      </p>
+      <div class="form-row" id="supportContact">
+       <label>
+        Name *
+        <input autocomplete="name" id="spName" maxlength="100" required=""/>
+       </label>
+       <label>
+        E-Mail *
+        <input autocomplete="email" id="spEmail" maxlength="255" required="" type="email"/>
+       </label>
+      </div>
+      <div class="form-row">
+       <label>
+        Kategorie *
+        <select id="spCategory" required="">
+         <option value="">
+          Bitte wählen
+         </option>
+         <option>
+          Bestellung
+         </option>
+         <option>
+          Produkt
+         </option>
+         <option>
+          Ernährungsplan
+         </option>
+         <option>
+          Konto
+         </option>
+         <option>
+          Sonstiges
+         </option>
+        </select>
+       </label>
+       <label hidden="" id="spOrderLabel">
+        Betroffene Bestellung
+        <select id="spOrder">
+         <option value="">
+          Keine
+         </option>
+        </select>
+       </label>
+      </div>
+      <label>
+       Betreff *
+       <input id="spSubject" maxlength="120" minlength="3" placeholder="z. B. Frage zu meiner Lieferung" required=""/>
+      </label>
+      <label>
+       Nachricht *
+       <textarea id="spMessage" maxlength="2000" placeholder="Beschreibe dein Anliegen. Bitte keine Passwörter oder Kartendaten." required="" rows="5"></textarea>
+      </label>
+      <!-- Spam-Schutz: für Menschen unsichtbar, muss leer bleiben -->
+      <label aria-hidden="true" class="hp">
+       Website
+       <input autocomplete="off" id="spWebsite" tabindex="-1"/>
+      </label>
+      <p class="demo">
+       * Pflichtfeld. Mit dem Senden bist du einverstanden, dass wir deine Angaben zur Bearbeitung der Anfrage speichern (siehe
+       <a href="datenschutz.html" target="_blank">Datenschutz</a>).
+      </p>
+      <button class="btn solid" id="supportSubmit" type="submit">
+       Anfrage senden
+      </button>
+      <p id="supportMessage" role="status">
+      </p>
+     </form>
+    </div>
+   </section>
    <section class="bottom-banner">
     <div>
      <div class="eyebrow">
@@ -313,7 +420,7 @@
       Fragen zu unserem Sortiment? Wir freuen uns auf deine Nachricht.
      </p>
     </div>
-    <a class="btn solid" href="mailto:aiyana.leemann@tierfutter-shop.ch">
+    <a class="btn solid" href="#support">
      Schreib uns ↗
     </a>
    </section>
@@ -520,6 +627,16 @@
     Meine Ernährungspläne
    </h2>
    <div id="plansList">
+   </div>
+  </dialog>
+  <dialog class="wide" id="tickets">
+   <button aria-label="Schliessen" class="close" onclick="this.closest('dialog').close()">
+    ×
+   </button>
+   <h2>
+    Meine Anfragen
+   </h2>
+   <div id="ticketsList">
    </div>
   </dialog>
   <dialog id="auth">

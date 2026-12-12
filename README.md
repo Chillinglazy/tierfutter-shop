@@ -1,12 +1,12 @@
 # Tierfutter-Shop (Schulprojekt)
 
 Kleiner Online-Shop für Tierfutter mit Registrierung, Login, Warenkorb,
-Bestellung und Ernährungsplan. Der Shop ist eine einzige Seite (`index.html`), dazu kommen
+Bestellung, Ernährungsplan und Support. Der Shop ist eine einzige Seite (`index.html`), dazu kommen
 AGB und Datenschutzerklärung. Bestellen geht mit Konto oder als Gast.
 
 - **Frontend:** HTML, CSS, JavaScript (ohne Framework, ohne Build)
 - **Backend:** PHP 8 mit PDO
-- **Datenbank:** MariaDB bei alwaysdata (lokal zum Üben MySQL 8), mit 25 Stored Procedures
+- **Datenbank:** MariaDB bei alwaysdata (lokal zum Üben MySQL 8), mit 33 Stored Procedures
 
 ---
 
@@ -57,6 +57,7 @@ Warenkorb und bestellt. Auch nach dem Login bleibt man auf dieser Seite.
 | "Meine Pläne": Ernährungspläne im Kundenkonto speichern, anzeigen, löschen (`api/ernaehrungsplan/saved_plans.php`) | ✅ fertig |
 | Mehrere Krankheiten gleichzeitig wählen: kombinierter Plan mit Hinweisen zu Kombinationen | ✅ fertig |
 | AGB- und Datenschutz-Seite (Mustertexte) | ✅ fertig |
+| Support: häufige Fragen (FAQ aus der Datenbank), Anfrage-Formular auch für Gäste, "Anfragen" mit Verlauf und Antworten für Kunden, Support-Ansicht im Admin-Bereich (`api/support/`, `api/admin/support.php`) | ✅ fertig |
 | Online bei alwaysdata (https://tierfutter-shop.alwaysdata.net), PHP ruft die Stored Procedures auf | ✅ online |
 | Admin-Rolle und Datenbankverwaltung im Browser (`admin.html`, `api/admin/admin_db.php`), Knopf *⚙ Admin* im Header mit eigenem Admin-Login | ✅ fertig |
 | SQL-Editor im Admin-Bereich: Stored Procedures mit `CALL` aufrufen, Ergebnisse als Tabelle (`api/admin/sql_editor.php`) | ✅ fertig |
@@ -148,7 +149,8 @@ tierfutter-shop/
 │   ├── konto/          Registrieren, Login, Logout, Session
 │   ├── shop/           Produkte, Warenkorb, Bestellen, Meine Bestellungen
 │   ├── ernaehrungsplan/ Ernährungsplan und gespeicherte Pläne
-│   └── admin/          Admin-Login, Datenbankverwaltung, SQL-Editor
+│   ├── support/        Häufige Fragen, Support-Anfragen der Kunden
+│   └── admin/          Admin-Login, Datenbankverwaltung, SQL-Editor, Support
 ├── includes/           PHP-Dateien, die nur eingebunden werden (gesperrt)
 ├── database/           SQL-Skripte für Workbench und phpMyAdmin (gesperrt)
 ├── tools/optik/        Optik-Prüfer (klickt alles an, findet optische Fehler; nicht hochladen)
@@ -175,11 +177,11 @@ VS-Code-Datei sowie versteckte Dateien und Ordner wie `.git` und
 
 | Datei | Inhalt |
 |---|---|
-| `index.html` | Aufbau der Seite, Ernährungsplan, Filter, Dialoge für Warenkorb, Login/Registrierung, Bestellformular, Bestellungen und "Meine Pläne" |
-| `admin.html`, `js/admin.js`, `css/admin.css` | Datenbankverwaltung für Admins: Tabellen anzeigen, Zeilen hinzufügen/bearbeiten/löschen, Tabellen erstellen/löschen, Spalten ergänzen/löschen, SQL-Editor für `CALL sp_…` mit Ausgabefenster |
+| `index.html` | Aufbau der Seite, Ernährungsplan, Filter, Support-Bereich, Dialoge für Warenkorb, Login/Registrierung, Bestellformular, Bestellungen, "Meine Pläne" und "Anfragen" |
+| `admin.html`, `js/admin.js`, `css/admin.css` | Datenbankverwaltung für Admins: Tabellen anzeigen, Zeilen hinzufügen/bearbeiten/löschen, Tabellen erstellen/löschen, Spalten ergänzen/löschen, SQL-Editor für `CALL sp_…` mit Ausgabefenster, Support-Anfragen beantworten |
 | `agb.html`, `datenschutz.html` | AGB und Datenschutzerklärung (Mustertexte, keine Rechtsberatung) |
 | `css/style.css` | Farben (oben unter `:root`), Schriften, Abstände, Formulare, Smartphone-Ansicht |
-| `js/script.js` | Produkte laden und anzeigen, Filter, Ernährungsplan und "Meine Pläne", Warenkorb, Login-Ablauf, Bestellen |
+| `js/script.js` | Produkte laden und anzeigen, Filter, Ernährungsplan und "Meine Pläne", Warenkorb, Login-Ablauf, Bestellen, Support (FAQ, Formular, "Anfragen") |
 | `assets/logo.png` | Shop-Logo |
 | `api/shop/products.php` | Liefert alle Produkte aus der Datenbank (ohne Login) |
 | `api/konto/register.php` | Registrierung: Eingaben prüfen, Passwort hashen, User + Warenkorb anlegen |
@@ -191,10 +193,14 @@ VS-Code-Datei sowie versteckte Dateien und Ordner wie `.git` und
 | `api/shop/orders.php` | Bestellungen des eingeloggten Users |
 | `api/ernaehrungsplan/diet_plan.php` | Liste der Krankheiten/Kategorien; Ernährungsplan für eine oder mehrere Krankheiten + Tier mit passenden Produkt-IDs und Hinweisen zu Kombinationen (ohne Login) |
 | `api/ernaehrungsplan/saved_plans.php` | "Meine Pläne": Pläne des eingeloggten Kunden laden, speichern (`save`), löschen (`delete`) |
+| `api/support/faq.php` | Häufige Fragen (nur sichtbare, ohne Login) |
+| `api/support/tickets.php` | Support-Anfrage stellen (`create`, auch als Gast), "Anfragen" laden (GET) und beantworten (`reply`), beides nur eingeloggt und nur eigene |
+| `api/admin/support.php` | Nur für Admins: Liste der Anfragen, Verlauf einer Anfrage (GET), antworten (`reply`) und Status setzen (`status`) per POST mit CSRF-Token |
 | `api/admin/admin_login.php` | Admin-Login für die Datenbankverwaltung: prüft Passwort und Rolle `admin`, setzt den Admin-Zugang in der Session; `logout` beendet ihn |
 | `api/admin/admin_db.php` | Nur für Admins: Tabellen und Zeilen lesen (GET), Zeilen, Tabellen und Spalten ändern (POST mit CSRF-Token) |
 | `api/admin/sql_editor.php` | Nur für Admins: Liste der Prozeduren `sp_…` (GET), genau einen `CALL`-Befehl ausführen und alle Ergebnisse zurückgeben (POST mit CSRF-Token) |
 | `includes/config.php` | PDO-Verbindung, Session-Einstellungen, gemeinsame Hilfsfunktionen |
+| `includes/support.php` | Gemeinsame Regeln für den Support: Kategorien, Status, Grenzen, Nachricht speichern, verständliche Meldung, wenn Tabellen/Prozeduren fehlen |
 | `includes/config.local.example.php` | Vorlage für die Datenbank-Zugangsdaten |
 | `includes/config.local.php` | Eigene Zugangsdaten (nicht in Git, aus der Vorlage erstellen) |
 | `.htaccess` | Sperrt `.git`, `.gitignore`, `.md`-Dateien und die VS-Code-Datei für den Browser |
@@ -203,8 +209,9 @@ VS-Code-Datei sowie versteckte Dateien und Ordner wie `.git` und
 | `database/update_orders.sql` | Nur die Bestell- und Newsletter-Tabellen (für eine bestehende Datenbank) |
 | `database/update_ernaehrungsplan.sql` | Nur die Ernährungsplan-Tabellen, gespeicherte Pläne und Diät-Produkte (für eine bestehende Datenbank) |
 | `database/update_admin.sql` | Nur die Spalte `users.role` für die Admin-Rolle (für eine bestehende Datenbank) |
+| `database/update_support.sql` | Nur die Support-Tabellen `support_tickets`, `support_messages`, `faq` und die Beispiel-FAQ (für eine bestehende Datenbank) |
 | `database/update_utf8mb4.sql` | Stellt alle Tabellen auf `utf8mb4` um und trägt die Symbole der Krankheiten neu ein (wenn sie als `?` erscheinen) |
-| `database/procedures.sql` | 25 Stored Procedures (Produkte, Registrieren, Login, Warenkorb, Bestellen auch als Gast, Meine Bestellungen, Ernährungsplan, Meine Pläne, Umsatz pro Produkt, Rolle ändern); die Website ruft sie bei alwaysdata auf (`DB_PROCEDURES = true`), in Workbench zum Ausprobieren |
+| `database/procedures.sql` | 33 Stored Procedures (Produkte, Registrieren, Login, Warenkorb, Bestellen auch als Gast, Meine Bestellungen, Ernährungsplan, Meine Pläne, Umsatz pro Produkt, Rolle ändern, Support); die Website ruft sie bei alwaysdata auf (`DB_PROCEDURES = true`), in Workbench zum Ausprobieren |
 | `.gitignore` | Dateien, die nicht in Git gespeichert werden (z. B. `config.local.php`) |
 | `Tierfutter-Shop.code-workspace` | VS-Code-Arbeitsbereich (Einrückung 2 Leerzeichen) |
 
@@ -226,7 +233,7 @@ Markdown-Vorschau dafür die Erweiterung *Markdown Preview Mermaid Support*.
 
 Lesehilfe für die Linien: `||` = genau 1, `|o` = 0 oder 1, `o{` = 0 bis viele,
 `|{` = 1 bis viele. `newsletter` hat keine Verbindung, weil sich auch Gäste
-ohne Konto anmelden können.
+ohne Konto anmelden können. `faq` steht ebenfalls für sich.
 
 ```mermaid
 erDiagram
@@ -244,6 +251,10 @@ erDiagram
   users ||--o{ saved_plans : "speichert"
   saved_plans ||--|{ saved_plan_conditions : "enthält"
   conditions ||--o{ saved_plan_conditions : "ist gewählt in"
+  users |o--o{ support_tickets : "fragt an"
+  orders |o--o{ support_tickets : "betrifft"
+  support_tickets ||--|{ support_messages : "enthält"
+  users |o--o{ support_messages : "schreibt"
 
   users {
     int user_id PK
@@ -351,6 +362,34 @@ erDiagram
     int plan_id PK, FK
     int condition_id PK, FK
   }
+  support_tickets {
+    int ticket_id PK
+    int user_id FK "NULL bei Gästen"
+    int order_id FK "optional"
+    varchar name
+    varchar email
+    varchar category
+    varchar subject
+    varchar status "offen, in Bearbeitung, erledigt"
+    varchar ip_address "Spamschutz"
+    datetime created_at
+    datetime updated_at
+  }
+  support_messages {
+    int message_id PK
+    int ticket_id FK
+    varchar sender "kunde oder support"
+    int author_id FK
+    text message
+    datetime created_at
+  }
+  faq {
+    int faq_id PK
+    varchar question
+    text answer
+    int sort_order
+    tinyint visible
+  }
 ```
 
 ### Tabellen
@@ -371,6 +410,9 @@ erDiagram
 | `combination_notes` | Hinweis, wenn zwei Krankheiten zusammen gewählt werden: PK (`condition_a`, `condition_b`, kleinere ID zuerst), `note` |
 | `saved_plans` | Gespeicherte Pläne der Kunden: `plan_id`, `user_id`, `animal`, `pet_name` (freiwillig), `created_at`. Nur die Auswahl wird gespeichert, der Inhalt kommt immer aktuell aus `plan_steps`. |
 | `saved_plan_conditions` | Krankheiten eines gespeicherten Plans: PK (`plan_id`, `condition_id`) |
+| `support_tickets` | Support-Anfrage: `ticket_id`, `user_id` (leer bei Gästen), `order_id` (optional, betroffene Bestellung), `name`, `email`, `category` (Bestellung, Produkt, Ernährungsplan, Konto, Sonstiges), `subject`, `status` (offen, in Bearbeitung, erledigt), `ip_address` (nur Spamschutz), `created_at`, `updated_at` |
+| `support_messages` | Nachrichten einer Anfrage: `message_id`, `ticket_id`, `sender` (`kunde` oder `support`), `author_id` (wer geschrieben hat), `message`, `created_at` |
+| `faq` | Häufige Fragen im Support-Bereich: `faq_id`, `question`, `answer`, `sort_order`, `visible` (0 = ausgeblendet) |
 
 Kardinalitäten:
 - `users` → `login_log`: **1 : N**
@@ -383,12 +425,15 @@ Kardinalitäten:
 - `conditions` ↔ `conditions`: **N : M**, Hinweise zu Kombinationen über `combination_notes`
 - `users` → `saved_plans`: **1 : N**
 - `saved_plans` ↔ `conditions`: **N : M**, aufgelöst über `saved_plan_conditions` (ein Tier kann mehrere Krankheiten haben)
+- `users` → `support_tickets`: **1 : N**, optional (Anfragen von Gästen haben keinen User)
+- `orders` → `support_tickets`: **1 : N**, optional (eine Anfrage kann eine Bestellung betreffen)
+- `support_tickets` → `support_messages`: **1 : N** (der Verlauf einer Anfrage)
 
 ### Löschregeln
 
 **Die Regeln gelten automatisch.** Man muss nichts konfigurieren. Sie stehen
 als `ON DELETE …` direkt in den Fremdschlüsseln der Tabellen (`schema.sql`,
-`update_orders.sql`, `update_ernaehrungsplan.sql`). Sobald die Datei importiert ist, setzt die Datenbank sie bei
+`update_orders.sql`, `update_ernaehrungsplan.sql`, `update_support.sql`). Sobald die Datei importiert ist, setzt die Datenbank sie bei
 jedem Löschen selbst durch, egal ob in phpMyAdmin, MySQL Workbench, in der
 Datenbankverwaltung der Website oder per SQL-Befehl.
 
@@ -406,13 +451,16 @@ gelöscht, und auch die Website löscht weder Benutzer noch Produkte.
 | `saved_plan_conditions.plan_id`, `saved_plan_conditions.condition_id` | `CASCADE` | Plan gelöscht → seine Krankheiten-Zuordnung wird mitgelöscht; Kategorie gelöscht → sie verschwindet aus den Plänen |
 | `combination_notes.condition_a`, `combination_notes.condition_b` | `CASCADE` | Kategorie gelöscht → ihre Hinweise zu Kombinationen werden mitgelöscht |
 | `orders.user_id` | `SET NULL` | User gelöscht → seine Bestellungen **bleiben**, nur `user_id` wird leer (Aufbewahrungspflicht für Geschäftsunterlagen) |
+| `support_messages.ticket_id` | `CASCADE` | Anfrage gelöscht → ihre Nachrichten werden mitgelöscht |
+| `support_tickets.user_id`, `support_tickets.order_id`, `support_messages.author_id` | `SET NULL` | User oder Bestellung gelöscht → die Anfrage und ihr Verlauf **bleiben**, nur die Verknüpfung wird leer (Name und E-Mail stehen in der Anfrage selbst) |
 | `order_items.product_id` | `RESTRICT` | Ein Produkt, das schon bestellt wurde, **kann nicht gelöscht werden**. Die Datenbank lehnt das Löschen mit einer Fehlermeldung ab. |
 
 Beispiele:
 
 | Du löschst … | Was automatisch passiert |
 |---|---|
-| einen Benutzer | Warenkorb und Login-Protokoll werden mitgelöscht. Seine Bestellungen bleiben, nur `user_id` wird leer. |
+| einen Benutzer | Warenkorb und Login-Protokoll werden mitgelöscht. Seine Bestellungen und Support-Anfragen bleiben, nur `user_id` wird leer. |
+| eine Support-Anfrage | Ihre Nachrichten in `support_messages` werden mitgelöscht. |
 | eine Bestellung | Ihre Positionen in `order_items` werden mitgelöscht. |
 | ein Produkt, das schon bestellt wurde | Die Datenbank verweigert das Löschen (Fehler #1451). |
 | ein Produkt, das nie bestellt wurde | Es wird gelöscht, auch aus allen Warenkörben. |
@@ -428,9 +476,10 @@ sich später der Produktpreis, bleibt die alte Bestellung korrekt.
 
 | Datei | Wofür | Behalten? |
 |---|---|---|
-| `database/schema.sql` | Datenbank **komplett neu** aufsetzen (anderer PC, Lehrperson, alles zurücksetzen). Enthält alle 14 Tabellen, die Produkte und die Ernährungspläne. **Löscht vorhandene Daten.** | **Ja, unbedingt.** Ohne sie lässt sich die Datenbank nicht neu aufbauen. |
+| `database/schema.sql` | Datenbank **komplett neu** aufsetzen (anderer PC, Lehrperson, alles zurücksetzen). Enthält alle 17 Tabellen, die Produkte, die Ernährungspläne und die Beispiel-FAQ. **Löscht vorhandene Daten.** | **Ja, unbedingt.** Ohne sie lässt sich die Datenbank nicht neu aufbauen. |
 | `database/update_orders.sql` | Eine **bestehende** Datenbank um `orders`, `order_items` und `newsletter` ergänzen. Andere Daten bleiben erhalten. Zweimal importieren schadet nicht. | Nur einmal pro Datenbank nötig, darf aber bleiben. |
 | `database/update_ernaehrungsplan.sql` | Eine **bestehende** Datenbank um `conditions`, `plan_steps`, `product_conditions`, `combination_notes`, `saved_plans`, `saved_plan_conditions` und die Diät-Produkte 9 bis 22 ergänzen. Andere Daten bleiben erhalten. Zweimal importieren schadet nicht. | Nur einmal pro Datenbank nötig, darf aber bleiben. |
+| `database/update_support.sql` | Eine **bestehende** Datenbank um `support_tickets`, `support_messages` und `faq` (mit 8 Beispiel-Fragen) ergänzen. Andere Daten bleiben erhalten, geänderte FAQ-Texte werden nicht überschrieben. Zweimal importieren schadet nicht. Danach `procedures.sql` neu importieren. | Nur einmal pro Datenbank nötig, darf aber bleiben. |
 | `database/update_utf8mb4.sql` | Tabellen einer **bestehenden** Datenbank auf `utf8mb4` umstellen und die Symbole der Krankheiten reparieren (wenn sie als `?` erscheinen). Daten bleiben erhalten. Zweimal ausführen schadet nicht. | Nur nötig, wenn die Symbole fehlen. |
 | `database/update_admin.sql` | Eine **bestehende** Datenbank um die Spalte `users.role` ergänzen (Admin-Rolle). Andere Daten bleiben erhalten. Zweimal importieren schadet nicht. Läuft mit MariaDB und MySQL 8 (prüft die Spalte über `information_schema`, weil MySQL `ADD COLUMN IF NOT EXISTS` nicht kennt). | Nur einmal pro Datenbank nötig, darf aber bleiben. |
 
@@ -495,6 +544,31 @@ steht immer sichtbar über dem Formular und unter jedem Plan.
 **Meine Bestellungen:** Eingeloggte User sehen im Header den Knopf
 "Bestellungen" mit allen früheren Bestellungen (`orders.php`).
 
+**Support:** Der Menüpunkt "Support" (und "Schreib uns" unten auf der Seite)
+führt zum Support-Bereich. Links stehen die häufigen Fragen aus der Tabelle
+`faq` (`api/support/faq.php`, zum Aufklappen), rechts das Formular "Anfrage
+stellen" mit Kategorie, Betreff und Nachricht.
+- Gast: Name und E-Mail sind Pflicht. Die Antwort kommt per E-Mail (ein
+  Admin schreibt sie über den E-Mail-Link in der Support-Ansicht).
+- Eingeloggt: Name und E-Mail kommen aus dem Konto (der Server nimmt sie aus
+  der Session, nicht aus der Anfrage). Optional wählt man eine eigene
+  Bestellung aus. Im Header öffnet "Anfragen" alle eigenen Anfragen mit
+  Status und Verlauf; darunter kann man weiterschreiben.
+- `api/support/tickets.php` speichert Anfrage und erste Nachricht in einer
+  Transaktion. Schutz gegen Spam: ein für Menschen unsichtbares Feld
+  (`website`) muss leer sein, und pro Konto bzw. IP-Adresse sind höchstens
+  5 neue Anfragen pro Stunde möglich.
+- Admins öffnen in `admin.html` den Knopf "✉ Support" (die Zahl zeigt die
+  offenen Anfragen). Die Liste zeigt offene Anfragen zuerst; ein roter Punkt
+  heisst "letzte Nachricht vom Kunden". Ein Klick zeigt den Verlauf, darunter
+  "Antwort senden" und "Status speichern".
+- Der Status wechselt auch von selbst: Antwortet der Support auf eine offene
+  Anfrage, wird sie "in Bearbeitung". Schreibt der Kunde zu einer erledigten
+  Anfrage, wird sie wieder "offen".
+- Fallen die Support-Tabellen oder -Prozeduren aus (z. B. noch nicht
+  importiert), zeigt die Seite einen Hinweis mit der E-Mail-Adresse statt
+  eines Fehlers; der Admin-Bereich nennt die fehlenden Dateien.
+
 ### Warenkorb-API (`api/shop/cart.php`)
 
 | Anfrage | Wirkung |
@@ -545,7 +619,13 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
   Namen werden mit `information_schema` abgeglichen, neue Namen dürfen nur
   `a–z`, `0–9` und `_` enthalten, Datentypen kommen aus einer festen Liste.
   Alle Werte gehen über Platzhalter (`?`).
-- Die 14 Tabellen des Shops und ihre Spalten können dort nicht gelöscht
+- Support: Kunden sehen und beantworten nur ihre eigenen Anfragen (User-ID aus
+  der Session), eine Bestellung lässt sich nur verknüpfen, wenn sie zum Konto
+  gehört. Nachrichten werden mit `esc()` angezeigt (HTML erscheint als Text),
+  höchstens 2000 Zeichen, 50 Nachrichten pro Anfrage. Spamschutz: verstecktes
+  Feld und höchstens 5 Anfragen pro Stunde. Die Support-Ansicht im Admin-Bereich
+  braucht den Admin-Login und für Änderungen das CSRF-Token.
+- Die 17 Tabellen des Shops und ihre Spalten können dort nicht gelöscht
   werden. Der Passwort-Hash wird nicht angezeigt, neue Benutzer entstehen nur
   über die Registrierung. Ein Admin kann sich nicht selbst die Rolle
   wegnehmen oder das eigene Konto löschen (sonst wäre niemand mehr Admin).
@@ -575,6 +655,11 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
   **Admins im Projekt:** Quang, Aiyana und Dmitri (das Projektteam). Gesetzt wird
   die Rolle über die E-Mail-Adresse des Kontos, siehe Ende von
   `database/update_admin.sql`, oder im SQL-Editor mit `CALL sp_rolle_aendern(<user_id>, 'admin');`.
+- **Häufige Fragen (FAQ):** im Admin-Bereich Tabelle `faq` öffnen. Zeile
+  bearbeiten (Frage, Antwort), mit *+ Neue Zeile* eine Frage ergänzen,
+  `sort_order` bestimmt die Reihenfolge, `visible` = 0 blendet eine Frage aus.
+  Die Website zeigt die Änderung nach F5.
+- **Support-Anfragen beantworten:** im Admin-Bereich Knopf *✉ Support*.
 - **Farben:** oben in `css/style.css` unter `:root`
 - **Adresse und E-Mail:** im Footer von `index.html`
 - **Einrückung:** HTML, CSS, JavaScript und PHP mit zwei Leerzeichen.
@@ -600,14 +685,24 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
 12. Katze + Chronische Nierenerkrankung + Diabetes wählen → Hinweis "Mehrere Krankheiten" mit Text zu Niere + Diabetes, zwei Abschnitte und ein gemeinsamer Bereich "Empfohlene Produkte".
 13. Als Gast "Einloggen und Plan speichern" → Login. Eingeloggt "Plan speichern", dann im Header "Meine Pläne": Plan anzeigen und löschen.
 14. Knopf *⚙ Admin*: Admin-Login erscheint (auch wenn man im Shop schon eingeloggt ist). Mit Kundenkonto: "Dieses Konto hat keine Admin-Rechte." Mit Admin-Konto: Tabelle `lieferanten` mit Spalte `firma` (Text) erstellen, eine Zeile einfügen, bearbeiten, löschen, Tabelle wieder löschen. `products` kann nicht gelöscht werden, die Spalte `price` auch nicht.
+15. Support als Gast: Menüpunkt "Support", eine Frage aufklappen, Formular
+    ausfüllen und senden → "Danke! Deine Anfrage Nr. … ist eingegangen."
+    Ohne Kategorie oder Nachricht lässt sich nicht senden.
+16. Support eingeloggt: Name und E-Mail sind ausgefüllt und grau, eine eigene
+    Bestellung auswählen, senden. Im Header "Anfragen" öffnen: Anfrage mit
+    Status "offen", weitere Nachricht schreiben.
+17. Im Admin-Bereich "✉ Support": Anfrage anklicken, antworten → Status
+    "in Bearbeitung". Status auf "erledigt" setzen. Im Shop unter "Anfragen"
+    erscheint die Antwort; schreibt der Kunde weiter, ist die Anfrage wieder "offen".
 
 ## Stored Procedures
 
-`database/procedures.sql` legt 25 gespeicherte Prozeduren an. Sie machen
+`database/procedures.sql` legt 33 gespeicherte Prozeduren an. Sie machen
 dasselbe wie die PHP-Dateien, laufen aber direkt in der Datenbank. Die ersten
 10 sind die wichtigsten Abläufe zum Zeigen, die weiteren 14 braucht die
 Website zusätzlich (bei alwaysdata läuft sie mit `DB_PROCEDURES = true`).
-`sp_rolle_aendern` ist für Admins im SQL-Editor gedacht.
+`sp_rolle_aendern` ist für Admins im SQL-Editor gedacht. Die letzten 8
+(`sp_faq_liste`, `sp_support_…`) gehören zum Support.
 MySQL Workbench: Datei öffnen, Blitz-Symbol, danach z. B.:
 
 ```sql
@@ -619,6 +714,8 @@ CALL sp_bestellung_aufgeben(1, 'Max', 'Muster', 'max@beispiel.ch', '079 123 45 6
 SELECT @bestellung;
 CALL sp_ernaehrungsplan(1, 'Hund');
 CALL sp_umsatz_pro_produkt();
+CALL sp_support_liste('offen');
+CALL sp_support_verlauf(1);
 ```
 
 | Prozedur | Aufgabe |
@@ -648,6 +745,14 @@ CALL sp_umsatz_pro_produkt();
 | `sp_plan_speichern(user_id, tier, name, '1,4', OUT plan_id)` | Plan speichern |
 | `sp_plan_loeschen(plan_id, user_id)` | Eigenen Plan löschen |
 | `sp_plaene_anzeigen(user_id)` | Meine Pläne |
+| `sp_faq_liste()` | Sichtbare häufige Fragen in der festgelegten Reihenfolge |
+| `sp_support_anzahl_stunde(user_id, ip)` | Anfragen der letzten Stunde (Spamschutz) |
+| `sp_support_anfrage_anlegen(user_id, order_id, name, email, kategorie, betreff, nachricht, ip, OUT ticket_id)` | Anfrage mit erster Nachricht anlegen (Transaktion; die Bestellung muss zum User gehören) |
+| `sp_support_meine(user_id)` | Meine Anfragen mit allen Nachrichten |
+| `sp_support_nachricht(ticket_id, user_id, 'kunde'/'support', text)` | Nachricht schreiben; Kunden nur zur eigenen Anfrage; Status wechselt automatisch |
+| `sp_support_liste(status)` | Alle Anfragen für Admins (`NULL` = alle), offene zuerst |
+| `sp_support_verlauf(ticket_id)` | Eine Anfrage und ihre Nachrichten (2 Ergebnisse) |
+| `sp_support_status(ticket_id, status)` | Status auf offen, in Bearbeitung oder erledigt setzen |
 
 Fehler meldet eine Prozedur mit `SIGNAL` (z. B. „Der Warenkorb ist leer.“),
 Transaktionen werden bei einem Fehler mit `ROLLBACK` zurückgesetzt.
@@ -712,6 +817,7 @@ aufgebaut ist:
 | Bestehende Produkte im Plan | Nur dort zugeordnet, wo sie passen (Senior-Futter bei Gelenkproblemen), für alle Kategorien zusätzlich neue Diät-Produkte | «Getreidefrei» ist z. B. nicht automatisch für Allergiker geeignet |
 | Zugangsdaten | In `includes/config.local.php`, nicht in Git | Passwörter gehören nicht in ein öffentliches Repository |
 | Datenbankverwaltung | Eigene Seite `admin.html` mit Rolle `admin` in `users`, Änderungen über feste Aktionen (Zeilen, Tabellen, Spalten) statt freiem SQL-Feld; Shop-Tabellen geschützt | Admins sollen ohne phpMyAdmin arbeiten können. Ein freies SQL-Feld könnte mit einem Tippfehler den ganzen Shop löschen. |
+| Support (2026-12-12) | FAQ aus der Datenbank, Anfrage-Formular auch für Gäste, "Anfragen" mit Verlauf für Kunden, Support-Ansicht im Admin-Bereich; Antworten nur auf der Website, keine automatischen E-Mails | Gleiches Muster wie "Bestellungen" und "Meine Pläne". Gäste können auch bestellen und brauchen deshalb Hilfe. E-Mail-Versand bräuchte weitere Zugangsdaten und landet bei Gratis-Hosting oft im Spam; die Antwort in der Datenbank geht nicht verloren. |
 | SQL-Editor (2026-11-27) | Im Admin-Bereich ein Eingabe- und Ausgabefenster, aber nur für `CALL` von Prozeduren `sp_…`; der Server zerlegt den Befehl und setzt Werte über Platzhalter ein | Prozeduren sollen sich auf der Website vorführen lassen. Ein freies SQL-Feld bleibt zu gefährlich (siehe Datenbankverwaltung), Prozeduren machen nur, was in `procedures.sql` festgelegt ist. |
 | Hosting | Kostenlos bei alwaysdata (Plan *Free*), Upload mit FileZilla nach `www/`, Datenbank mit angepasster `schema.sql` und `procedures.sql` | Schulprojekt ohne Budget; alwaysdata erlaubt Stored Procedures und zeigt keine Werbung. Der Datenbankname ist vorgegeben (`<konto>_shop`), darum ohne `CREATE DATABASE`/`USE`. |
 

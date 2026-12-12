@@ -1,5 +1,8 @@
 # Tierfutter-Shop – Verlauf
 
+## Nachtrag 12.12.2026 – Support-Funktion
+Neuer Menüpunkt „Support“: FAQ aus der Tabelle `faq` (8 Beispiel-Fragen), Formular „Anfrage stellen“ (auch Gäste, Spamschutz mit verstecktem Feld und höchstens 5 Anfragen pro Stunde), Header-Knopf „Anfragen“ mit Verlauf und Weiterschreiben, Admin-Ansicht „✉ Support“ (antworten, Status, Zähler offener Anfragen). Neue Tabellen `support_tickets`, `support_messages`, `faq` (`schema.sql` + `update_support.sql`), 8 neue Prozeduren (jetzt 33), Datenschutzerklärung ergänzt. Getestet mit portablem PHP 8.3 und MariaDB 11.4: 25 API-Prüfungen in beiden Modi (gleiche Antworten), Klicktest im Browser, Handy 320/390 px, Ausfall-Test (Tabellen/Prozeduren fehlen → verständliche Meldung), Online-Update auf einer Datenbank im alten Stand. Optik-Fehler gefunden und behoben: Support-Bereich auf dem Handy nebeneinander (CSS-Reihenfolge), Navigation auf 320 px zu breit (jetzt Umbruch).
+
 ## Nachtrag 12.12.2026 – nur noch alwaysdata
 Die Website läuft nur noch bei alwaysdata. README, CLAUDE.md/AGENTS.md, STAND, ENTSCHEIDE und docs/ zeigen nur noch den aktuellen Stand: XAMPP-Installation, InfinityFree-Anleitung und überholte Entscheide entfernt. Auch Code-Kommentare, die Meldung im SQL-Editor (admin.js v6) und `config.local.example.php` (jetzt alwaysdata-Vorlage mit `DB_PROCEDURES = true`) angepasst. Neue Regel: .md-Dateien enthalten nur den aktuellen Stand.
 

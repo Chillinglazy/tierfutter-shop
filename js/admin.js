@@ -99,6 +99,8 @@ async function openTable(name, page) {
   current = await adminApi({ action: 'table', name, page });
   $('welcome').hidden = true;
   $('sqlView').hidden = true;
+  $('supportView').hidden = true;
+  $('supportOpen').classList.remove('active');
   $('sqlOpen').classList.remove('active');
   $('tableView').hidden = false;
   $('tableName').textContent = (current.core ? '🔒 ' : '') + current.name;
@@ -302,6 +304,8 @@ async function openSqlEditor() {
   current = null;
   $('welcome').hidden = true;
   $('tableView').hidden = true;
+  $('supportView').hidden = true;
+  $('supportOpen').classList.remove('active');
   $('sqlView').hidden = false;
   $('sqlOpen').classList.add('active');
   document.querySelectorAll('#tableList button').forEach(b => b.classList.remove('active'));
@@ -395,6 +399,107 @@ function showSqlError(text, sql) {
   $('sqlOutput').innerHTML = `<p class="sql-error">✖ ${esc(text)}</p>` + (sql ? `<p class="sql-sent">Gesendet: <code>${esc(sql)}</code></p>` : '')
 }
 
+// SUPPORT: Anfragen der Kunden. Spricht nur mit api/admin/support.php.
+let ticketId = null; // aktuell geöffnete Anfrage
+const dateTime = s => new Date(s.replace(' ', 'T')).toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' });
+
+async function supportApi(params, data) {
+  let res, json;
+  try {
+    res = await fetch('api/admin/support.php' + (params ? '?' + new URLSearchParams(params) : ''), data ? {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+      body: JSON.stringify(data)
+    } : {});
+    json = await res.json()
+  } catch {
+    throw new Error('Server nicht erreichbar. Bitte Seite neu laden.')
+  }
+  if (res.status === 401) return denied(json.error);
+  if (!res.ok) throw new Error(json.error || 'Unbekannter Fehler.');
+  return json
+}
+
+// Anzahl offener Anfragen neben dem Knopf "Support"
+function showOpenCount(open) {
+  $('supportCount').textContent = open;
+  $('supportCount').hidden = !open
+}
+
+async function openSupport() {
+  current = null;
+  $('welcome').hidden = true;
+  $('tableView').hidden = true;
+  $('sqlView').hidden = true;
+  $('sqlOpen').classList.remove('active');
+  $('supportView').hidden = false;
+  $('supportOpen').classList.add('active');
+  document.querySelectorAll('#tableList button').forEach(b => b.classList.remove('active'));
+  await loadSupport();
+  // schmaler Bildschirm: Liste steht unter der Tabellenliste
+  if (matchMedia('(max-width: 900px)').matches) $('supportView').scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+async function loadSupport() {
+  try {
+    const res = await supportApi({ status: $('supportFilter').value });
+    csrf = res.csrf;
+    showOpenCount(res.open);
+    $('supportTable').innerHTML = '<tr><th>Nr.</th><th>Status</th><th>Betreff</th><th>Von</th><th>Kategorie</th><th>Nachrichten</th><th>Geändert</th></tr>'
+      + (res.tickets.map(t => `<tr class="support-row${t.ticket_id === ticketId ? ' active' : ''}" data-ticket="${t.ticket_id}" tabindex="0">
+        <td>${t.ticket_id}</td><td><span class="status status-${esc(t.status.replace(' ', '-'))}">${esc(t.status)}</span></td>
+        <td>${esc(short(t.subject))}${t.last_sender === 'kunde' && t.status !== 'erledigt' ? ' <b class="support-new" title="Letzte Nachricht vom Kunden">●</b>' : ''}</td>
+        <td>${esc(t.name)}${t.guest ? ' <small>(Gast)</small>' : ''}</td><td>${esc(t.category)}</td><td>${t.messages}</td><td>${dateTime(t.updated_at)}</td></tr>`).join('')
+      || '<tr><td colspan="7">Keine Anfragen.</td></tr>')
+  } catch (err) {
+    toast(err.message)
+  }
+}
+
+async function openTicket(id, data) {
+  try {
+    const res = data ? await supportApi(null, data) : await supportApi({ ticket_id: id });
+    const t = res.ticket;
+    ticketId = t.ticket_id;
+    $('supportDetail').hidden = false;
+    $('supportTitle').textContent = `Nr. ${t.ticket_id} · ${t.subject}`;
+    $('supportMeta').innerHTML = `<span class="status status-${esc(t.status.replace(' ', '-'))}">${esc(t.status)}</span>
+      ${esc(t.category)}${t.order_id ? ' · Bestellung Nr. ' + t.order_id : ''} · von <b>${esc(t.name)}</b>${t.guest ? ' (Gast)' : ''}
+      · <a href="mailto:${encodeURIComponent(t.email).replace(/%40/g, '@')}?subject=${encodeURIComponent('Ihre Anfrage Nr. ' + t.ticket_id + ': ' + t.subject)}">${esc(t.email)}</a>
+      · gestellt am ${dateTime(t.created_at)}`;
+    $('supportThread').innerHTML = res.messages.map(m => `<div class="msg msg-${esc(m.sender)}"><small>${m.sender === 'support' ? 'Support' + (m.author ? ' (' + esc(m.author) + ')' : '') : 'Kunde'} · ${dateTime(m.created_at)}</small><p>${esc(m.message)}</p></div>`).join('');
+    $('supportGuestNote').hidden = !t.guest;
+    $('supportStatus').value = t.status;
+    $('supportReply').value = data && data.action === 'reply' ? '' : $('supportReply').value;
+    await loadSupport();
+    $('supportDetail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return true
+  } catch (err) {
+    toast(err.message);
+    return false
+  }
+}
+
+$('supportFilter').addEventListener('change', loadSupport);
+$('supportTable').addEventListener('click', e => {
+  const row = e.target.closest('tr[data-ticket]');
+  if (row) {
+    $('supportReply').value = '';
+    openTicket(+row.dataset.ticket)
+  }
+});
+$('supportTable').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches('tr[data-ticket]')) e.target.click()
+});
+$('supportReplyForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (await openTicket(ticketId, { action: 'reply', ticket_id: ticketId, message: $('supportReply').value })) toast('Antwort gespeichert')
+});
+$('supportStatusForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (await openTicket(ticketId, { action: 'status', ticket_id: ticketId, status: $('supportStatus').value })) toast('Status gespeichert')
+});
+
 // START: Zugriff prüfen und Tabellen laden.
 function start() {
   fetch('api/konto/session.php').then(r => r.json()).then(res => {
@@ -402,7 +507,8 @@ function start() {
   }).catch(() => {});
   loadTables().then(() => {
     $('adminMain').hidden = false;
-    $('logoutAdmin').hidden = false
+    $('logoutAdmin').hidden = false;
+    supportApi().then(res => res && showOpenCount(res.open)).catch(() => {})
   }).catch(err => {
     if ($('denied').hidden) toast(err.message)
   })
