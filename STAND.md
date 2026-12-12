@@ -16,6 +16,8 @@ Stand: 12.12.2026
 - [ ] `database/update_ernaehrungsplan.sql` enthält noch MariaDB-only `ALTER … IF [NOT] EXISTS` → MySQL-8-tauglich machen.
 - [ ] Admin-Rollen bei alwaysdata setzt der Nutzer selbst im SQL-Editor der Website: `CALL sp_rolle_aendern(<user_id>, 'admin');` (Aiyana und Dmitri müssen sich zuerst im Shop registrieren).
 
+- [ ] Neue Funktion **Support** (Wunsch 12.12.): Link „Support“ in der Navigation für Kunden. Entschieden: Umfang B, Gäste dürfen anfragen, Beispiel-FAQ von Claude (siehe ENTSCHEIDE.md). Noch nicht gebaut.
+
 ### Später / Ideen
 - [ ] „Passwort vergessen“ (optional, falls Zeit bleibt).
 

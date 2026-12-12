@@ -15,4 +15,5 @@ Technische Entscheide zum Shop selbst (Warenkorb, Löschregeln, Zahlung …) ste
 | 27.11.2026 | Stored Procedures in `database/procedures.sql`, PHP ruft sie mit `DB_PROCEDURES = true` auf; Prepared Statements bleiben als Notlösung | Logik in der Datenbank vorführbar, Shop läuft auch ohne Prozeduren weiter |
 | 27.11.2026 | SQL-Editor im Admin nur für `CALL sp_…`, Server baut den Aufruf mit Platzhaltern neu | Prozeduren vorführen, ohne freies SQL |
 | 12.12.2026 | .md-Dateien enthalten nur den aktuellen Stand; Veraltetes wird gelöscht, nicht als „früher“ behalten | Doku soll schnell und eindeutig zeigen, wie es jetzt ist |
+| 12.12.2026 | Support-Funktion Umfang B: FAQ aus DB + Anfrage-Formular (auch Gäste) + „Meine Anfragen“ mit Antworten/Status + Admin-Ansicht; keine E-Mails; Claude schreibt Beispiel-FAQ (vom Nutzer an Claude delegiert) | passt zum bestehenden Muster (wie Meine Bestellungen/Admin), Gast-Bestellung gibt es auch, kein E-Mail-Versand nötig |
 | 11.12.2026 | Projekt-Ordnung (STAND/ENTSCHEIDE/verlauf/archiv) nach Skill „projekt-start“; bestehende CLAUDE.md ergänzt statt ersetzt | effizient weiterarbeiten nach neuer Sitzung |
