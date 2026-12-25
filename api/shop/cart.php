@@ -85,19 +85,16 @@ $data = read_json_post();
 $action = $data['action'] ?? '';
 
 if ($action === 'merge') {
-  $items = is_array($data['items'] ?? null) ? $data['items'] : [];
-  $exists = $pdo->prepare('SELECT 1 FROM products WHERE product_id = ?');
-  foreach ($items as $id => $qty) {
+  $items = [];
+  foreach (is_array($data['items'] ?? null) ? $data['items'] : [] as $id => $qty) {
     $productId = to_int($id, 1, PHP_INT_MAX);
     $quantity = to_int($qty, 1, PHP_INT_MAX);
     if ($productId === null || $quantity === null) continue;
-    $quantity = min($quantity, MAX_QUANTITY);
-    if (USE_PROCEDURES) {
-      add_item($pdo, $cartId, $userId, $productId, $quantity); // fehlende Produkte werden übersprungen
-      continue;
-    }
-    $exists->execute([$productId]);
-    if ($exists->fetchColumn()) add_item($pdo, $cartId, $userId, $productId, $quantity);
+    $items[$productId] = min(($items[$productId] ?? 0) + $quantity, MAX_QUANTITY);
+  }
+  // Fehlende Produkte werden übersprungen (auch eines, das gerade gelöscht wurde: add_item gibt dann false zurück).
+  foreach (only_existing_products($pdo, $items) as $productId => $quantity) {
+    add_item($pdo, $cartId, $userId, $productId, $quantity);
   }
   json_response(['items' => cart_items($pdo, $cartId, $userId)]);
 }
