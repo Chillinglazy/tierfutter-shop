@@ -1,0 +1,101 @@
+"""Optik-Tests: sichern die Reparaturen des Optik-Prüfers vom 25.12.2026 (lange Texte auf dem Handy).
+Messen im echten Browser, ob etwas aus dem Bildschirm ragt oder gequetscht wird."""
+from hilfe import WARTE_MS, im_browser_registrieren
+
+HANDY_KLEIN, HANDY = 320, 390
+LANGER_NAME = 'Premium Wildlachs & Süsskartoffel Sensitive Senior Hypoallergen Spezialrezeptur'
+LANGER_BETREFF = 'Frage zur Lieferung und zur Futterumstellung bei empfindlichem Magen meines Hundes'
+SPIEL_PX = 2          # Rundung beim Messen
+LUECKE_MAX_PX = 16    # Name darf höchstens so weit vor dem Löschknopf enden (Rasterabstand 12 px)
+
+
+def seite_breite(seite):
+  return seite.evaluate('document.documentElement.scrollWidth - innerWidth')
+
+
+def test_handy_plan_mehrere_krankheiten_passt(url, browser):
+  """320 px: Plan mit drei Krankheiten darf die Seite nicht breiter machen (war 32 px zu breit:
+  Produktspalte und Sprungmarken liefen über den Rand)."""
+  seite = browser.seite(url, HANDY_KLEIN, 568)
+  seite.check('input[name=planAnimal][value=Hund]', force=True)
+  for wert in ('1', '2', '3'):
+    seite.check(f'input[name=planCondition][value="{wert}"]', force=True)
+  seite.click('#planSubmit')
+  seite.wait_for_selector('#planResult:not([hidden])')
+  seite.wait_for_timeout(WARTE_MS)
+  assert seite_breite(seite) <= SPIEL_PX, f'Seite {seite_breite(seite)} px breiter als 320 px'
+  umbruch = seite.eval_on_selector('.plan-jump', 'n => getComputedStyle(n).whiteSpace')
+  assert umbruch != 'nowrap', 'Sprungmarken im Plan brechen nicht um (Regel der Kopf-Navigation greift)'
+
+
+def test_warenkorb_langer_name_nutzt_platz(url, browser):
+  """Langer Produktname im Warenkorb reicht bis zum Löschknopf (war auf ~130 px gequetscht)."""
+  seite = browser.seite(url, HANDY, 844)
+  seite.evaluate("localStorage.setItem('tierfutter-cart', JSON.stringify({1: 99}))")
+  seite.reload()
+  seite.wait_for_load_state('networkidle')
+  seite.click('.cart-btn')
+  seite.wait_for_selector('.cart-row')
+  luecke = seite.evaluate("""name => {
+    const row = document.querySelector('.cart-row'), info = row.querySelector('.cart-info')
+    info.querySelector('strong').textContent = name
+    return row.querySelector('.cart-remove').getBoundingClientRect().left - info.getBoundingClientRect().right }""", LANGER_NAME)
+  assert luecke <= LUECKE_MAX_PX, f'Produktname endet {luecke:.0f} px vor dem Löschknopf'
+
+
+def test_bestellungen_betrag_bricht_nicht_um(url, browser):
+  """Meine Bestellungen auf 320 px: Betrag bleibt bei langem Produktnamen in einer Zeile."""
+  seite = browser.seite(url, HANDY_KLEIN, 568)
+  im_browser_registrieren(seite)
+  seite.evaluate("""() => fetch('api/shop/cart.php', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({action: 'add', product_id: 1, quantity: 1})})""")
+  status = seite.evaluate("""() => fetch('api/shop/order.php', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({first_name: 'Test', last_name: 'Kundin', email: 'bestellung@example.ch', phone: '079 123 45 67',
+      street: 'Testweg 1', zip: '8225', city: 'Siblingen', payment_method: 'Rechnung', terms: true, privacy: true, account: true})}).then(r => r.status)""")
+  assert status in (200, 201), f'Bestellung: {status}'
+  seite.click('#accountBtn')
+  seite.click('#ordersBtn')
+  seite.wait_for_selector('#orders .order-line')
+  zeilen = seite.evaluate("""name => {
+    const line = document.querySelector('#orders .order-line')
+    line.firstElementChild.textContent = '1 × ' + name
+    const bereich = document.createRange(); bereich.selectNodeContents(line.lastElementChild)
+    return new Set([...bereich.getClientRects()].map(r => Math.round(r.top))).size }""", LANGER_NAME)
+  assert zeilen <= 1, f'Betrag bricht auf {zeilen} Zeilen um'
+
+
+def test_anfrage_langer_betreff_passt(url, browser):
+  """Meine Anfragen auf 390 px: langer Betreff mit „Neue Antwort“ quetscht sich nicht, Status-Schild
+  bleibt im Dialog. Die Anfrage-Liste wird vorgespielt (kein Eintrag in der DB, Support-Limit 5/Stunde)."""
+  seite = browser.seite(url, HANDY, 844)
+  im_browser_registrieren(seite)
+  anfrage = {'ticket_id': 1, 'subject': LANGER_BETREFF, 'status': 'in Bearbeitung', 'category': 'Sonstiges', 'order_id': None,
+             'created_at': '2026-12-25 10:00:00', 'unread': 1, 'messages': []}
+  seite.route('**/api/support/tickets.php', lambda r: r.fulfill(json={'tickets': [anfrage]}) if r.request.method == 'GET'
+              else r.fulfill(json={'unread': 0}))
+  seite.click('#accountBtn')
+  seite.click('#ticketsBtn')
+  seite.wait_for_selector('#tickets .ticket summary')
+  masse = seite.evaluate("""() => {
+    const s = document.querySelector('#tickets .ticket summary'), r = s.getBoundingClientRect()
+    return {status: s.querySelector('.status').getBoundingClientRect().right - r.right, betreff: s.querySelector('strong').getBoundingClientRect().width} }""")
+  assert masse['status'] <= SPIEL_PX, f'Status-Schild ragt {masse["status"]:.0f} px aus der Anfrage'
+  assert masse['betreff'] >= 200, f'Betreff nur {masse["betreff"]:.0f} px breit'
+
+
+def test_handy_fokusrahmen_in_navigation_sichtbar(url, browser):
+  """Tab auf die Wisch-Navigation (390 px): der Fokus-Rahmen liegt ganz innerhalb der Leiste
+  (die Leiste schneidet alles ab, was über ihren Rand ragt)."""
+  seite = browser.seite(url, HANDY, 844)
+  seite.focus('header nav a')
+  seite.keyboard.press('Shift+Tab')
+  seite.keyboard.press('Tab')
+  ragt = seite.evaluate("""() => {
+    const a = document.activeElement, nav = a.closest('nav'), cs = getComputedStyle(a)
+    const aussen = parseFloat(cs.outlineOffset) + parseFloat(cs.outlineWidth)
+    const r = a.getBoundingClientRect(), n = nav.getBoundingClientRect()
+    return Math.max(n.top - (r.top - aussen), (r.bottom + aussen) - n.bottom, n.left - (r.left - aussen)) }""")
+  assert ragt <= 0.5, f'Fokus-Rahmen wird {ragt:.0f} px abgeschnitten'
+
+
+TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
