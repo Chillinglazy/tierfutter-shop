@@ -1,0 +1,251 @@
+"""Sicherheits-Tests: greifen den Shop an wie ein Fremder (Passwort raten, Session unterschieben,
+riesige Anfragen, Wartung umgehen) und prüfen, dass der Server sich wehrt.
+Reine HTTP-Tests (urllib), laufen über run.py wie die anderen Tests.
+
+Die Tests mit Apache (Sperren aus .htaccess, Sicherheits-Kopfzeilen, Wartungs-Vorschau) laufen nur,
+wenn TEST_APACHE_URL gesetzt ist (php -S liest keine .htaccess), z. B. TEST_APACHE_URL=http://127.0.0.1:8153.
+Die Apache-Kopie muss dieselbe Test-DB nutzen wie der erste --url-Server.
+Hinweis: Ein Lauf zählt pro Testserver 21 falsche Passwörter für die IP 127.0.0.1. Die Sperre pro IP
+greift bei 100 in 15 Minuten (LOGIN_MAX_FEHLER_IP): nach etwa 5 Läufen in 15 Minuten kurz warten.
+"""
+import json, os, secrets, urllib.error, urllib.request
+from hilfe import Api, PASSWORT, neue_email, neues_konto
+from test_admin import ADMIN_EMAIL, ADMIN_PASSWORT
+
+LOGIN_MAX_FEHLER_EMAIL = 10      # gleich wie in includes/config.php (pro IP: 100)
+MAX_JSON_BYTES = 256 * 1024      # gleich wie in includes/config.php
+MAX_CART_LINES = 100             # gleich wie in includes/config.php
+APACHE = os.environ.get('TEST_APACHE_URL', '').rstrip('/')
+
+
+def roh(url, daten=None, header=None, methode=None):
+  """Anfrage ohne Cookie-Speicher: (Status, Kopfzeilen, Text)."""
+  req = urllib.request.Request(url, data=daten, headers=header or {}, method=methode)
+  try:
+    antwort = urllib.request.urlopen(req, timeout=30)
+    return antwort.status, antwort.headers, antwort.read()
+  except urllib.error.HTTPError as e:
+    return e.code, e.headers, e.read()
+
+
+def test_passwort_raten_wird_gebremst(url, browser):
+  """10 falsche Passwörter für ein Konto → auch das richtige Passwort wird 15 Minuten abgelehnt (429),
+  im Shop-Login und im Admin-Login."""
+  api = Api(url)
+  email = neues_konto(api)
+  api('konto/logout.php', {})
+  fremder = Api(url)
+  for i in range(LOGIN_MAX_FEHLER_EMAIL):
+    pfad = 'konto/login.php' if i % 2 else 'admin/admin_login.php'
+    status, antwort = fremder(pfad, {'email': email, 'password': f'falsch-{i}'})
+    assert status == 401, f'Fehlversuch {i + 1}: {status} {antwort}'
+  status, antwort = fremder('konto/login.php', {'email': email, 'password': PASSWORT})
+  assert status == 429, f'Nach {LOGIN_MAX_FEHLER_EMAIL} Fehlversuchen kein Schutz: {status} {antwort}'
+  assert 'Minuten' in antwort.get('error', ''), f'Meldung ohne Wartezeit: {antwort}'
+  status, antwort = fremder('admin/admin_login.php', {'email': email, 'password': PASSWORT})
+  assert status == 429, f'Admin-Login nicht gesperrt: {status} {antwort}'
+  # Ein anderes Konto ist nicht betroffen
+  status, antwort = Api(url)('konto/register.php', {'name': 'Test', 'email': neue_email(), 'password': PASSWORT})
+  assert status == 201, f'Andere Kunden werden mitgesperrt: {status} {antwort}'
+
+
+def test_richtiges_passwort_setzt_zaehler_zurueck(url, browser):
+  """Wer sich ein paar Mal vertippt und dann richtig anmeldet, startet wieder bei 0 Fehlversuchen."""
+  api = Api(url)
+  email = neues_konto(api)
+  api('konto/logout.php', {})
+  for i in range(LOGIN_MAX_FEHLER_EMAIL - 1):
+    status, _ = api('konto/login.php', {'email': email, 'password': 'vertippt'})
+    assert status == 401, f'Versuch {i + 1}: {status}'
+  status, antwort = api('konto/login.php', {'email': email, 'password': PASSWORT})
+  assert status == 200, f'Richtiges Passwort abgelehnt: {status} {antwort}'
+  api('konto/logout.php', {})
+  for _ in range(2):  # ohne Zurücksetzen wären es jetzt 11 Fehlversuche → gesperrt
+    api('konto/login.php', {'email': email, 'password': 'vertippt'})
+  status, antwort = api('konto/login.php', {'email': email, 'password': PASSWORT})
+  assert status == 200, f'Zähler nach erfolgreicher Anmeldung nicht zurückgesetzt: {status} {antwort}'
+
+
+def test_untergeschobene_session_id_wird_ersetzt(url, browser):
+  """Session-Fixation: Eine vom Angreifer ausgedachte Session-ID darf der Server nicht übernehmen."""
+  erfunden = 'angreifer' + secrets.token_hex(12)  # jedes Mal neu: alte Session-Dateien zählen nicht
+  status, kopf, _ = roh(url + '/api/konto/session.php', header={'Cookie': 'PHPSESSID=' + erfunden})
+  cookie = kopf.get('Set-Cookie') or ''
+  assert status == 200
+  assert cookie.startswith('PHPSESSID=') and erfunden not in cookie, \
+    f'Server übernimmt fremde Session-ID (Set-Cookie: {cookie!r})'
+  assert 'httponly' in cookie.lower() and 'samesite=strict' in cookie.lower(), f'Cookie-Schutz fehlt: {cookie}'
+
+
+def test_riesige_anfrage_abgelehnt(url, browser):
+  """Eine Anfrage über 256 KB wird nicht gelesen (413) – sonst kann man den Server mit Müll beschäftigen."""
+  daten = json.dumps({'email': 'a@example.ch', 'password': 'x' * (MAX_JSON_BYTES + 10)}).encode()
+  status, _, text = roh(url + '/api/konto/login.php', daten, {'Content-Type': 'application/json'})
+  assert status == 413, f'Riesige Anfrage angenommen: {status} {text[:120]}'
+
+
+def test_zu_viele_warenkorb_zeilen_abgelehnt(url, browser):
+  """Gast-Bestellung und Warenkorb-Übernahme mit Tausenden Zeilen → 422 statt Tausender Datenbank-Abfragen."""
+  viele = {str(i): 1 for i in range(1, MAX_CART_LINES + 2)}
+  bestellung = {
+    'first_name': 'Test', 'last_name': 'Kundin', 'email': 'bestellung@example.ch', 'phone': '079 123 45 67',
+    'street': 'Testweg 1', 'zip': '8225', 'city': 'Siblingen', 'payment_method': 'Rechnung',
+    'terms': True, 'privacy': True, 'items': viele}
+  status, antwort = Api(url)('shop/order.php', bestellung)
+  assert status == 422, f'Gast-Bestellung mit {len(viele)} Zeilen: {status} {antwort}'
+  api = Api(url)
+  neues_konto(api)
+  status, antwort = api('shop/cart.php', {'action': 'merge', 'items': viele})
+  assert status == 422, f'Warenkorb übernehmen mit {len(viele)} Zeilen: {status} {antwort}'
+  status, antwort = api('shop/cart.php', {'action': 'merge', 'items': {'1': 2}})
+  assert status == 200 and antwort['items'] == {'1': 2}, f'Normale Übernahme geht nicht mehr: {status} {antwort}'
+
+
+def test_api_antwort_nicht_als_html(url, browser):
+  """API-Antworten tragen X-Content-Type-Options: nosniff (JSON wird nie als Seite/Skript gedeutet)."""
+  _, kopf, _ = roh(url + '/api/shop/products.php')
+  assert kopf.get('X-Content-Type-Options') == 'nosniff', f'nosniff fehlt: {dict(kopf)}'
+
+
+def test_fremde_daten_nicht_erreichbar(url, browser):
+  """Kunde B sieht und ändert nichts von Kunde A (Bestellungen, Pläne, Support-Anfragen)."""
+  a, b = Api(url), Api(url)
+  neues_konto(a)
+  neues_konto(b)
+  a('shop/cart.php', {'action': 'add', 'product_id': 1})
+  bestellung = {
+    'first_name': 'Anna', 'last_name': 'A', 'email': 'anna@example.ch', 'phone': '079 123 45 67',
+    'street': 'Weg 1', 'zip': '8225', 'city': 'Siblingen', 'payment_method': 'Rechnung',
+    'terms': True, 'privacy': True, 'account': True}
+  status, antwort = a('shop/order.php', bestellung)
+  assert status == 201, f'Bestellung A: {status} {antwort}'
+  bestell_nr = antwort['order_id']
+  status, plaene = a('ernaehrungsplan/saved_plans.php', {'action': 'save', 'condition_ids': [1], 'animal': 'Hund', 'pet_name': 'Bello'})
+  assert status == 200, f'Plan A: {status} {plaene}'
+  plan_nr = plaene['plans'][0]['plan_id']
+  status, antwort = a('support/tickets.php', {'action': 'create', 'category': 'Bestellung', 'subject': 'Frage A',
+                                              'message': 'Hallo', 'order_id': bestell_nr, 'website': '', 'account': True})
+  # 429 = Support-Limit (5 pro Stunde und IP) durch frühere Tests erreicht: Antwort-Prüfung dann auslassen
+  assert status in (201, 429), f'Anfrage A: {status} {antwort}'
+  ticket_nr = antwort.get('ticket_id')
+
+  assert b('shop/orders.php')[1]['orders'] == [], 'B sieht Bestellungen von A'
+  status, _ = b('ernaehrungsplan/saved_plans.php', {'action': 'delete', 'plan_id': plan_nr})
+  assert len(a('ernaehrungsplan/saved_plans.php')[1]['plans']) == 1, 'B konnte den Plan von A löschen'
+  if ticket_nr:
+    status, antwort = b('support/tickets.php', {'action': 'reply', 'ticket_id': ticket_nr, 'message': 'Fremd'})
+    assert status == 404, f'B kann auf die Anfrage von A antworten: {status} {antwort}'
+  status, antwort = b('support/tickets.php', {'action': 'create', 'category': 'Bestellung', 'subject': 'Fremd',
+                                              'message': 'x', 'order_id': bestell_nr, 'website': '', 'account': True})
+  assert status == 422, f'B kann die Bestellung von A anhängen: {status} {antwort}'
+  assert b('support/tickets.php')[1]['tickets'] == [], 'B sieht Anfragen von A'
+  # Admin-Bereich: Kundenkonto ohne Admin-Login → 401, auch mit erfundenem CSRF-Token
+  for pfad in ('admin/admin_db.php?action=tables', 'admin/support.php', 'admin/sql_editor.php', 'admin/wartung.php'):
+    status, _ = b(pfad)
+    assert status == 401, f'{pfad} für Kunden offen: {status}'
+  status, _ = b('admin/wartung.php', {'action': 'an'}, {'X-CSRF-Token': 'x'})
+  assert status == 401, f'Wartung von Kunden schaltbar: {status}'
+
+
+def admin_api(url):
+  api = Api(url)
+  status, antwort = api('admin/admin_login.php', {'email': ADMIN_EMAIL, 'password': ADMIN_PASSWORT})
+  assert status == 200, f'Admin-Login fehlgeschlagen: {status} {antwort}'
+  return api
+
+
+def test_sql_editor_nur_ein_call(url, browser):
+  """SQL-Editor: nur genau ein CALL einer sp_-Prozedur, Werte nur über Platzhalter."""
+  if not ADMIN_EMAIL:
+    return
+  api = admin_api(url)
+  csrf = api('admin/sql_editor.php')[1]['csrf']
+  boese = [
+    "CALL sp_faq_liste(); DROP TABLE faq",
+    "CALL sp_faq_liste() /* x */; SELECT 1",
+    "SELECT * FROM users",
+    "CALL sp_faq_liste()\nDELETE FROM faq",
+    "CALL sp_benutzer_suchen('a' OR 1=1)",
+    "CALL sp_benutzer_suchen(@x:=1)",
+    "CALL mysql.sp_x()",
+    "CALL sp_faq_liste/**/()",
+    "CALL sp_umsatz_pro_produkt(); CALL sp_faq_liste()",
+  ]
+  for sql in boese:
+    status, antwort = api('admin/sql_editor.php', {'sql': sql}, {'X-CSRF-Token': csrf})
+    assert status == 400, f'{sql!r} wurde angenommen: {status} {antwort}'
+  # Text mit SQL darin bleibt ein Wert (Platzhalter), nichts wird ausgeführt
+  status, antwort = api('admin/sql_editor.php', {'sql': "CALL sp_benutzer_suchen('x'' OR ''1''=''1')"}, {'X-CSRF-Token': csrf})
+  assert status == 200 and antwort['results'][0]['rows'] == [], f'Wert wurde als SQL gedeutet: {status} {antwort}'
+  # Passwort-Hashes werden nie gezeigt
+  status, antwort = api('admin/sql_editor.php', {'sql': f"CALL sp_benutzer_suchen('{ADMIN_EMAIL}')"}, {'X-CSRF-Token': csrf})
+  spalten = antwort['results'][0]['columns']
+  zeile = antwort['results'][0]['rows'][0]
+  assert zeile[spalten.index('password_hash')].startswith('•'), 'Passwort-Hash sichtbar'
+
+
+# ---------------------------------------------------------------------------
+# Nur mit Apache (TEST_APACHE_URL): .htaccess-Regeln
+
+GESPERRT = ['/.git/config', '/.gitignore', '/.htaccess', '/README.md', '/STAND.md', '/includes/config.php',
+            '/includes/config.local.php', '/includes/support.php', '/database/schema.sql', '/database/procedures.sql',
+            '/tools/tests/run.py', '/archiv/', '/docs/', '/wartung.aus', '/Tierfutter-Shop.code-workspace',
+            '/backup.sql', '/alt.bak', '/fehler.log', '/assets/']
+
+
+def test_apache_geheime_dateien_gesperrt(url, browser):
+  """Interne Dateien (Git, Doku, Zugangsdaten, SQL, Sicherungen, Ordner-Listen) sind nicht abrufbar."""
+  if not APACHE:
+    return
+  for pfad in GESPERRT:
+    status, _, text = roh(APACHE + pfad)
+    assert status in (403, 404), f'{pfad} ist abrufbar: {status}'
+    assert b'DB_PASS' not in text and b'[core]' not in text, f'{pfad} zeigt Inhalt'
+
+
+def test_apache_sicherheits_kopfzeilen(url, browser):
+  """Seiten senden CSP, nosniff, Frame-Schutz, Referrer- und Permissions-Policy.
+  (API-Antworten: nosniff setzt PHP selbst, siehe test_api_antwort_nicht_als_html.)"""
+  if not APACHE:
+    return
+  for pfad in ('/', '/admin.html', '/datenschutz.html', '/404-gibt-es-nicht'):
+    status, kopf, _ = roh(APACHE + pfad)
+    assert status in (200, 404), f'{pfad}: {status}'
+    csp = kopf.get('Content-Security-Policy') or ''
+    for teil in ("default-src 'self'", "object-src 'none'", "frame-ancestors 'self'", "base-uri 'self'"):
+      assert teil in csp, f'{pfad}: CSP ohne {teil}: {csp!r}'
+    assert kopf.get('X-Content-Type-Options') == 'nosniff', f'{pfad}: nosniff fehlt'
+    assert kopf.get('X-Frame-Options') == 'SAMEORIGIN', f'{pfad}: X-Frame-Options fehlt'
+    assert kopf.get('Referrer-Policy'), f'{pfad}: Referrer-Policy fehlt'
+    assert kopf.get('Permissions-Policy'), f'{pfad}: Permissions-Policy fehlt'
+
+
+def test_apache_wartung_nicht_mit_eigenem_cookie_umgehen(url, browser):
+  """Wartung an: Ein selbst gesetztes Cookie tf_vorschau=1 zeigt den Shop NICHT, das Cookie des Admins schon."""
+  if not APACHE or not ADMIN_EMAIL:
+    return
+  admin = admin_api(APACHE)
+  csrf = admin('admin/wartung.php')[1]['csrf']
+  status, antwort = admin('admin/wartung.php', {'action': 'an'}, {'X-CSRF-Token': csrf})
+  assert status == 200 and antwort['aktiv'], f'Wartung einschalten: {status} {antwort}'
+  try:
+    for cookie in ('', 'tf_vorschau=1', 'tf_vorschau=' + 'a' * 64):
+      status, _, _ = roh(APACHE + '/', header={'Cookie': cookie} if cookie else {})
+      assert status == 503, f'Shop trotz Wartung sichtbar mit Cookie {cookie!r}: {status}'
+      status, _, _ = roh(APACHE + '/api/shop/products.php', header={'Cookie': cookie} if cookie else {})
+      assert status == 503, f'Shop-API trotz Wartung offen mit Cookie {cookie!r}: {status}'
+    vorschau = next((c for c in admin.opener.handlers if hasattr(c, 'cookiejar')), None).cookiejar
+    werte = {c.name: c.value for c in vorschau}
+    assert len(werte.get('tf_vorschau', '')) == 64, f'Admin hat kein Vorschau-Cookie: {werte}'
+    status, _, _ = roh(APACHE + '/', header={'Cookie': 'tf_vorschau=' + werte['tf_vorschau']})
+    assert status == 200, f'Admin-Vorschau geht nicht: {status}'
+    status, _ = admin('shop/products.php')
+    assert status == 200, f'Admin-Vorschau der API geht nicht: {status}'
+  finally:
+    status, antwort = admin('admin/wartung.php', {'action': 'aus'}, {'X-CSRF-Token': csrf})
+    assert status == 200 and not antwort['aktiv'], f'Wartung ausschalten: {status} {antwort}'
+  status, _, _ = roh(APACHE + '/')
+  assert status == 200, f'Nach der Wartung nicht erreichbar: {status}'
+
+
+TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]

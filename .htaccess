@@ -7,10 +7,32 @@ RedirectMatch 404 /\.
 # Projekt-Ordner, die nicht zur Website gehören (falls sie mit hochgeladen werden)
 RedirectMatch 404 ^/(.*/)?(docs|archiv|tools)/
 
-# Dokumentation und Editor-Einstellungen
-<FilesMatch "\.(md|code-workspace)$">
+# Dokumentation, Editor-Einstellungen, Datenbank-Exporte, Sicherungen, Logs, Skripte
+# (falls sie aus Versehen mit hochgeladen werden)
+<FilesMatch "\.(md|code-workspace|sql|bak|log|ini|sh|py|zip|bundle|an|aus)$">
   Require all denied
 </FilesMatch>
+
+# Keine Ordner-Listen anzeigen (z. B. /assets/ ohne Datei)
+Options -Indexes
+
+# SICHERHEITS-KOPFZEILEN für alle Antworten (Seiten, Bilder, API)
+# CSP: Skripte, Styles, Bilder und Abfragen nur von dieser Website; keine fremden Skripte,
+# kein Einbetten in fremde Seiten. 'unsafe-inline' ist nötig, weil die Knöpfe onclick="…" nutzen
+# und Seiten style="…" haben. Neue fremde Quellen (Schrift, Karte, Zahlung) hier ergänzen.
+<IfModule mod_headers.c>
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+  Header always unset X-Powered-By
+  Header unset X-Powered-By
+  # HSTS: Browser nutzen ein Jahr lang nur noch HTTPS (nur über HTTPS gesendet)
+  <If "%{HTTPS} == 'on' || req('X-Forwarded-Proto') == 'https'">
+    Header always set Strict-Transport-Security "max-age=31536000"
+  </If>
+</IfModule>
 
 # HTML-Seiten nicht zwischenspeichern: Der Browser fragt bei jedem Aufruf nach,
 # ob es eine neue Version gibt (sonst sieht man nach einem Upload die alte Seite).
@@ -37,16 +59,22 @@ ErrorDocument 503 /wartung.html
   # WARTUNGSMODUS: aktiv, solange die Datei wartung.an im Website-Ordner liegt.
   # Einschalten: im Admin-Bereich "Wartungsmodus" oder in FileZilla wartung.aus in wartung.an umbenennen.
   # Weiterhin erreichbar: Wartungsseite, Bilder, CSS, robots.txt und der ganze Admin-Bereich.
-  # Wer das Cookie tf_vorschau=1 hat (setzt der Admin-Bereich), sieht den Shop trotzdem (Vorschau).
+  # VORSCHAU: Der Admin-Bereich gibt Admins das Cookie tf_vorschau=<geheimer Schlüssel>; gültig ist es nur,
+  # wenn es die Datei includes/wartung-vorschau/<Schlüssel> gibt (legt api/admin/wartung.php an).
+  # Ein selbst gesetztes Cookie umgeht die Wartung darum nicht.
   # Shop-API → api/wartung.php (JSON 503), alle Seiten → Status 503 mit wartung.html.
+  RewriteCond %{HTTP_COOKIE} (?:^|;\s*)tf_vorschau=([a-f0-9]{64})(?:;|$)
+  RewriteCond %{DOCUMENT_ROOT}/includes/wartung-vorschau/%1 -f
+  RewriteRule ^ - [E=TF_VORSCHAU:1]
+
   RewriteCond %{DOCUMENT_ROOT}/wartung.an -f
   RewriteCond %{REQUEST_URI} !^/(wartung\.html|404\.html|robots\.txt|sitemap\.xml|assets/|css/|admin\.html|js/admin\.js|api/admin/|api/konto/session\.php|api/wartung\.php)
-  RewriteCond %{HTTP_COOKIE} !(^|;\s*)tf_vorschau=1
+  RewriteCond %{ENV:TF_VORSCHAU} !=1
   RewriteRule ^api/ api/wartung.php [L]
 
   RewriteCond %{DOCUMENT_ROOT}/wartung.an -f
   RewriteCond %{REQUEST_URI} !^/(wartung\.html|404\.html|robots\.txt|sitemap\.xml|assets/|css/|admin\.html|js/admin\.js|api/)
-  RewriteCond %{HTTP_COOKIE} !(^|;\s*)tf_vorschau=1
+  RewriteCond %{ENV:TF_VORSCHAU} !=1
   RewriteRule ^ - [R=503,L]
 </IfModule>
 

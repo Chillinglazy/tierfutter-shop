@@ -506,18 +506,11 @@ $('supportDelete').addEventListener('click', async () => {
 });
 
 // WARTUNGSMODUS: Kunden sehen wartung.html, Admins arbeiten weiter (api/admin/wartung.php).
-// Solange er an ist, setzt dieser Browser das Cookie tf_vorschau=1 und sieht den Shop trotzdem.
-const VORSCHAU_COOKIE = 'tf_vorschau';
-const COOKIE_TAGE = 1; // Vorschau-Cookie läuft spätestens nach einem Tag ab
-
-function setVorschau(an) {
-  document.cookie = VORSCHAU_COOKIE + '=' + (an ? '1' : '') + '; path=/; SameSite=Lax; max-age=' + (an ? COOKIE_TAGE * 86400 : 0)
-}
-
+// Solange er an ist, gibt der Server diesem Browser ein geheimes Vorschau-Cookie (HttpOnly),
+// damit der Admin den Shop trotzdem sieht. JavaScript setzt dafür nichts selbst.
 function showWartung(res) {
   if (!res) return;
   if (res.csrf) csrf = res.csrf;
-  setVorschau(res.aktiv);
   $('maintBox').hidden = false;
   $('maintBox').classList.toggle('on', res.aktiv);
   $('maintState').textContent = res.aktiv

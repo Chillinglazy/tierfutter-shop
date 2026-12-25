@@ -13,8 +13,12 @@ if (!is_valid_password($password)) {
   json_response(['error' => 'Das Passwort muss 8 bis 72 Zeichen lang sein.'], 422);
 }
 
-// E-MAIL AUF DUPLIKAT PRÜFEN
+// E-MAIL AUF DUPLIKAT PRÜFEN. Die Meldung verrät, dass es das Konto gibt (nötig, damit Kunden
+// wissen, dass sie sich anmelden können). Darum zählt sie wie ein Fehlversuch für die IP-Sperre:
+// So kann niemand in grosser Zahl ausprobieren, welche E-Mail-Adressen Kunden sind.
+login_bremse_pruefen(null);
 if (find_user($pdo, $email)) {
+  login_fehler_merken(null);
   json_response(['error' => 'Diese E-Mail-Adresse ist bereits registriert.'], 409);
 }
 

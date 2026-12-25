@@ -86,7 +86,7 @@ $action = $data['action'] ?? '';
 
 if ($action === 'merge') {
   $items = [];
-  foreach (is_array($data['items'] ?? null) ? $data['items'] : [] as $id => $qty) {
+  foreach (cart_lines($data['items'] ?? null) as $id => $qty) {
     $productId = to_int($id, 1, PHP_INT_MAX);
     $quantity = to_int($qty, 1, PHP_INT_MAX);
     if ($productId === null || $quantity === null) continue;
