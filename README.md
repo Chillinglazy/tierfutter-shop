@@ -721,6 +721,9 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
   `tf_vorschau` enthält einen geheimen Zufallsschlüssel, den nur Admins beim Einschalten
   bekommen (Datei in `includes/wartung-vorschau/`); ein selbst gesetztes Cookie hilft
   Fremden nicht. Beim Beenden werden alle Schlüssel gelöscht.
+- **Abmeldung nach Leerlauf:** Wer 30 Minuten lang nichts im Shop oder im Admin-Bereich
+  macht, ist danach abgemeldet (`SESSION_IDLE_SECONDS` in `includes/config.php`). Die Seite
+  zeigt „Deine Anmeldung ist abgelaufen“; der Warenkorb bleibt im Konto gespeichert.
 - **Anmelde-Bremse:** Nach 10 falschen Passwörtern für eine E-Mail oder 100 von einer IP
   innerhalb von 15 Minuten antworten Shop- und Admin-Login mit „Bitte in N Minuten
   erneut versuchen“. Ein richtiges Passwort setzt den Zähler der E-Mail zurück.
