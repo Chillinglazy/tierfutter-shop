@@ -1,5 +1,8 @@
 # Tierfutter-Shop – Verlauf
 
+## Nachtrag 25.12.2026 (16) – HTTPS erzwungen
+Quang: „HTTPS ist eingeschaltet“ (alwaysdata-Panel → Sites → SSL → Force HTTPS). Damit gibt es keine unverschlüsselten Aufrufe mehr; Session-Cookie ist Secure.
+
 ## Nachtrag 25.12.2026 (15) – Sicherheits-Update online
 Quang: „ok hochgeladen und getestet, alles funktioniert“. Update `2026-12-25-sicherheit` (41 Prozeduren, 18 Dateien inkl. `.htaccess`) läuft online; kein Fehler 500, `Options -Indexes` funktioniert bei alwaysdata. Wartungs-Vorschau nach dem Hochladen einmal aus/ein nötig (neuer Schlüssel). Ordner nach `3_schon-eingespielt/` verschoben. Offen: HTTPS im Panel erzwingen.
 
