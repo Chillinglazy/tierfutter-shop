@@ -8,14 +8,8 @@ $email = strtolower(trim((string) ($data['email'] ?? '')));
 $password = (string) ($data['password'] ?? '');
 
 // EINGABEN PRÜFEN
-if ($name === '' || mb_strlen($name) > 100) {
-  json_response(['error' => 'Bitte einen Namen mit höchstens 100 Zeichen eingeben.'], 422);
-}
-if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 255) {
-  json_response(['error' => 'Bitte eine gültige E-Mail-Adresse eingeben.'], 422);
-}
-// password_hash (bcrypt) berücksichtigt nur die ersten 72 Bytes.
-if (strlen($password) < 8 || strlen($password) > 72) {
+require_valid_name_and_email($name, $email);
+if (!is_valid_password($password)) {
   json_response(['error' => 'Das Passwort muss 8 bis 72 Zeichen lang sein.'], 422);
 }
 

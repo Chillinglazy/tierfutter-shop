@@ -187,7 +187,7 @@ if ($procKey === 'sp_passwort_aendern' && !isset($args[0]['var']) && !isset($arg
   $userName = $stmt->fetchColumn();
   if ($userName === false) sql_error("Einen User mit der Nummer $userId gibt es nicht.");
   if (!preg_match('/^\$2[aby]\$\d\d\$[.\/A-Za-z0-9]{53}$/', $password)) {
-    if (strlen($password) < 8 || strlen($password) > 72) {
+    if (!is_valid_password($password)) {
       sql_error('Das neue Passwort muss 8 bis 72 Zeichen lang sein.');
     }
     $values[1] = password_hash($password, PASSWORD_DEFAULT);

@@ -80,6 +80,32 @@ function read_json_post(): array {
   return is_array($data) ? $data : [];
 }
 
+// NAME UND E-MAIL PRÜFEN (Registrierung, Support-Anfrage): Höchstlängen wie in schema.sql.
+const NAME_MAX_LENGTH = 100;   // users.name, support_tickets.name
+const EMAIL_MAX_LENGTH = 255;  // users.email, orders.email, support_tickets.email
+const EMAIL_INVALID = 'Bitte eine gültige E-Mail-Adresse eingeben.';
+// PASSWORT (Registrierung, SQL-Editor): password_hash (bcrypt) berücksichtigt nur die ersten 72 Bytes.
+const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_MAX_LENGTH = 72;
+
+function is_valid_password(string $password): bool {
+  return strlen($password) >= PASSWORD_MIN_LENGTH && strlen($password) <= PASSWORD_MAX_LENGTH;
+}
+
+function is_valid_email(string $email): bool {
+  return filter_var($email, FILTER_VALIDATE_EMAIL) !== false && strlen($email) <= EMAIL_MAX_LENGTH;
+}
+
+// Ungültig: Fehlermeldung senden (422) und Skript beenden.
+function require_valid_name_and_email(string $name, string $email): void {
+  if ($name === '' || mb_strlen($name) > NAME_MAX_LENGTH) {
+    json_response(['error' => 'Bitte einen Namen mit höchstens ' . NAME_MAX_LENGTH . ' Zeichen eingeben.'], 422);
+  }
+  if (!is_valid_email($email)) {
+    json_response(['error' => EMAIL_INVALID], 422);
+  }
+}
+
 // User-ID immer aus der Session, nie aus dem Request.
 function require_login(): int {
   if (empty($_SESSION['user_id'])) {

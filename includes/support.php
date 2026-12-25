@@ -5,6 +5,8 @@
 const SUPPORT_CATEGORIES = ['Bestellung', 'Produkt', 'Ernährungsplan', 'Konto', 'Sonstiges']; // gleich wie chk_support_tickets_category
 const SUPPORT_STATUS = ['offen', 'in Bearbeitung', 'erledigt'];                              // gleich wie chk_support_tickets_status
 const SUPPORT_MAX_MESSAGE = 2000;  // Zeichen pro Nachricht
+const SUPPORT_SUBJECT_MIN = 3;     // Zeichen im Betreff (VARCHAR(120) in schema.sql)
+const SUPPORT_SUBJECT_MAX = 120;
 const SUPPORT_MAX_PER_HOUR = 5;    // neue Anfragen pro Stunde (pro Konto bzw. IP-Adresse)
 const SUPPORT_MAX_MESSAGES = 50;   // Nachrichten pro Anfrage
 const SUPPORT_AUFBEWAHRUNG_MONATE = 12; // erledigte Anfragen werden so lange nach der letzten Änderung gelöscht (Datenschutz)

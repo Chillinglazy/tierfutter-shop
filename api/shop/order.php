@@ -9,12 +9,18 @@
 require __DIR__ . '/../../includes/config.php';
 
 const PAYMENT_METHODS = ['Rechnung', 'TWINT', 'Kreditkarte']; // gleich wie CHECK in schema.sql
+// HÖCHSTLÄNGEN wie die Spalten in schema.sql (orders)
+const NAME_MAX = 50;      // first_name, last_name, city
+const STREET_MAX = 100;
+const PHONE_MAX = 30;
+const PHONE_MIN_DIGITS = 7;
+const EMPTY_CART = 'Dein Warenkorb ist leer.';
 
 $data = read_json_post();
 require_session_if_account($data);
 $userId = empty($_SESSION['user_id']) ? null : (int) $_SESSION['user_id'];
 
-// Text aus der Anfrage lesen und kürzen
+// Text aus der Anfrage lesen, Leerzeichen am Rand entfernen
 function text_field(array $data, string $key): string {
   return trim((string) ($data[$key] ?? ''));
 }
@@ -30,6 +36,141 @@ function guest_items(array $data): array {
   return $items;
 }
 
+// EINGABEN PRÜFEN: Liste lesbarer Fehler (leer = alles in Ordnung)
+function order_errors(array $order, array $data): array {
+  $errors = [];
+  foreach (['first_name' => 'Vorname', 'last_name' => 'Nachname', 'city' => 'Ort'] as $key => $label) {
+    if ($order[$key] === '' || mb_strlen($order[$key]) > NAME_MAX) $errors[] = "$label fehlt oder ist zu lang.";
+  }
+  if ($order['street'] === '' || mb_strlen($order['street']) > STREET_MAX) $errors[] = 'Strasse fehlt oder ist zu lang.';
+  if (!is_valid_email($order['email'])) $errors[] = EMAIL_INVALID;
+  // Telefon: Ziffern, Leerzeichen, + ( ) / -, mindestens 7 Ziffern
+  $digits = preg_replace('/\D/', '', $order['phone']);
+  if (!preg_match('/^\+?[0-9 ()\/-]+$/', $order['phone']) || strlen($digits) < PHONE_MIN_DIGITS || strlen($order['phone']) > PHONE_MAX) $errors[] = 'Bitte eine gültige Telefonnummer eingeben.';
+  if (!preg_match('/^[1-9][0-9]{3}$/', $order['zip'])) $errors[] = 'Bitte eine gültige Schweizer PLZ (4 Ziffern) eingeben.';
+  if (!in_array($order['payment_method'], PAYMENT_METHODS, true)) $errors[] = 'Bitte eine Zahlungsart wählen.';
+  // Pflicht: AGB und Datenschutz (auch hier prüfen, nicht nur im Browser)
+  if (($data['terms'] ?? false) !== true || ($data['privacy'] ?? false) !== true) {
+    $errors[] = 'Bitte AGB und Datenschutzerklärung akzeptieren.';
+  }
+  return $errors;
+}
+
+// MIT STORED PROCEDURES (database/procedures.sql). Antwort: [order_id, total]
+// Eingeloggt: sp_bestellung_aufgeben macht alles in einer eigenen Transaktion
+// (Warenkorb sperren, Bestellung + Positionen speichern, Warenkorb leeren).
+// Gast: Kopf, Positionen und Total mit drei Prozeduren in einer Transaktion von PHP.
+function place_order_procedures(PDO $pdo, ?int $userId, array $order, array $data): array {
+  $orderParams = array_values($order);
+  if ($userId) {
+    try {
+      db_call($pdo, 'sp_bestellung_aufgeben(?, ?, ?, ?, ?, ?, ?, ?, ?, @order_id)', [$userId, ...$orderParams]);
+    } catch (PDOException $e) {
+      if ($e->getCode() === '45000') json_response(['error' => EMPTY_CART], 422); // SIGNAL der Prozedur
+      throw $e;
+    }
+    $orderId = (int) db_var($pdo, '@order_id');
+    return [$orderId, (float) db_call($pdo, 'sp_bestellung_total_berechnen(?)', [$orderId])[0][0]['total']];
+  }
+
+  $items = guest_items($data);
+  if (!$items) json_response(['error' => EMPTY_CART], 422);
+  $pdo->beginTransaction();
+  try {
+    db_call($pdo, 'sp_gastbestellung_anlegen(?, ?, ?, ?, ?, ?, ?, ?, @order_id)', $orderParams);
+    $orderId = (int) db_var($pdo, '@order_id');
+    foreach ($items as $productId => $quantity) {
+      db_call($pdo, 'sp_bestellposition_hinzufuegen(?, ?, ?)', [$orderId, $productId, $quantity]);
+    }
+    $result = db_call($pdo, 'sp_bestellung_total_berechnen(?)', [$orderId])[0][0];
+    if ((int) $result['positionen'] === 0) {
+      // Keines der Produkte gibt es (mehr): nichts speichern
+      $pdo->rollBack();
+      json_response(['error' => EMPTY_CART], 422);
+    }
+    $pdo->commit();
+  } catch (Throwable $e) {
+    if ($pdo->inTransaction()) $pdo->rollBack();
+    throw $e;
+  }
+  return [$orderId, (float) $result['total']];
+}
+
+// OHNE STORED PROCEDURES (Notlösung, DB_PROCEDURES = false). Antwort: [order_id, total]
+// Alles in einer Transaktion: Warenkorb lesen, Bestellung speichern, Warenkorb leeren,
+// Newsletter. Geht etwas schief, wird nichts gespeichert.
+function place_order_sql(PDO $pdo, ?int $userId, array $order, array $data): array {
+  $pdo->beginTransaction();
+  $items = $userId ? locked_cart_items($pdo, $userId) : guest_items($data);
+  $products = current_products($pdo, $items);
+  if (!$products) {
+    $pdo->rollBack();
+    json_response(['error' => EMPTY_CART], 422);
+  }
+
+  // Gesamtpreis in Rappen rechnen, damit keine Rundungsfehler entstehen
+  $totalCents = 0;
+  foreach ($products as $id => $p) {
+    $totalCents += (int) round($p['price'] * 100) * $items[$id];
+  }
+  $total = $totalCents / 100;
+
+  // SPEICHERN: Bestellung, Positionen, Warenkorb leeren, Newsletter
+  try {
+    $pdo->prepare(
+      'INSERT INTO orders (user_id, first_name, last_name, email, phone, street, zip, city,
+                           payment_method, total, terms_accepted_at, privacy_accepted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())'
+    )->execute([$userId, ...array_values($order), $total]);
+    $orderId = (int) $pdo->lastInsertId();
+
+    $insertItem = $pdo->prepare(
+      'INSERT INTO order_items (order_id, product_id, product_name, unit_price, quantity) VALUES (?, ?, ?, ?, ?)'
+    );
+    foreach ($products as $id => $p) {
+      $insertItem->execute([$orderId, $id, $p['name'], $p['price'], $items[$id]]);
+    }
+
+    if ($userId) {
+      $pdo->prepare('DELETE ci FROM cart_items ci JOIN carts c ON c.cart_id = ci.cart_id WHERE c.user_id = ?')
+        ->execute([$userId]);
+    }
+
+    // Newsletter nur mit ausdrücklicher Zustimmung. Schon angemeldet: nichts tun.
+    if (($data['newsletter'] ?? false) === true) {
+      $pdo->prepare('INSERT IGNORE INTO newsletter (email) VALUES (?)')->execute([$order['email']]);
+    }
+
+    $pdo->commit();
+  } catch (Throwable $e) {
+    $pdo->rollBack();
+    throw $e;
+  }
+  return [$orderId, $total];
+}
+
+// Warenkorb des Users {product_id: menge}. FOR UPDATE sperrt ihn, bis die Bestellung gespeichert ist.
+// So geht kein Produkt verloren, das gleichzeitig in einem anderen Tab hinzugefügt wird.
+function locked_cart_items(PDO $pdo, int $userId): array {
+  $stmt = $pdo->prepare(
+    'SELECT ci.product_id, ci.quantity FROM cart_items ci
+     JOIN carts c ON c.cart_id = ci.cart_id WHERE c.user_id = ? FOR UPDATE'
+  );
+  $stmt->execute([$userId]);
+  return $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
+}
+
+// Aktuelle Namen und Preise der Produkte aus der Datenbank {product_id: {name, price}}
+function current_products(PDO $pdo, array $items): array {
+  if (!$items) return [];
+  $placeholders = implode(',', array_fill(0, count($items), '?'));
+  $stmt = $pdo->prepare("SELECT product_id, name, price FROM products WHERE product_id IN ($placeholders)");
+  $stmt->execute(array_keys($items));
+  $products = [];
+  foreach ($stmt->fetchAll() as $p) $products[(int) $p['product_id']] = $p;
+  return $products;
+}
+
 $order = [
   'first_name' => text_field($data, 'first_name'),
   'last_name' => text_field($data, 'last_name'),
@@ -40,143 +181,17 @@ $order = [
   'city' => text_field($data, 'city'),
   'payment_method' => text_field($data, 'payment_method'),
 ];
-
-// EINGABEN PRÜFEN
-$errors = [];
-foreach (['first_name' => 'Vorname', 'last_name' => 'Nachname', 'city' => 'Ort'] as $key => $label) {
-  if ($order[$key] === '' || mb_strlen($order[$key]) > 50) $errors[] = "$label fehlt oder ist zu lang.";
-}
-if ($order['street'] === '' || mb_strlen($order['street']) > 100) $errors[] = 'Strasse fehlt oder ist zu lang.';
-if (!filter_var($order['email'], FILTER_VALIDATE_EMAIL) || strlen($order['email']) > 255) $errors[] = 'Bitte eine gültige E-Mail-Adresse eingeben.';
-// Telefon: Ziffern, Leerzeichen, + ( ) / -, mindestens 7 Ziffern
-$digits = preg_replace('/\D/', '', $order['phone']);
-if (!preg_match('/^\+?[0-9 ()\/-]+$/', $order['phone']) || strlen($digits) < 7 || strlen($order['phone']) > 30) $errors[] = 'Bitte eine gültige Telefonnummer eingeben.';
-if (!preg_match('/^[1-9][0-9]{3}$/', $order['zip'])) $errors[] = 'Bitte eine gültige Schweizer PLZ (4 Ziffern) eingeben.';
-if (!in_array($order['payment_method'], PAYMENT_METHODS, true)) $errors[] = 'Bitte eine Zahlungsart wählen.';
-// Pflicht: AGB und Datenschutz (auch hier prüfen, nicht nur im Browser)
-if (($data['terms'] ?? false) !== true || ($data['privacy'] ?? false) !== true) {
-  $errors[] = 'Bitte AGB und Datenschutzerklärung akzeptieren.';
-}
-if ($errors) {
+if ($errors = order_errors($order, $data)) {
   json_response(['error' => implode(' ', $errors)], 422);
 }
 
-// MIT STORED PROCEDURES (database/procedures.sql)
-// Eingeloggt: sp_bestellung_aufgeben macht alles in einer eigenen Transaktion
-// (Warenkorb sperren, Bestellung + Positionen speichern, Warenkorb leeren).
-// Gast: Kopf, Positionen und Total mit drei Prozeduren in einer Transaktion von PHP.
 if (USE_PROCEDURES) {
-  $orderParams = array_values($order);
-  if ($userId) {
-    try {
-      db_call($pdo, 'sp_bestellung_aufgeben(?, ?, ?, ?, ?, ?, ?, ?, ?, @order_id)', [$userId, ...$orderParams]);
-    } catch (PDOException $e) {
-      if ($e->getCode() === '45000') json_response(['error' => 'Dein Warenkorb ist leer.'], 422); // SIGNAL der Prozedur
-      throw $e;
-    }
-    $orderId = (int) db_var($pdo, '@order_id');
-    $total = (float) db_call($pdo, 'sp_bestellung_total_berechnen(?)', [$orderId])[0][0]['total'];
-  } else {
-    $items = guest_items($data);
-    if (!$items) json_response(['error' => 'Dein Warenkorb ist leer.'], 422);
-    $pdo->beginTransaction();
-    try {
-      db_call($pdo, 'sp_gastbestellung_anlegen(?, ?, ?, ?, ?, ?, ?, ?, @order_id)', $orderParams);
-      $orderId = (int) db_var($pdo, '@order_id');
-      foreach ($items as $productId => $quantity) {
-        db_call($pdo, 'sp_bestellposition_hinzufuegen(?, ?, ?)', [$orderId, $productId, $quantity]);
-      }
-      $result = db_call($pdo, 'sp_bestellung_total_berechnen(?)', [$orderId])[0][0];
-      if ((int) $result['positionen'] === 0) {
-        // Keines der Produkte gibt es (mehr): nichts speichern
-        $pdo->rollBack();
-        json_response(['error' => 'Dein Warenkorb ist leer.'], 422);
-      }
-      $pdo->commit();
-    } catch (Throwable $e) {
-      if ($pdo->inTransaction()) $pdo->rollBack();
-      throw $e;
-    }
-    $total = (float) $result['total'];
-  }
-
+  [$orderId, $total] = place_order_procedures($pdo, $userId, $order, $data);
   // Newsletter nur mit ausdrücklicher Zustimmung. Schon angemeldet: nichts tun.
   if (($data['newsletter'] ?? false) === true) {
     db_call($pdo, 'sp_newsletter_anmelden(?)', [$order['email']]);
   }
-  json_response(['order_id' => $orderId, 'total' => $total], 201);
-}
-
-// OHNE STORED PROCEDURES (Notlösung, DB_PROCEDURES = false)
-// Ab hier alles in einer Transaktion: Warenkorb lesen, Bestellung speichern,
-// Warenkorb leeren, Newsletter. Geht etwas schief, wird nichts gespeichert.
-$pdo->beginTransaction();
-
-// POSITIONEN: {product_id: menge}
-$items = [];
-if ($userId) {
-  // FOR UPDATE sperrt den Warenkorb, bis die Bestellung gespeichert ist.
-  // So geht kein Produkt verloren, das gleichzeitig in einem anderen Tab hinzugefügt wird.
-  $stmt = $pdo->prepare(
-    'SELECT ci.product_id, ci.quantity FROM cart_items ci
-     JOIN carts c ON c.cart_id = ci.cart_id WHERE c.user_id = ? FOR UPDATE'
-  );
-  $stmt->execute([$userId]);
-  $items = $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
 } else {
-  $items = guest_items($data);
+  [$orderId, $total] = place_order_sql($pdo, $userId, $order, $data);
 }
-
-// Aktuelle Namen und Preise aus der Datenbank holen
-$products = [];
-if ($items) {
-  $placeholders = implode(',', array_fill(0, count($items), '?'));
-  $stmt = $pdo->prepare("SELECT product_id, name, price FROM products WHERE product_id IN ($placeholders)");
-  $stmt->execute(array_keys($items));
-  foreach ($stmt->fetchAll() as $p) $products[(int) $p['product_id']] = $p;
-}
-if (!$products) {
-  $pdo->rollBack();
-  json_response(['error' => 'Dein Warenkorb ist leer.'], 422);
-}
-
-// Gesamtpreis in Rappen rechnen, damit keine Rundungsfehler entstehen
-$totalCents = 0;
-foreach ($products as $id => $p) {
-  $totalCents += (int) round($p['price'] * 100) * $items[$id];
-}
-$total = $totalCents / 100;
-
-// SPEICHERN: Bestellung, Positionen, Warenkorb leeren, Newsletter
-try {
-  $pdo->prepare(
-    'INSERT INTO orders (user_id, first_name, last_name, email, phone, street, zip, city,
-                         payment_method, total, terms_accepted_at, privacy_accepted_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())'
-  )->execute([$userId, ...array_values($order), $total]);
-  $orderId = (int) $pdo->lastInsertId();
-
-  $insertItem = $pdo->prepare(
-    'INSERT INTO order_items (order_id, product_id, product_name, unit_price, quantity) VALUES (?, ?, ?, ?, ?)'
-  );
-  foreach ($products as $id => $p) {
-    $insertItem->execute([$orderId, $id, $p['name'], $p['price'], $items[$id]]);
-  }
-
-  if ($userId) {
-    $pdo->prepare('DELETE ci FROM cart_items ci JOIN carts c ON c.cart_id = ci.cart_id WHERE c.user_id = ?')
-      ->execute([$userId]);
-  }
-
-  // Newsletter nur mit ausdrücklicher Zustimmung. Schon angemeldet: nichts tun.
-  if (($data['newsletter'] ?? false) === true) {
-    $pdo->prepare('INSERT IGNORE INTO newsletter (email) VALUES (?)')->execute([$order['email']]);
-  }
-
-  $pdo->commit();
-} catch (Throwable $e) {
-  $pdo->rollBack();
-  throw $e;
-}
-
 json_response(['order_id' => $orderId, 'total' => $total], 201);

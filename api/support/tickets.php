@@ -71,6 +71,53 @@ function mark_read(PDO $pdo, int $userId): void {
     ->execute([$userId]);
 }
 
+// BESTELLUNG zur Anfrage (optional, nur eingeloggt): muss zum eigenen Konto gehören, sonst 422
+function own_order_id(PDO $pdo, ?int $userId, mixed $value): ?int {
+  if (!$userId || $value === '' || $value === null) return null;
+  $orderId = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+  if (USE_PROCEDURES) {
+    $own = in_array($orderId, array_map(fn($r) => (int) $r['order_id'], db_call($pdo, 'sp_bestellungen_anzeigen(?)', [$userId])[0] ?? []), true);
+  } else {
+    $stmt = $pdo->prepare('SELECT 1 FROM orders WHERE order_id = ? AND user_id = ?');
+    $stmt->execute([$orderId === false ? 0 : $orderId, $userId]);
+    $own = (bool) $stmt->fetchColumn();
+  }
+  if ($orderId === false || !$own) {
+    json_response(['error' => 'Diese Bestellung gehört nicht zu deinem Konto.'], 422);
+  }
+  return $orderId;
+}
+
+// Neue Anfragen der letzten Stunde (pro Konto bzw. IP-Adresse), für das Limit SUPPORT_MAX_PER_HOUR
+function tickets_last_hour(PDO $pdo, ?int $userId, ?string $ip): int {
+  if (USE_PROCEDURES) {
+    return (int) ((db_call($pdo, 'sp_support_anzahl_stunde(?, ?)', [$userId, $ip])[0] ?? [])[0]['anzahl'] ?? 0);
+  }
+  $stmt = $pdo->prepare('SELECT COUNT(*) FROM support_tickets
+    WHERE created_at > NOW() - INTERVAL 1 HOUR AND (user_id = ? OR ip_address = ?)');
+  $stmt->execute([$userId, $ip]);
+  return (int) $stmt->fetchColumn();
+}
+
+// ANFRAGE UND ERSTE NACHRICHT ZUSAMMEN SPEICHERN, Antwort: Nummer der Anfrage
+function create_ticket(PDO $pdo, ?int $userId, ?int $orderId, string $name, string $email, string $category,
+                       string $subject, string $message, ?string $ip): int {
+  if (USE_PROCEDURES) {
+    db_call($pdo, 'sp_support_anfrage_anlegen(?, ?, ?, ?, ?, ?, ?, ?, @ticket_id)',
+      [$userId, $orderId, $name, $email, $category, $subject, $message, $ip]);
+    return (int) db_var($pdo, '@ticket_id');
+  }
+  $pdo->beginTransaction();
+  $pdo->prepare('INSERT INTO support_tickets (user_id, order_id, name, email, category, subject, ip_address)
+    VALUES (?, ?, ?, ?, ?, ?, ?)')
+    ->execute([$userId, $orderId, $name, $email, $category, $subject, $ip]);
+  $ticketId = (int) $pdo->lastInsertId();
+  $pdo->prepare("INSERT INTO support_messages (ticket_id, sender, author_id, message) VALUES (?, 'kunde', ?, ?)")
+    ->execute([$ticketId, $userId, $message]);
+  $pdo->commit();
+  return $ticketId;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
   $userId = require_login();
   if (isset($_GET['unread'])) {
@@ -95,69 +142,24 @@ if ($action === 'create') {
   $email = strtolower(trim((string) ($userId && !empty($_SESSION['email']) ? $_SESSION['email'] : ($data['email'] ?? ''))));
   $category = $data['category'] ?? '';
   $subject = trim((string) ($data['subject'] ?? ''));
-  if ($name === '' || mb_strlen($name) > 100) {
-    json_response(['error' => 'Bitte einen Namen mit höchstens 100 Zeichen eingeben.'], 422);
-  }
-  if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 255) {
-    json_response(['error' => 'Bitte eine gültige E-Mail-Adresse eingeben.'], 422);
-  }
+  require_valid_name_and_email($name, $email);
   if (!in_array($category, SUPPORT_CATEGORIES, true)) {
     json_response(['error' => 'Bitte eine Kategorie wählen.'], 422);
   }
-  if (mb_strlen($subject) < 3 || mb_strlen($subject) > 120) {
-    json_response(['error' => 'Bitte einen Betreff mit 3 bis 120 Zeichen eingeben.'], 422);
+  if (mb_strlen($subject) < SUPPORT_SUBJECT_MIN || mb_strlen($subject) > SUPPORT_SUBJECT_MAX) {
+    json_response(['error' => 'Bitte einen Betreff mit ' . SUPPORT_SUBJECT_MIN . ' bis ' . SUPPORT_SUBJECT_MAX . ' Zeichen eingeben.'], 422);
   }
   $message = support_message($data['message'] ?? '');
+  $orderId = own_order_id($pdo, $userId, $data['order_id'] ?? null);
 
-  // BESTELLUNG (optional, nur eingeloggt): muss zum eigenen Konto gehören
-  $orderId = null;
-  if ($userId && ($data['order_id'] ?? '') !== '' && ($data['order_id'] ?? null) !== null) {
-    $orderId = filter_var($data['order_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    if (USE_PROCEDURES) {
-      $own = in_array($orderId, array_map(fn($r) => (int) $r['order_id'], db_call($pdo, 'sp_bestellungen_anzeigen(?)', [$userId])[0] ?? []), true);
-    } else {
-      $stmt = $pdo->prepare('SELECT 1 FROM orders WHERE order_id = ? AND user_id = ?');
-      $stmt->execute([$orderId === false ? 0 : $orderId, $userId]);
-      $own = (bool) $stmt->fetchColumn();
-    }
-    if ($orderId === false || !$own) {
-      json_response(['error' => 'Diese Bestellung gehört nicht zu deinem Konto.'], 422);
-    }
-  }
-
-  // HÖCHSTENS 5 ANFRAGEN PRO STUNDE (pro Konto bzw. IP-Adresse)
   $ip = $_SERVER['REMOTE_ADDR'] ?? null;
-  if (USE_PROCEDURES) {
-    $count = (int) ((db_call($pdo, 'sp_support_anzahl_stunde(?, ?)', [$userId, $ip])[0] ?? [])[0]['anzahl'] ?? 0);
-  } else {
-    $stmt = $pdo->prepare('SELECT COUNT(*) FROM support_tickets
-      WHERE created_at > NOW() - INTERVAL 1 HOUR AND (user_id = ? OR ip_address = ?)');
-    $stmt->execute([$userId, $ip]);
-    $count = (int) $stmt->fetchColumn();
-  }
-  if ($count >= SUPPORT_MAX_PER_HOUR) {
+  if (tickets_last_hour($pdo, $userId, $ip) >= SUPPORT_MAX_PER_HOUR) {
     json_response(['error' => 'Du hast in der letzten Stunde schon mehrere Anfragen gesendet. Bitte warte etwas oder schreib an die E-Mail-Adresse unten auf der Seite.'], 429);
   }
 
   // DATENSCHUTZ: alte erledigte Anfragen löschen (Frist in includes/support.php)
   support_cleanup($pdo);
-
-  // ANFRAGE UND ERSTE NACHRICHT ZUSAMMEN SPEICHERN
-  if (USE_PROCEDURES) {
-    db_call($pdo, 'sp_support_anfrage_anlegen(?, ?, ?, ?, ?, ?, ?, ?, @ticket_id)',
-      [$userId, $orderId, $name, $email, $category, $subject, $message, $ip]);
-    $ticketId = (int) db_var($pdo, '@ticket_id');
-  } else {
-    $pdo->beginTransaction();
-    $pdo->prepare('INSERT INTO support_tickets (user_id, order_id, name, email, category, subject, ip_address)
-      VALUES (?, ?, ?, ?, ?, ?, ?)')
-      ->execute([$userId, $orderId, $name, $email, $category, $subject, $ip]);
-    $ticketId = (int) $pdo->lastInsertId();
-    $pdo->prepare("INSERT INTO support_messages (ticket_id, sender, author_id, message) VALUES (?, 'kunde', ?, ?)")
-      ->execute([$ticketId, $userId, $message]);
-    $pdo->commit();
-  }
-  json_response(['ticket_id' => $ticketId], 201);
+  json_response(['ticket_id' => create_ticket($pdo, $userId, $orderId, $name, $email, $category, $subject, $message, $ip)], 201);
 }
 
 if ($action === 'read') {

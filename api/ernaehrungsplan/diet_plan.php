@@ -8,6 +8,12 @@
 require __DIR__ . '/../../includes/config.php';
 
 const PLAN_ANIMALS = ['Hund', 'Katze']; // gleich wie chk_plan_steps_animal
+const PLAN_MAX_CONDITIONS = 10;         // so viele Krankheiten höchstens in einem Plan
+
+// Kombinationshinweise für die Antwort: {names: [A, B], note}
+function plan_notes(array $rows): array {
+  return array_map(fn($r) => ['names' => [$r['name_a'], $r['name_b']], 'note' => $r['note']], $rows);
+}
 
 // Ohne Auswahl: nur die Liste für die Kacheln
 if (!isset($_GET['condition_ids'])) {
@@ -30,9 +36,10 @@ foreach (explode(',', (string) $_GET['condition_ids']) as $part) {
   }
   $ids[$id] = $id; // doppelte IDs nur einmal
 }
+$selected = $ids; // als Schlüssel: schnell nachschlagen
 $ids = array_values($ids);
 $animal = $_GET['animal'] ?? '';
-if (!$ids || count($ids) > 10 || !in_array($animal, PLAN_ANIMALS, true)) {
+if (!$ids || count($ids) > PLAN_MAX_CONDITIONS || !in_array($animal, PLAN_ANIMALS, true)) {
   json_response(['error' => 'Bitte Tier und mindestens eine Krankheit auswählen.'], 400);
 }
 
@@ -42,7 +49,7 @@ if (USE_PROCEDURES) {
   $conditions = [];
   foreach (db_call($pdo, 'sp_krankheiten_liste()')[0] ?? [] as $row) {
     $id = (int) $row['condition_id'];
-    if (!in_array($id, $ids, true)) continue;
+    if (!isset($selected[$id])) continue;
     $conditions[$id] = $row + ['steps' => [], 'product_ids' => []];
     $conditions[$id]['condition_id'] = $id;
   }
@@ -63,7 +70,7 @@ if (USE_PROCEDURES) {
   json_response(['plan' => [
     'animal' => $animal,
     'conditions' => array_values($conditions),
-    'notes' => array_map(fn($r) => ['names' => [$r['name_a'], $r['name_b']], 'note' => $r['note']], $rows),
+    'notes' => plan_notes($rows),
   ]]);
 }
 
@@ -114,7 +121,7 @@ $stmt = $pdo->prepare(
    ORDER BY a.sort_order, b.sort_order"
 );
 $stmt->execute([...$ids, ...$ids]);
-$notes = array_map(fn($r) => ['names' => [$r['name_a'], $r['name_b']], 'note' => $r['note']], $stmt->fetchAll());
+$notes = plan_notes($stmt->fetchAll());
 
 json_response(['plan' => [
   'animal' => $animal,
