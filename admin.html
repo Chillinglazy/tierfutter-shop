@@ -8,9 +8,9 @@
    Datenbankverwaltung · Tierfutter-Shop
   </title>
   <link href="assets/logo-96.png" rel="icon" type="image/png"/>
-  <link href="css/style.css?v=19" rel="stylesheet"/>
-  <link href="css/admin.css?v=7" rel="stylesheet"/>
-  <script defer="" src="js/admin.js?v=10">
+  <link href="css/style.css?v=20" rel="stylesheet"/>
+  <link href="css/admin.css?v=8" rel="stylesheet"/>
+  <script defer="" src="js/admin.js?v=11">
   </script>
  </head>
  <body>
@@ -104,7 +104,7 @@
      </h1>
      <p>
       Links eine Tabelle wählen. Du kannst Zeilen hinzufügen, bearbeiten und löschen,
-      neue Tabellen anlegen und Spalten ergänzen. Die Tabellen des Shops (mit 🔒) können
+      neue Tabellen anlegen und Spalten ergänzen. Die Tabellen des Shops (mit Schloss-Symbol) können
       nicht gelöscht werden, ihre Spalten auch nicht.
      </p>
     </div>
@@ -307,7 +307,7 @@
   <!-- ZEILE HINZUFÜGEN / BEARBEITEN -->
   <dialog class="wide" id="rowDialog">
    <button aria-label="Schliessen" class="close" onclick="this.closest('dialog').close()" type="button">
-    ×
+    <svg aria-hidden="true" height="20" viewbox="0 0 24 24" width="20"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"></path></svg>
    </button>
    <h2 id="rowTitle">
    </h2>
@@ -328,7 +328,7 @@
   <!-- NEUE TABELLE -->
   <dialog class="wide" id="createDialog">
    <button aria-label="Schliessen" class="close" onclick="this.closest('dialog').close()" type="button">
-    ×
+    <svg aria-hidden="true" height="20" viewbox="0 0 24 24" width="20"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"></path></svg>
    </button>
    <h2>
     Neue Tabelle erstellen
@@ -359,7 +359,7 @@
   <!-- TABELLE LÖSCHEN -->
   <dialog id="dropDialog">
    <button aria-label="Schliessen" class="close" onclick="this.closest('dialog').close()" type="button">
-    ×
+    <svg aria-hidden="true" height="20" viewbox="0 0 24 24" width="20"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"></path></svg>
    </button>
    <h2>
     Tabelle löschen

@@ -8,6 +8,19 @@ let editKey = null; // Primärschlüssel der Zeile, die bearbeitet wird (null = 
 // Text aus der Datenbank sicher ins HTML einsetzen.
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const $ = id => document.getElementById(id);
+const SHORT_TEXT = 80; // so viele Zeichen zeigt die Übersicht, der Rest steht beim Bearbeiten im Feld
+const TOAST_MS = 2600;
+const dateTime = s => new Date(s.replace(' ', 'T')).toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' });
+
+// SYMBOLE wie im Shop: schlichte Linien-Icons statt Zierzeichen, erben die Textfarbe
+const svg = (path, size = 16) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+const ICON_LOCK = svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', 14);
+const ICON_CHECK = svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>');
+const ICON_ALERT = svg('<path d="M12 4l9 16H3L12 4z"/><path d="M12 10v4M12 17.2v.1"/>');
+const ICON_INFO = svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.8v.1"/>');
+const ICON_CLOSE = svg('<path d="M6 6l12 12M18 6L6 18"/>', 20);
+// Tabellen des Shops: Schloss-Symbol, Screenreader hören "geschützt"
+const lockedName = (core, name) => (core ? `<span class="locked" title="Tabelle des Shops: kann nicht gelöscht werden">${ICON_LOCK}<span class="sr-only">geschützt:</span></span> ` : '') + esc(name);
 
 // FORMULAR ABSENDEN mit Doppelklick-Schutz: Der Absende-Knopf ist gesperrt, bis der Server
 // geantwortet hat (sonst wird z. B. eine Zeile oder eine Antwort zweimal gespeichert).
@@ -39,7 +52,7 @@ async function callAdmin(file, params, data) {
     throw new Error('Server nicht erreichbar. Bitte Seite neu laden.')
   }
   if (res.status === 401) return denied(json.error);
-  if (!res.ok) throw new Error(json.error || 'Unbekannter Fehler.');
+  if (!res.ok) throw Object.assign(new Error(json.error || 'Unbekannter Fehler.'), { sql: json.sql });
   return json
 }
 
@@ -87,12 +100,13 @@ $('logoutAdmin').addEventListener('click', async () => {
   showLogin()
 });
 
+let toastTimer;
 function toast(text) {
   const t = $('toast');
   t.textContent = text;
   t.style.display = 'block';
-  clearTimeout(window.toastTimer);
-  window.toastTimer = setTimeout(() => t.style.display = 'none', 2600)
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.style.display = 'none', TOAST_MS)
 }
 
 // TABELLENLISTE links
@@ -100,11 +114,25 @@ async function loadTables() {
   const res = await adminApi({ action: 'tables' });
   csrf = res.csrf;
   types = res.types;
-  $('tableList').innerHTML = res.tables.map(t => `<li><button type="button" data-table="${esc(t.name)}" class="${current && current.name === t.name ? 'active' : ''}"><span>${t.core ? '🔒 ' : ''}${esc(t.name)}</span> <small>${t.rows}</small></button></li>`).join('');
-  const options = Object.entries(types).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
+  $('tableList').innerHTML = res.tables.map(t => `<li><button type="button" data-table="${esc(t.name)}" class="${current && current.name === t.name ? 'active' : ''}"><span>${lockedName(t.core, t.name)}</span> <small>${t.rows}</small></button></li>`).join('');
   document.querySelectorAll('.type-select').forEach(s => {
-    if (!s.options.length) s.innerHTML = '<option value="">Bitte wählen</option>' + options
+    if (!s.options.length) s.innerHTML = typeOptions()
   })
+}
+
+// Auswahl der erlaubten Datentypen für neue Spalten
+const typeOptions = () => '<option value="">Bitte wählen</option>' + Object.entries(types).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
+
+// ANSICHT wechseln: Tabelle, SQL-Editor oder Support (die anderen ausblenden, Knöpfe markieren)
+function showView(view) {
+  $('welcome').hidden = true;
+  $('tableView').hidden = view !== 'table';
+  $('sqlView').hidden = view !== 'sql';
+  $('supportView').hidden = view !== 'support';
+  $('sqlOpen').classList.toggle('active', view === 'sql');
+  $('supportOpen').classList.toggle('active', view === 'support');
+  // gewählte Tabelle links markieren (current ist nur bei der Tabellenansicht gesetzt)
+  document.querySelectorAll('#tableList button').forEach(b => b.classList.toggle('active', view === 'table' && b.dataset.table === current.name))
 }
 
 $('tableList').addEventListener('click', e => {
@@ -115,19 +143,13 @@ $('tableList').addEventListener('click', e => {
 // TABELLE anzeigen: Spalten, Daten, Seiten
 async function openTable(name, page) {
   current = await adminApi({ action: 'table', name, page });
-  $('welcome').hidden = true;
-  $('sqlView').hidden = true;
-  $('supportView').hidden = true;
-  $('supportOpen').classList.remove('active');
-  $('sqlOpen').classList.remove('active');
-  $('tableView').hidden = false;
-  $('tableName').textContent = (current.core ? '🔒 ' : '') + current.name;
+  showView('table');
+  $('tableName').innerHTML = lockedName(current.core, current.name);
   $('dropTableBtn').hidden = current.core;
-  document.querySelectorAll('#tableList button').forEach(b => b.classList.toggle('active', b.dataset.table === current.name));
 
   // SPALTEN
   $('columnTable').innerHTML = '<tr><th>Spalte</th><th>Datentyp</th><th>Leer erlaubt</th><th>Standardwert</th><th>Schlüssel</th><th></th></tr>' + current.columns.map(c => {
-    const key = [c.primary ? 'Primärschlüssel' : '', current.references[c.name] ? '→ ' + current.references[c.name] : '', c.auto_increment ? 'zählt automatisch' : ''].filter(Boolean).join(', ');
+    const key = [c.primary ? 'Primärschlüssel' : '', current.references[c.name] ? 'verweist auf ' + current.references[c.name] : '', c.auto_increment ? 'zählt automatisch' : ''].filter(Boolean).join(', ');
     const locked = c.primary || current.core_columns.includes(c.name);
     return `<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.type)}</td><td>${c.nullable ? 'ja' : 'nein'}</td><td>${c.has_default ? esc(c.default) : ''}</td><td>${esc(key)}</td><td>${locked ? '' : `<button class="link danger" type="button" data-col="${esc(c.name)}" onclick="dropColumn(this.dataset.col)">löschen</button>`}</td></tr>`
   }).join('');
@@ -142,7 +164,7 @@ async function openTable(name, page) {
 }
 
 // Lange Texte in der Übersicht kürzen (beim Bearbeiten steht der ganze Text im Feld).
-const short = v => String(v).length > 80 ? String(v).slice(0, 80) + '…' : v;
+const short = v => String(v).length > SHORT_TEXT ? String(v).slice(0, SHORT_TEXT) + '…' : v;
 
 // Werte der Primärschlüssel-Spalten einer Zeile
 const rowKey = row => Object.fromEntries(current.primary_key.map(k => [k, row[k]]));
@@ -155,7 +177,7 @@ function openRow(index) {
   $('rowMessage').textContent = '';
   $('rowFields').innerHTML = current.columns.map(c => {
     const value = row ? row[c.name] : '';
-    const hint = [c.type, c.nullable ? 'darf leer sein' : 'Pflichtfeld', c.auto_increment ? 'automatisch' : '', current.references[c.name] ? '→ ' + current.references[c.name] : ''].filter(Boolean).join(' · ');
+    const hint = [c.type, c.nullable ? 'darf leer sein' : 'Pflichtfeld', c.auto_increment ? 'automatisch' : '', current.references[c.name] ? 'verweist auf ' + current.references[c.name] : ''].filter(Boolean).join(' · ');
     const enumValues = (c.type.match(/^enum\((.*)\)$/) || [])[1];
     let input;
     if (enumValues) {
@@ -173,14 +195,11 @@ function openRow(index) {
 
 onSubmit($('rowForm'), async e => {
   const values = {};
+  const oldRow = editKey && current.rows.find(r => current.primary_key.every(k => String(r[k]) === String(editKey[k])));
   current.columns.forEach(c => {
-    const field = e.target.elements[c.name];
-    const value = field.value;
+    const value = e.target.elements[c.name].value;
     // Beim Bearbeiten nur geänderte Felder senden
-    if (editKey) {
-      const old = current.rows.find(r => current.primary_key.every(k => String(r[k]) === String(editKey[k])))[c.name];
-      if (value === String(old ?? '')) return
-    }
+    if (oldRow && value === String(oldRow[c.name] ?? '')) return;
     values[c.name] = value
   });
   try {
@@ -230,12 +249,11 @@ async function dropColumn(name) {
 
 // NEUE TABELLE
 function addCreateColumn() {
-  const options = Object.entries(types).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
   $('createColumns').insertAdjacentHTML('beforeend', `<div class="create-col">
   <label>Spaltenname<input class="col-name" maxlength="64" placeholder="z. B. name"></label>
-  <label>Datentyp<select class="col-type"><option value="">Bitte wählen</option>${options}</select></label>
+  <label>Datentyp<select class="col-type">${typeOptions()}</select></label>
   <label class="check"><input class="col-null" type="checkbox"> darf leer sein</label>
-  <button class="link danger" type="button" onclick="this.parentElement.remove()" aria-label="Spalte entfernen">×</button>
+  <button class="link danger" type="button" onclick="this.parentElement.remove()" aria-label="Spalte entfernen">${ICON_CLOSE}</button>
   </div>`)
 }
 
@@ -297,32 +315,11 @@ async function refresh() {
 // das genau einen Befehl CALL sp_...(...) annimmt und alle Ergebnisse als Tabellen zurückgibt.
 let procs = []; // [{name, params: [{mode, name, type}]}]
 
-async function sqlApi(data) {
-  let res, json;
-  try {
-    res = await fetch('api/admin/sql_editor.php', data ? {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
-      body: JSON.stringify(data)
-    } : {});
-    json = await res.json()
-  } catch {
-    throw new Error('Server nicht erreichbar. Bitte Seite neu laden.')
-  }
-  if (res.status === 401) return denied(json.error);
-  if (!res.ok) throw Object.assign(new Error(json.error || 'Unbekannter Fehler.'), { sql: json.sql });
-  return json
-}
+const sqlApi = data => callAdmin('sql_editor.php', null, data);
 
 async function openSqlEditor() {
   current = null;
-  $('welcome').hidden = true;
-  $('tableView').hidden = true;
-  $('supportView').hidden = true;
-  $('supportOpen').classList.remove('active');
-  $('sqlView').hidden = false;
-  $('sqlOpen').classList.add('active');
-  document.querySelectorAll('#tableList button').forEach(b => b.classList.remove('active'));
+  showView('sql');
   $('sqlInput').focus();
   try {
     const res = await sqlApi();
@@ -334,9 +331,9 @@ async function openSqlEditor() {
     const mode = $('sqlMode');
     mode.hidden = !!procs.length && res.procedures_mode;
     mode.className = 'sql-mode' + (procs.length ? '' : ' warn');
-    mode.textContent = !procs.length
-      ? '⚠ In dieser Datenbank gibt es keine Stored Procedures. Zuerst 2_procedures-online.sql in phpMyAdmin importieren.'
-      : 'ℹ Die Prozeduren sind vorhanden, die Website selbst nutzt sie aber nicht (DB_PROCEDURES ist in config.local.php nicht auf true). Aufrufen kannst du sie hier trotzdem.'
+    mode.innerHTML = !procs.length
+      ? ICON_ALERT + ' In dieser Datenbank gibt es keine Stored Procedures. Zuerst 2_procedures-online.sql in phpMyAdmin importieren.'
+      : ICON_INFO + ' Die Prozeduren sind vorhanden, die Website selbst nutzt sie aber nicht (DB_PROCEDURES ist in config.local.php nicht auf true). Aufrufen kannst du sie hier trotzdem.'
   } catch (err) {
     showSqlError(err.message)
   }
@@ -395,7 +392,7 @@ async function runSql() {
 function showSqlResults(res) {
   const time = new Date().toLocaleTimeString('de-CH');
   const sets = res.results.filter(r => !r.variables);
-  let html = `<p class="sql-ok">✔ Ausgeführt um ${time} in ${res.ms} ms · ${sets.length ? sets.length + ' Ergebnis' + (sets.length > 1 ? 'se' : '') : 'kein Ergebnis (Befehl ohne Ausgabe)'}</p>`;
+  let html = `<p class="sql-ok">${ICON_CHECK} Ausgeführt um ${time} in ${res.ms} ms · ${sets.length ? sets.length + ' Ergebnis' + (sets.length > 1 ? 'se' : '') : 'kein Ergebnis (Befehl ohne Ausgabe)'}</p>`;
   html += `<p class="sql-sent">Gesendet: <code>${esc(res.sql)}</code>${res.params.length ? ' mit Werten <code>' + esc(res.params.map(v => v === null ? 'NULL' : JSON.stringify(v)).join(', ')) + '</code>' : ''}</p>`;
   if (res.message) html += `<p class="sql-ok">${esc(res.message)}</p>`;
   html += res.results.map((r, i) => {
@@ -410,12 +407,11 @@ function showSqlResults(res) {
 }
 
 function showSqlError(text, sql) {
-  $('sqlOutput').innerHTML = `<p class="sql-error">✖ ${esc(text)}</p>` + (sql ? `<p class="sql-sent">Gesendet: <code>${esc(sql)}</code></p>` : '')
+  $('sqlOutput').innerHTML = `<p class="sql-error">${ICON_ALERT} ${esc(text)}</p>` + (sql ? `<p class="sql-sent">Gesendet: <code>${esc(sql)}</code></p>` : '')
 }
 
 // SUPPORT: Anfragen der Kunden. Spricht nur mit api/admin/support.php.
 let ticketId = null; // aktuell geöffnete Anfrage
-const dateTime = s => new Date(s.replace(' ', 'T')).toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' });
 
 const supportApi = (params, data) => callAdmin('support.php', params, data);
 
@@ -427,13 +423,7 @@ function showOpenCount(open) {
 
 async function openSupport() {
   current = null;
-  $('welcome').hidden = true;
-  $('tableView').hidden = true;
-  $('sqlView').hidden = true;
-  $('sqlOpen').classList.remove('active');
-  $('supportView').hidden = false;
-  $('supportOpen').classList.add('active');
-  document.querySelectorAll('#tableList button').forEach(b => b.classList.remove('active'));
+  showView('support');
   await loadSupport();
   // schmaler Bildschirm: Liste steht unter der Tabellenliste
   if (matchMedia('(max-width: 900px)').matches) $('supportView').scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -449,7 +439,7 @@ async function loadSupport() {
     $('supportTable').innerHTML = '<tr><th>Nr.</th><th>Status</th><th>Betreff</th><th>Von</th><th>Kategorie</th><th>Nachrichten</th><th>Geändert</th></tr>'
       + (res.tickets.map(t => `<tr class="support-row${t.ticket_id === ticketId ? ' active' : ''}" data-ticket="${t.ticket_id}" tabindex="0">
         <td>${t.ticket_id}</td><td><span class="status status-${esc(t.status.replace(' ', '-'))}">${esc(t.status)}</span></td>
-        <td>${esc(short(t.subject))}${t.last_sender === 'kunde' && t.status !== 'erledigt' ? ' <b class="support-new" title="Letzte Nachricht vom Kunden">●</b>' : ''}</td>
+        <td>${esc(short(t.subject))}${t.last_sender === 'kunde' && t.status !== 'erledigt' ? ' <span class="support-new" title="Letzte Nachricht vom Kunden" role="img" aria-label="Letzte Nachricht vom Kunden"></span>' : ''}</td>
         <td>${esc(t.name)}${t.guest ? ' <small>(Gast)</small>' : ''}</td><td>${esc(t.category)}</td><td>${t.messages}</td><td>${dateTime(t.updated_at)}</td></tr>`).join('')
       || '<tr><td colspan="7">Keine Anfragen.</td></tr>')
   } catch (err) {

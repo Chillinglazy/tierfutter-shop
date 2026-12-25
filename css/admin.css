@@ -442,9 +442,14 @@ textarea {
   outline-offset: -2px
 }
 
+/* Punkt: letzte Nachricht kam vom Kunden */
 .support-new {
-  color: #c2552d;
-  font-size: 10px
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #c2552d;
+  vertical-align: middle
 }
 
 .support-detail {
@@ -529,4 +534,27 @@ textarea {
 
 .support-delete small {
   color: var(--muted)
+}
+
+/* SYMBOLE: Linien-Icons statt Zierzeichen, auf Höhe der Schrift */
+.locked,
+.sql-mode svg {
+  color: var(--muted)
+}
+
+.locked svg,
+.sql-ok svg,
+.sql-error svg,
+.sql-mode svg {
+  vertical-align: -2px
+}
+
+/* nur für Screenreader */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap
 }
