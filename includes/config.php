@@ -198,6 +198,13 @@ function find_user(PDO $pdo, string $email): array|false {
   return $stmt->fetch();
 }
 
+// PASSWORT PRÜFEN (Shop-Login, Admin-Login). Auch ohne User wird ein Hash geprüft,
+// damit die Antwortzeit nicht verrät, ob es die E-Mail-Adresse gibt.
+const DUMMY_PASSWORD_HASH = '$2y$10$sF.RRinyNcEd.JIu7Q9UjuQjQC6WoWjg1zK82ZKtfGpc7kzGo6QwS';
+function password_matches(array|false $user, string $password): bool {
+  return password_verify($password, $user['password_hash'] ?? DUMMY_PASSWORD_HASH) && $user;
+}
+
 // ANMELDE-BREMSE (Schutz vor Passwort-Raten): Nach zu vielen falschen Passwörtern ist die Anmeldung
 // für eine Weile gesperrt – pro E-Mail-Adresse (Raten eines Kontos) und pro IP-Adresse (viele Konten).
 // Gilt für Shop-Login und Admin-Login; die Registrierung prüft nur die IP-Sperre (E-Mail-Suche).
@@ -209,8 +216,13 @@ const LOGIN_MAX_FEHLER_IP = 100;   // falsche Passwörter pro IP-Adresse (hoch: 
 const LOGIN_SPERRE_SEKUNDEN = 900; // Zeitfenster und Sperrdauer: 15 Minuten
 
 // Ordner für die Zähler (eigener Name pro Website-Ordner, nur für den Besitzer lesbar).
-// Temp-Ordner des Servers, sonst der Ordner der Sessions.
+// Temp-Ordner des Servers, sonst der Ordner der Sessions. Einmal pro Anfrage gesucht (static).
 function login_bremse_ordner(): string {
+  static $gefunden = null;
+  return $gefunden ??= login_bremse_ordner_suchen();
+}
+
+function login_bremse_ordner_suchen(): string {
   $name = '/tierfutter-anmeldung-' . substr(hash('sha256', __DIR__), 0, 12);
   foreach ([sys_get_temp_dir(), session_save_path()] as $basis) {
     $ordner = rtrim((string) $basis, '/\\') . $name;

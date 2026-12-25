@@ -4,11 +4,12 @@ let products = [];
 let productById = new Map(); // product_id → Produkt, damit nicht in Schleifen in der Liste gesucht wird
 // WARENKORB: Als Gast auf diesem Gerät (localStorage), nach dem Login in der Datenbank.
 const GUEST_CART_KEY = 'tierfutter-cart';
-// Gast-Warenkorb aus localStorage lesen (kaputter Inhalt = leer)
+// Gast-Warenkorb aus localStorage lesen: kaputter Inhalt = leer, Einträge ohne ganze Menge ≥ 1 fallen weg
 function readGuestCart(text) {
   try {
     const cart = JSON.parse(text || '{}');
-    return cart && typeof cart === 'object' && !Array.isArray(cart) ? cart : {}
+    if (!cart || typeof cart !== 'object' || Array.isArray(cart)) return {};
+    return Object.fromEntries(Object.entries(cart).filter(([, qty]) => Number.isInteger(qty) && qty >= 1))
   } catch {
     return {}
   }
@@ -35,6 +36,10 @@ const fieldValue = id => document.getElementById(id).value;
 const toDate = s => new Date(s.replace(' ', 'T'));
 const dateTime = s => toDate(s).toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' });
 const dateOnly = s => toDate(s).toLocaleDateString('de-CH');
+
+// Antwort-Status, auf die die Seite besonders reagiert (err.status von api())
+const NOT_FOUND_STATUS = 404;      // z. B. Support-Anfrage inzwischen gelöscht
+const CART_CHANGED_STATUS = 409;   // Warenkorb im Konto weicht von der Anzeige ab (api/shop/order.php)
 
 // SERVER: PHP-Datei im Ordner api/ aufrufen, z. B. api('shop/cart.php'). Mit data als POST (JSON), sonst GET.
 async function api(file, data) {
@@ -738,7 +743,6 @@ document.getElementById('checkoutForm').addEventListener('submit', async e => {
 
 // WARENKORB GEÄNDERT (z. B. in einem anderen Fenster bestellt oder angemeldet): Der Server bestellt nur,
 // was hier angezeigt wird. Sonst den aktuellen Stand holen und das neue Total zeigen.
-const CART_CHANGED_STATUS = 409;
 async function showCurrentCart() {
   try {
     await restoreSession()
@@ -1034,7 +1038,6 @@ async function openTickets(data) {
   }
 }
 
-const NOT_FOUND_STATUS = 404;
 // Die Antworten sind jetzt sichtbar → als gelesen speichern, Zahl im Header weg.
 async function markTicketsRead() {
   try {

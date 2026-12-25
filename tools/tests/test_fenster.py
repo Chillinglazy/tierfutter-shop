@@ -1,14 +1,12 @@
 """Funktions-Tests: Shop in zwei Fenstern (Tabs) gleichzeitig, Wechsel im Anmelde-Dialog,
 Tastatur im Konto-Menü, Ausfälle beim Laden und gelöschte Support-Anfragen."""
-from hilfe import Api, WARTE_MS, im_browser_registrieren, neues_konto, toast_text
+from hilfe import Api, WARTE_MS, im_browser_registrieren, js_fehler_sammeln, neues_konto, toast_text
 from test_shop import BESTELLDATEN, bestellformular_ausfuellen
 
 
 def zweites_fenster(seite):
   """Gleicher Browser (gleiches Cookie, gleicher localStorage), neuer Tab."""
-  tab = seite.context.new_page()
-  tab.js_fehler = []
-  tab.on('pageerror', lambda e: tab.js_fehler.append(str(e)))
+  tab = js_fehler_sammeln(seite.context.new_page())
   tab.goto(seite.url)
   tab.wait_for_load_state('networkidle')
   return tab
@@ -101,6 +99,16 @@ def test_fenster_gast_warenkorb_geht_nicht_verloren(url, browser):
   a.reload()
   a.wait_for_load_state('networkidle')
   assert a.text_content('#count') == '2', f'Produkt aus dem anderen Tab verloren: {a.text_content("#count")}'
+
+
+def test_kaputter_gast_warenkorb_zaehlt_richtig(url, browser):
+  """localStorage von Hand verändert (Text/negative Menge): nur gültige Einträge zählen, kein Absturz."""
+  seite = browser.seite(url)
+  seite.evaluate("localStorage.setItem('tierfutter-cart', JSON.stringify({1: 2, 2: 'x', 3: -1, 4: 1.5}))")
+  seite.reload()
+  seite.wait_for_load_state('networkidle')
+  assert seite.text_content('#count') == '2', f'Anzahl im Header: {seite.text_content("#count")!r}'
+  assert not seite.js_fehler, seite.js_fehler
 
 
 def test_anmelden_registrieren_wechsel_behaelt_eingaben(url, browser):
