@@ -57,3 +57,6 @@ __pycache__/
 
 # Wartungsmodus-Schalter (Zustand auf dem Server, siehe .htaccess)
 wartung.an
+
+# Arbeitskopien der Prüf-Agenten (/alles-pruefen)
+.claude/worktrees/
