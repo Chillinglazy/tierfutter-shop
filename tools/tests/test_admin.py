@@ -94,4 +94,15 @@ def test_admin_login_ohne_server_deutsch(url, browser):
   assert 'Server nicht erreichbar' in text, f'Meldung: {text!r}'
 
 
+def test_admin_datenbank_weg_bleibt_meldung(url, browser):
+  """Datenbank weg beim Öffnen des Admin-Bereichs: Meldung bleibt stehen, statt leerer Seite."""
+  seite = browser.seite(url + '/admin.html', warten=False)
+  seite.route('**/api/admin/admin_db.php*', lambda r: r.fulfill(
+    status=500, content_type='application/json', body='{"error":"Serverfehler. Bitte später erneut versuchen."}'))
+  seite.reload()
+  seite.wait_for_timeout(5 * WARTE_MS)  # länger als der Toast stehen bleibt
+  assert seite.is_visible('#loginMessage') and 'Serverfehler' in seite.text_content('#loginMessage'), \
+    'Admin-Bereich bleibt leer, keine Meldung sichtbar'
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]

@@ -48,14 +48,15 @@ class Browser:
   def __init__(self, playwright, chrome):
     self.browser = playwright.chromium.launch(**({'executable_path': chrome} if chrome else {}))
 
-  def seite(self, url, breite=1280, hoehe=800):
+  def seite(self, url, breite=1280, hoehe=800, warten=True):
     kontext = self.browser.new_context(viewport={'width': breite, 'height': hoehe})
     seite = kontext.new_page()
     seite.js_fehler = []
     seite.on('pageerror', lambda e: seite.js_fehler.append(str(e)))
     seite.on('dialog', lambda d: d.accept())  # Rückfragen (confirm) bestätigen
     seite.goto(url)
-    seite.wait_for_load_state('networkidle')
+    if warten:
+      seite.wait_for_load_state('networkidle')
     return seite
 
   def schliessen(self):

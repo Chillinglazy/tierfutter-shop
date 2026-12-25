@@ -565,7 +565,10 @@ function start() {
     supportApi().then(res => res && showOpenCount(res.open)).catch(() => {});
     callAdmin('wartung.php').then(showWartung).catch(() => {})
   }).catch(err => {
-    if ($('denied').hidden) toast(err.message)
+    // z. B. Datenbank weg: nicht nur kurz einblenden (sonst bleibt eine leere Seite), sondern stehen lassen
+    if (!$('denied').hidden) return;
+    showLogin();
+    $('loginMessage').textContent = err.message + ' Bitte die Seite später neu laden.'
   })
 }
 start()
