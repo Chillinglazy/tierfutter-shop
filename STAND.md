@@ -5,6 +5,7 @@ Stand: 25.12.2026
 - Shop läuft live **nur bei alwaysdata**: https://tierfutter-shop.alwaysdata.net (Plan Free, PHP 8, MariaDB). PHP ruft die 39 Stored Procedures aus `database/procedures.sql` auf (`DB_PROCEDURES = true`). Upload-Paket: `online-upload-alwaysdata/` (lokal, nicht in git), geordnet in `1_naechstes-update/`, `2_neuinstallation/`, `3_schon-eingespielt/` (Übersicht `LIESMICH.md`).
 - Support: Menüpunkt „Support“ mit FAQ und Anfrage-Formular (auch Gäste), „Support-Anfragen“ im Admin-Bereich. Online seit 25.12.
 - Online seit 25.12. (von Quang eingespielt, SQL importiert, Wartung danach beendet): ganze Seite auf Produktions-Niveau (fester Kopf, Sortieren, „In den Warenkorb“ mit Bestätigung, Linien-Symbole statt Zierzeichen, SEO mit strukturierten Daten/robots/sitemap, Logo 760 KB → wenige KB), Wartungsmodus (Admin-Knopf oder `wartung.an`) mit freundlicher Wartungsseite, Seite „nicht gefunden“ statt 404. Dazu Kopfbereich mit Konto-Menü (Bestellungen, Ernährungspläne, Support-Anfragen, Admin-Bereich, Abmelden), Warenkorb mit Zahl, oranger Punkt + Zahl bei neuer Support-Antwort (Spalte `support_tickets.customer_unread`, 2 neue Prozeduren), Wechsel Anmelden/Registrieren im Dialog, Link „Admin“ unten auf der Seite.
+- Online seit 25.12. (zweites Update, von Quang eingespielt und getestet, 39 Prozeduren): Support-Anfragen löschen + automatisch nach 12 Monaten, kompaktere Gestaltung mit Animationen, Reparaturen aus /alles-pruefen, Warenkorb mit Menge eintippen, „Warenkorb leeren“ und „Neu laden“, neues Design mit Kategorie-Kacheln und Foto im Startbereich. Kein Update ausstehend.
 - Admin-Bereich (`admin.html`) mit Datenbankverwaltung, SQL-Editor (nur `CALL sp_…`) und Support. Admins: Quang, Aiyana, Dmitri.
 - Lokale Testwerkzeuge: PHP 8.3 portable in `C:\Users\qhuyn\tools\php83` (Details in CLAUDE.md).
 - Lokal: MySQL 8 + Workbench für die Datenbank; die Website läuft nur online.
@@ -15,9 +16,8 @@ Stand: 25.12.2026
 
 ## Offen
 ### Als Nächstes
-- [ ] **Nutzer:** Update einspielen nach `online-upload-alwaysdata/1_naechstes-update/2026-12-25-loeschen-kompakt-animation/ANLEITUNG.md` (Support-Anfragen löschen + automatisch nach 12 Monaten, kompaktere Gestaltung, Animationen, Funktions-Reparaturen und Clean Code aus /alles-pruefen, „Neu laden“, Menge eintippen und „Warenkorb leeren“ im Warenkorb, neues Design mit Foto). Danach Ordner nach `3_schon-eingespielt/`.
-- [ ] **Nach dem Upload (Quang):** einmal als Kunde anmelden, ca. 30 Minuten warten, dann „In den Warenkorb“: Es muss „Deine Anmeldung ist abgelaufen“ mit Knopf „Anmelden“ erscheinen (live nicht von hier prüfbar).
-- [ ] **Nutzer (nach dem Upload):** Website bei der Google Search Console anmelden und `sitemap.xml` einreichen (optional, beschleunigt das Finden).
+- [ ] **Quang (später):** einmal als Kunde anmelden, ca. 30 Minuten warten, dann „In den Warenkorb“: Es muss „Deine Anmeldung ist abgelaufen“ mit Knopf „Anmelden“ erscheinen (live nicht von hier prüfbar).
+- [ ] **Nutzer (optional):** Website bei der Google Search Console anmelden und `sitemap.xml` einreichen (optional, beschleunigt das Finden).
 - [ ] `database/update_ernaehrungsplan.sql` enthält noch MariaDB-only `ALTER … IF [NOT] EXISTS` → MySQL-8-tauglich machen.
 - [ ] Admin-Rollen bei alwaysdata setzt der Nutzer selbst im SQL-Editor der Website: `CALL sp_rolle_aendern(<user_id>, 'admin');` (Aiyana und Dmitri müssen sich zuerst im Shop registrieren).
 
