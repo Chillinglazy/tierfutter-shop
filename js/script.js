@@ -62,6 +62,33 @@ function productCard(p) {
   </article>`
 }
 
+// BEWEGUNG: Bereiche und Produktkarten blenden beim Scrollen sanft ein (nur was ins Bild kommt).
+// Ohne IntersectionObserver oder bei "Bewegung reduzieren" passiert nichts: alles ist sofort sichtbar.
+const REVEAL_STEP_MS = 60;   // Versatz zwischen Karten einer Reihe
+const REVEAL_COLUMNS = 4;    // so viele Karten stehen höchstens nebeneinander
+const revealObserver = 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches
+  ? new IntersectionObserver(entries => entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    revealObserver.unobserve(e.target);
+    e.target.classList.add('is-visible');
+    // danach Klassen entfernen, damit Hover-Effekte wieder normal greifen
+    e.target.addEventListener('transitionend', () => {
+      e.target.classList.remove('reveal', 'is-visible');
+      e.target.style.removeProperty('--reveal-delay')
+    }, { once: true })
+  }), { rootMargin: '0px 0px -6% 0px' })
+  : null;
+if (revealObserver) document.documentElement.classList.add('js-reveal');
+
+function reveal(elements, stagger) {
+  if (!revealObserver) return;
+  [...elements].forEach((el, i) => {
+    el.classList.add('reveal');
+    if (stagger) el.style.setProperty('--reveal-delay', (i % REVEAL_COLUMNS) * REVEAL_STEP_MS + 'ms');
+    revealObserver.observe(el)
+  })
+}
+
 // PRODUKTLISTE: Auswahl anhand der Filter anzeigen.
 function render() {
   const vals = Object.fromEntries(ids.map(id => [id, document.getElementById(id).value]));
@@ -71,7 +98,10 @@ function render() {
   sortProducts(list, document.getElementById('sort').value);
   document.getElementById('resultCount').textContent = list.length === 1 ? '1 Produkt' : list.length + ' Produkte';
 
+  // alte Karten nicht mehr beobachten, bevor sie ersetzt werden
+  if (revealObserver) document.querySelectorAll('#products .card.reveal').forEach(el => revealObserver.unobserve(el));
   document.getElementById('products').innerHTML = list.map(productCard).join('') || '<div class="empty">Für diese Auswahl gibt es noch kein Beispielprodukt.<br>Probiere andere Filter oder setze die Auswahl zurück.</div>';
+  reveal(document.querySelectorAll('#products .card'), true);
 
   document.getElementById('filterInfo').textContent = vals.age || vals.weight ? 'Beispielauswahl nach Alter und Gewicht – keine Fütterungsempfehlung.' : 'Dein nächstes Lieblingsfutter wartet schon.'
 }
@@ -118,8 +148,18 @@ function save() {
   } catch {}
   const count = document.getElementById('count');
   const items = Object.values(basket).reduce((a, b) => a + b, 0);
+  if (count.dataset.ready && items > +count.textContent) bumpCart();
+  count.dataset.ready = '1'; // beim ersten Anzeigen (Seite laden) nicht hüpfen
   count.textContent = items;
   count.classList.toggle('is-zero', items === 0)
+}
+
+// Warenkorb-Knopf hüpft kurz, wenn etwas dazukommt
+function bumpCart() {
+  const button = document.querySelector('.cart-btn');
+  button.classList.remove('bump');
+  void button.offsetWidth; // Animation neu starten, auch bei schnellen Klicks
+  button.classList.add('bump')
 }
 
 function toast(text) {
@@ -718,6 +758,7 @@ async function loadProducts() {
   save()
 }
 save();
+reveal(document.querySelectorAll('.perks, .plan, .finder, #sortiment > .section-head, .support, .bottom-banner, .foot'));
 loadConditions();
 loadFaq();
 fillSupportForm();

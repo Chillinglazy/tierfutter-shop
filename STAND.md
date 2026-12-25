@@ -15,7 +15,7 @@ Stand: 25.12.2026
 
 ## Offen
 ### Als Nächstes
-- [ ] **Nutzer:** Update einspielen nach `online-upload-alwaysdata/1_naechstes-update/2026-12-25-support-loeschen/ANLEITUNG.md` (Support-Anfragen löschen + automatisch nach 12 Monaten). Danach Ordner nach `3_schon-eingespielt/`.
+- [ ] **Nutzer:** Update einspielen nach `online-upload-alwaysdata/1_naechstes-update/2026-12-25-loeschen-kompakt-animation/ANLEITUNG.md` (Support-Anfragen löschen + automatisch nach 12 Monaten, kompaktere Gestaltung, Animationen). Danach Ordner nach `3_schon-eingespielt/`.
 - [ ] **Nutzer (nach dem Upload):** Website bei der Google Search Console anmelden und `sitemap.xml` einreichen (optional, beschleunigt das Finden).
 - [ ] `database/update_ernaehrungsplan.sql` enthält noch MariaDB-only `ALTER … IF [NOT] EXISTS` → MySQL-8-tauglich machen.
 - [ ] Admin-Rollen bei alwaysdata setzt der Nutzer selbst im SQL-Editor der Website: `CALL sp_rolle_aendern(<user_id>, 'admin');` (Aiyana und Dmitri müssen sich zuerst im Shop registrieren).
@@ -25,6 +25,7 @@ Stand: 25.12.2026
 - [ ] „Passwort vergessen“ (optional, falls Zeit bleibt).
 
 ## Erledigt zuletzt (max. 10, älteres → verlauf.md)
+- ✅ 25.12. Kompaktere Gestaltung (Handy: Startbereich halb so hoch, Navigation eine Zeile) und dezente Animationen, SEO-sicher; Browser- und Optik-Test.
 - ✅ 25.12. Support-Anfragen löschen (Admin-Knopf) und automatisch nach 12 Monaten (erledigt), Datenschutzerklärung ergänzt; getestet in beiden Modi + Ausfall-Test.
 - ✅ 25.12. Update „Produktion + Wartung“ online eingespielt (Quang); Wartungsmodus über FileZilla und Admin-Knopf funktioniert live.
 - ✅ 25.12. Ganze Seite auf Produktions-Niveau + SEO, Wartungsmodus und freundliche Fehlerseiten; getestet auf Apache (wie alwaysdata) und mit dem Optik-Prüfer.
@@ -34,4 +35,3 @@ Stand: 25.12.2026
 - ✅ 12.12. Adresse https://tierfutter-shop.alwaysdata.net in die Doku; altes InfinityFree-Paket nach `archiv/online-upload-infinityfree/` (nicht in git).
 - ✅ 12.12. Doku auf „nur alwaysdata“ umgestellt: InfinityFree, XAMPP und alte Anleitungen aus allen .md-Dateien, Kommentaren und Meldungen entfernt.
 - ✅ 12.12. Admin-Team (Quang, Aiyana, Dmitri) in README und `update_admin.sql` dokumentiert, ohne E-Mail-Adressen.
-- ✅ 11.12. Projekt-Grundordnung angelegt (STAND, ENTSCHEIDE, verlauf, archiv, AGENTS, docs/projekt-konzept.md, Optik-Prüfer).
