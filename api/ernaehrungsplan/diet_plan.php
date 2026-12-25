@@ -8,7 +8,7 @@
 require __DIR__ . '/../../includes/config.php';
 
 const PLAN_ANIMALS = ['Hund', 'Katze']; // gleich wie chk_plan_steps_animal
-const PLAN_MAX_CONDITIONS = 10;         // so viele Krankheiten höchstens in einem Plan
+const PLAN_MAX_CONDITIONS = 10;         // so viele Krankheiten höchstens in einem Plan (auch saved_plans.php)
 
 // Kombinationshinweise für die Antwort: {names: [A, B], note}
 function plan_notes(array $rows): array {

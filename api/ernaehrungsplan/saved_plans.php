@@ -9,6 +9,8 @@ require __DIR__ . '/../../includes/config.php';
 
 const SAVED_PLAN_ANIMALS = ['Hund', 'Katze']; // gleich wie chk_saved_plans_animal
 const MAX_SAVED_PLANS = 20;
+const SAVED_PLAN_MAX_CONDITIONS = 10; // gleich wie PLAN_MAX_CONDITIONS in diet_plan.php
+const PET_NAME_MAX = 40;              // saved_plans.pet_name VARCHAR(40)
 
 $userId = require_login();
 
@@ -46,11 +48,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     $ids = array_values($ids);
     $animal = $data['animal'] ?? '';
     $petName = trim((string) ($data['pet_name'] ?? ''));
-    if (!$ids || count($ids) > 10 || !in_array($animal, SAVED_PLAN_ANIMALS, true)) {
+    if (!$ids || count($ids) > SAVED_PLAN_MAX_CONDITIONS || !in_array($animal, SAVED_PLAN_ANIMALS, true)) {
       json_response(['error' => 'Bitte Tier und mindestens eine Krankheit auswählen.'], 400);
     }
-    if (mb_strlen($petName) > 40) {
-      json_response(['error' => 'Der Name des Tiers darf höchstens 40 Zeichen haben.'], 400);
+    if (mb_strlen($petName) > PET_NAME_MAX) {
+      json_response(['error' => 'Der Name des Tiers darf höchstens ' . PET_NAME_MAX . ' Zeichen haben.'], 400);
     }
     if (USE_PROCEDURES) {
       $known = array_map(fn($r) => (int) $r['condition_id'], db_call($pdo, 'sp_krankheiten_liste()')[0] ?? []);
