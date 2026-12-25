@@ -19,8 +19,8 @@
   <meta content="Futter nach Tier, Alter und Gewicht finden und einen kostenlosen Ernährungsplan erstellen." property="og:description"/>
   <meta content="https://tierfutter-shop.alwaysdata.net/" property="og:url"/>
   <meta content="https://tierfutter-shop.alwaysdata.net/assets/og-bild.jpg" property="og:image"/>
-  <link href="css/style.css?v=21" rel="stylesheet"/>
-  <script defer="" src="js/script.js?v=16">
+  <link href="css/style.css?v=22" rel="stylesheet"/>
+  <script defer="" src="js/script.js?v=17">
   </script>
   <!-- SEO: Angaben zum Geschäft für Suchmaschinen (schema.org). Produkte ergänzt script.js nach dem Laden. -->
   <script type="application/ld+json">
@@ -85,9 +85,6 @@
        Meine Support-Anfragen
        <span class="menu-count" hidden="" id="ticketsCount">
        </span>
-      </button>
-      <button id="reloadCartBtn" onclick="runMenuItem(reloadCart)" role="menuitem" type="button">
-       Warenkorb neu laden
       </button>
       <a hidden="" href="admin.html?v=11" id="adminBtn" role="menuitem">
        Admin-Bereich
@@ -565,6 +562,27 @@
     Dein Warenkorb
    </h2>
    <div id="cartItems">
+   </div>
+   <div class="cart-tools" hidden="" id="cartTools">
+    <button class="text-btn" hidden="" id="cartReload" onclick="reloadCart()" type="button">
+     <svg aria-hidden="true" height="18" viewbox="0 0 24 24" width="18"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>
+     Neu laden
+    </button>
+    <button class="text-btn danger" id="cartClear" onclick="askClearCart()" type="button">
+     <svg aria-hidden="true" height="18" viewbox="0 0 24 24" width="18"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>
+     Warenkorb leeren
+    </button>
+   </div>
+   <div class="cart-confirm" hidden="" id="cartConfirm" role="group" aria-labelledby="cartConfirmText">
+    <p id="cartConfirmText">
+     Wirklich alle Produkte aus dem Warenkorb entfernen?
+    </p>
+    <button class="btn danger-solid" id="cartClearYes" onclick="clearCart()" type="button">
+     Ja, leeren
+    </button>
+    <button class="btn" id="cartClearNo" onclick="cancelClearCart()" type="button">
+     Abbrechen
+    </button>
    </div>
    <p id="total">
    </p>

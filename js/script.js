@@ -12,6 +12,7 @@ let authMode = 'login';
 let savePlanAfterLogin = false; // "Anmelden und Plan speichern" geklickt: nach dem Login speichern
 let cartQueue = Promise.resolve(); // Warenkorb-Anfragen nacheinander senden
 let cartLoadFailed = false; // Konto-Warenkorb konnte nach dem Login nicht geladen werden
+let confirmingClear = false; // Rückfrage "Warenkorb leeren?" ist gerade offen
 let guestCartToMerge = {}; // Gast-Warenkorb, der beim Login noch nicht übernommen werden konnte
 const money = n => 'CHF ' + n.toFixed(2);
 // Text aus der Datenbank sicher ins HTML einsetzen (< > & " ' werden unschädlich).
@@ -45,7 +46,7 @@ async function api(file, data) {
 
 // ANMELDUNG ABGELAUFEN: Der Server kennt die Session nicht mehr (z. B. nach langer Pause).
 // Wieder als Gast anzeigen, damit "Anmelden" sichtbar ist; der Warenkorb liegt weiter im Konto.
-const CART_LOAD_FAILED = 'Dein Warenkorb konnte nicht geladen werden. Versuche es über das Konto-Menü mit «Warenkorb neu laden».';
+const CART_LOAD_FAILED = 'Dein Warenkorb konnte nicht geladen werden. Öffne den Warenkorb und tippe auf «Neu laden».';
 const SESSION_EXPIRED = 'Deine Anmeldung ist abgelaufen. Bitte melde dich wieder an, dein Warenkorb ist im Konto gespeichert.';
 function sessionExpired() {
   currentUser = null;
@@ -272,25 +273,113 @@ const cartProducts = () => products.filter(p => basket[p.product_id]);
 
 function renderCart() {
   const items = cartProducts();
+  const focusedId = document.activeElement && document.activeElement.dataset.qtyFor; // Fokus im Mengenfeld behalten
+  renderCartTools();
   if (currentUser && cartLoadFailed) {
-    // Angemeldet, aber der Konto-Warenkorb fehlt: nicht "leer" melden, sondern neu laden anbieten
-    document.getElementById('cartItems').innerHTML = 'Dein Warenkorb konnte gerade nicht geladen werden. Er bleibt in deinem Konto gespeichert.<p><button class="btn" type="button" onclick="reloadCart()">Warenkorb neu laden</button></p>';
-    document.getElementById('total').textContent = '';
-    document.getElementById('orderBtn').hidden = true;
-    return
+    // Angemeldet, aber der Konto-Warenkorb fehlt: nicht "leer" melden, "Neu laden" steht darunter
+    return showCartMessage('Dein Warenkorb konnte gerade nicht geladen werden. Er bleibt in deinem Konto gespeichert. Tippe auf «Neu laden».')
   }
   if (!products.length && Object.keys(basket).length) {
     // Produkte konnten nicht geladen werden: nicht "leer" melden, der Warenkorb ist ja noch da
-    document.getElementById('cartItems').textContent = 'Dein Warenkorb kann gerade nicht angezeigt werden, weil die Produkte nicht geladen wurden. Er bleibt gespeichert. Bitte lade die Seite später neu.';
-    document.getElementById('total').textContent = '';
-    document.getElementById('orderBtn').hidden = true;
-    return
+    return showCartMessage('Dein Warenkorb kann gerade nicht angezeigt werden, weil die Produkte nicht geladen wurden. Er bleibt gespeichert. Bitte lade die Seite später neu.')
   }
 
-  document.getElementById('cartItems').innerHTML = items.length ? items.map(p => `<div class="cart-row"><div><strong>${esc(p.name)}</strong><br><small>${money(p.price)} · ${esc(p.size)}</small></div><div class="qty"><button onclick="change(${p.product_id},-1)" aria-label="Menge reduzieren">−</button>${basket[p.product_id]}<button onclick="change(${p.product_id},1)" aria-label="Menge erhöhen">+</button></div></div>`).join('') : 'Dein Warenkorb ist noch leer.';
-
+  document.getElementById('cartItems').innerHTML = items.length ? items.map(cartRow).join('') : 'Dein Warenkorb ist noch leer.';
   document.getElementById('total').textContent = 'Gesamt: ' + money(cartTotal());
-  document.getElementById('orderBtn').hidden = !items.length
+  document.getElementById('orderBtn').hidden = !items.length;
+  if (focusedId) {
+    const input = document.querySelector(`[data-qty-for="${focusedId}"]`);
+    if (input) input.focus()
+  }
+}
+
+// Eine Zeile im Warenkorb: Name, Preis, Menge mit −/+ und Feld zum Eintippen
+function cartRow(p) {
+  const id = p.product_id;
+  return `<div class="cart-row"><div><strong>${esc(p.name)}</strong><br><small>${money(p.price)} · ${esc(p.size)}</small></div>` +
+    `<div class="qty"><button type="button" onclick="change(${id},-1)" aria-label="Menge reduzieren">−</button>` +
+    `<input class="qty-input" type="number" inputmode="numeric" min="0" max="${MAX_QUANTITY}" step="1" value="${basket[id]}" data-qty-for="${id}" aria-label="Menge ${esc(p.name)}" onchange="setQuantity(${id}, this)">` +
+    `<button type="button" onclick="change(${id},1)" aria-label="Menge erhöhen">+</button></div></div>`
+}
+
+function showCartMessage(text) {
+  document.getElementById('cartItems').textContent = text;
+  document.getElementById('total').textContent = '';
+  document.getElementById('orderBtn').hidden = true
+}
+
+// Knöpfe unter der Liste: "Neu laden" (nur mit Konto) und "Warenkorb leeren" (nur wenn etwas drin ist),
+// oder an ihrer Stelle die Rückfrage vor dem Leeren.
+function renderCartTools() {
+  const hasItems = Object.keys(basket).length > 0;
+  if (!hasItems) confirmingClear = false;
+  document.getElementById('cartReload').hidden = !currentUser;
+  document.getElementById('cartClear').hidden = !hasItems;
+  document.getElementById('cartTools').hidden = confirmingClear || !(currentUser || hasItems);
+  document.getElementById('cartConfirm').hidden = !confirmingClear
+}
+
+// MENGE EINTIPPEN: 0 entfernt das Produkt, mehr als 99 wird auf 99 begrenzt, Unsinn stellt die alte Menge wieder her.
+function setQuantity(id, input) {
+  const typed = input.value.trim();
+  const n = Number(typed);
+  if (typed === '' || !Number.isInteger(n) || n < 0) {
+    toast('Bitte eine ganze Zahl von 1 bis ' + MAX_QUANTITY + ' eingeben (0 entfernt das Produkt).');
+    return renderCart()
+  }
+  if (n === 0) return removeFromCart(id);
+  if (n > MAX_QUANTITY) toast(MAX_QUANTITY_TEXT);
+  const quantity = Math.min(n, MAX_QUANTITY);
+  if (currentUser) return cartRequest({ action: 'set', product_id: id, quantity }).catch(cartFailed);
+  basket[id] = quantity;
+  save();
+  renderCart()
+}
+
+function removeFromCart(id) {
+  if (currentUser) return cartRequest({ action: 'remove', product_id: id }).catch(cartFailed);
+  delete basket[id];
+  save();
+  renderCart()
+}
+
+// Änderung abgelehnt: Meldung zeigen und die gültige Menge wieder anzeigen
+function cartFailed(err) {
+  toast(err.message);
+  if (document.getElementById('cart').open) renderCart()
+}
+
+// WARENKORB LEEREN: zuerst im Fenster nachfragen, dann alles entfernen
+function askClearCart() {
+  confirmingClear = true;
+  renderCartTools();
+  document.getElementById('cartClearNo').focus()
+}
+
+function cancelClearCart() {
+  confirmingClear = false;
+  renderCartTools();
+  document.getElementById('cartClear').focus()
+}
+
+async function clearCart() {
+  const button = document.getElementById('cartClearYes');
+  button.disabled = true;
+  try {
+    if (currentUser) {
+      await cartRequest({ action: 'clear' })
+    } else {
+      basket = {};
+      save()
+    }
+    toast('Dein Warenkorb ist jetzt leer.')
+  } catch (err) {
+    toast(err.message)
+  } finally {
+    button.disabled = false;
+    confirmingClear = false;
+    renderCart()
+  }
 }
 
 function cartTotal() {
@@ -298,6 +387,7 @@ function cartTotal() {
 }
 
 function openCart() {
+  confirmingClear = false;
   renderCart();
 
   document.getElementById('cart').showModal()
@@ -388,20 +478,22 @@ async function loadAccountCart() {
   } catch {}
 }
 
-// KONTO-MENÜ "Warenkorb neu laden": hilft, wenn der Warenkorb nach dem Login nicht kam
-// (z. B. Datenbank kurz weg oder Wartung). Lädt bei Bedarf auch die Produkte nach.
+// WARENKORB "Neu laden" (nur mit Konto): holt den Warenkorb nochmals vom Server, z. B. wenn er nach
+// dem Login nicht kam (Datenbank kurz weg, Wartung) oder auf einem anderen Gerät geändert wurde.
+// Lädt bei Bedarf auch die Produkte nach.
 async function reloadCart() {
-  if (!currentUser) return openCart();
-  if (!products.length) await loadProducts();
+  const button = document.getElementById('cartReload');
+  button.disabled = true;
   try {
+    if (!products.length) await loadProducts();
     await loadAccountCart();
     toast('Warenkorb neu geladen')
   } catch (err) {
-    if (!currentUser) return; // Anmeldung abgelaufen: Meldung kam schon
-    toast(err.message)
+    if (currentUser) toast(err.message) // bei abgelaufener Anmeldung kam schon eine Meldung
+  } finally {
+    button.disabled = false;
+    renderCart()
   }
-  if (document.getElementById('cart').open) renderCart();
-  else openCart()
 }
 
 async function logout() {

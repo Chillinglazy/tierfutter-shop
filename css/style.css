@@ -6,7 +6,9 @@
   --line: #dbe4d7;
   --muted: #748072;
   /* Orange der Katze im Logo, nur für Hinweise auf Neues (z. B. neue Support-Antwort) */
-  --accent: #d9682b
+  --accent: #d9682b;
+  /* gedämpftes Rot nur für "löschen/leeren" (Kontrast auf Weiss > 4.5:1) */
+  --danger: #a33a26
 }
 
 * {
@@ -701,15 +703,93 @@ dialog .btn {
 }
 
 .qty {
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 9px
+  gap: 6px
 }
 
 .qty button {
+  flex: none;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  padding: 4px 9px;
+  padding: 0;
   color: var(--green)
+}
+
+/* Menge zum Eintippen: schmal, Zahl in der Mitte, ohne Pfeile des Browsers */
+.qty-input {
+  width: 3.2em;
+  height: 36px;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  text-align: center;
+  color: var(--green);
+  background: white;
+  appearance: textfield;
+  -moz-appearance: textfield
+}
+
+.qty-input::-webkit-inner-spin-button,
+.qty-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0
+}
+
+.qty-input:focus {
+  border-color: var(--green)
+}
+
+/* Unter der Liste: "Neu laden" links, "Warenkorb leeren" rechts */
+.cart-tools {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px
+}
+
+.cart-tools .text-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px
+}
+
+.cart-tools .danger {
+  margin-left: auto;
+  color: var(--danger)
+}
+
+.cart-tools .danger:hover {
+  background: #f7e9e5
+}
+
+/* Rückfrage vor dem Leeren, direkt im Warenkorb */
+.cart-confirm {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid #ecc9bf;
+  border-radius: 10px;
+  background: #fbf1ee
+}
+
+.cart-confirm p {
+  margin: 0 0 4px;
+  color: var(--danger);
+  font-weight: bold
+}
+
+.cart-confirm .btn {
+  margin: 8px 8px 0 0
+}
+
+.btn.danger-solid {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: white
 }
 
 #toast {
@@ -1616,7 +1696,8 @@ textarea {
   }
 }
 
-.account-menu:not([hidden]) {
+.account-menu:not([hidden]),
+.cart-confirm:not([hidden]) {
   animation: aufklappen .16s ease-out
 }
 

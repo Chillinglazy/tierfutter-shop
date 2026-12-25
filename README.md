@@ -6,7 +6,7 @@ AGB und Datenschutzerklärung. Bestellen geht mit Konto oder als Gast.
 
 - **Frontend:** HTML, CSS, JavaScript (ohne Framework, ohne Build)
 - **Backend:** PHP 8 mit PDO
-- **Datenbank:** MariaDB bei alwaysdata (lokal zum Üben MySQL 8), mit 37 Stored Procedures
+- **Datenbank:** MariaDB bei alwaysdata (lokal zum Üben MySQL 8), mit 39 Stored Procedures
 
 ---
 
@@ -208,7 +208,7 @@ VS-Code-Datei sowie versteckte Dateien und Ordner wie `.git` und
 | `api/konto/login.php` | Login: Passwort prüfen, Session starten, Eintrag in `login_log` |
 | `api/konto/logout.php` | Session beenden |
 | `api/konto/session.php` | Gibt zurück, ob und wer eingeloggt ist (beim Laden der Seite) |
-| `api/shop/cart.php` | Warenkorb laden, Produkt hinzufügen, Menge ändern, entfernen, Gast-Warenkorb übernehmen |
+| `api/shop/cart.php` | Warenkorb laden, Produkt hinzufügen, Menge ändern oder setzen, entfernen, leeren, Gast-Warenkorb übernehmen |
 | `api/shop/order.php` | Bestellung prüfen und speichern (Gast oder eingeloggt), Newsletter-Anmeldung |
 | `api/shop/orders.php` | Bestellungen des eingeloggten Users |
 | `api/ernaehrungsplan/diet_plan.php` | Liste der Krankheiten/Kategorien; Ernährungsplan für eine oder mehrere Krankheiten + Tier mit passenden Produkt-IDs und Hinweisen zu Kombinationen (ohne Login) |
@@ -232,7 +232,7 @@ VS-Code-Datei sowie versteckte Dateien und Ordner wie `.git` und
 | `database/update_support.sql` | Nur die Support-Tabellen `support_tickets`, `support_messages`, `faq` und die Beispiel-FAQ (für eine bestehende Datenbank) |
 | `database/update_support_ungelesen.sql` | Nur die Spalte `support_tickets.customer_unread` für die Zahl bei neuen Support-Antworten (für eine bestehende Datenbank) |
 | `database/update_utf8mb4.sql` | Stellt alle Tabellen auf `utf8mb4` um und trägt die Symbole der Krankheiten neu ein (wenn sie als `?` erscheinen) |
-| `database/procedures.sql` | 37 Stored Procedures (Produkte, Registrieren, Login, Warenkorb, Bestellen auch als Gast, Meine Bestellungen, Ernährungsplan, Meine Pläne, Umsatz pro Produkt, Rolle ändern, Support); die Website ruft sie bei alwaysdata auf (`DB_PROCEDURES = true`), in Workbench zum Ausprobieren |
+| `database/procedures.sql` | 39 Stored Procedures (Produkte, Registrieren, Login, Warenkorb, Bestellen auch als Gast, Meine Bestellungen, Ernährungsplan, Meine Pläne, Umsatz pro Produkt, Rolle ändern, Support); die Website ruft sie bei alwaysdata auf (`DB_PROCEDURES = true`), in Workbench zum Ausprobieren |
 | `.gitignore` | Dateien, die nicht in Git gespeichert werden (z. B. `config.local.php`) |
 | `Tierfutter-Shop.code-workspace` | VS-Code-Arbeitsbereich (Einrückung 2 Leerzeichen) |
 
@@ -530,6 +530,17 @@ Browser wird gelöscht.
 **Eingeloggt:** Jede Warenkorb-Änderung geht an `cart.php`. Die Antwort ist
 immer der aktuelle Warenkorb aus der Datenbank.
 
+**Im Warenkorb-Fenster:** Die Menge lässt sich mit − / + ändern oder direkt
+eintippen (Enter oder Feld verlassen): 0 entfernt das Produkt, mehr als 99
+wird auf 99 begrenzt, bei Unsinn (leer, Komma) bleibt die alte Menge mit
+Hinweis. "Warenkorb leeren" fragt im Fenster selbst nach ("Ja, leeren" /
+"Abbrechen"). "Neu laden" (nur mit Konto) holt den Warenkorb nochmals vom
+Server, z. B. wenn er direkt nach dem Anmelden nicht geladen werden konnte
+(Datenbank kurz weg, Wartung beginnt genau dann): Die Anmeldung bleibt, der
+Warenkorb sagt "konnte nicht geladen werden" statt "leer", Bestellen geht
+erst danach wieder; ein Gast-Warenkorb wird beim Neuladen nachträglich
+übernommen.
+
 **Logout:** `logout.php` beendet die Session. Der Warenkorb bleibt in der
 Datenbank und ist beim nächsten Login wieder da.
 
@@ -569,12 +580,7 @@ steht immer sichtbar über dem Formular und unter jedem Plan.
 Registrieren" zur Registrierung). Eingeloggt erscheint stattdessen ein
 Konto-Knopf mit den Anfangsbuchstaben und dem Vornamen. Er öffnet ein Menü mit
 "Meine Bestellungen", "Meine Ernährungspläne", "Meine Support-Anfragen",
-"Warenkorb neu laden", "Admin-Bereich" (nur für Admins) und "Abmelden".
-"Warenkorb neu laden" hilft, wenn der Warenkorb direkt nach dem Anmelden
-nicht geladen werden konnte (z. B. Datenbank kurz weg oder Wartung beginnt
-genau dann): Die Anmeldung bleibt, der Warenkorb sagt "konnte nicht geladen
-werden" statt "leer" und bietet den Knopf auch selbst an; ein Gast-Warenkorb
-wird beim Neuladen nachträglich übernommen. Das Menü schliesst mit
+"Admin-Bereich" (nur für Admins) und "Abmelden". Das Menü schliesst mit
 Escape, mit einem Klick daneben oder nach der Auswahl; die Pfeiltasten
 wandern durch die Einträge. Der Warenkorb zeigt die Anzahl Artikel als Zahl.
 Der Link "Admin" steht für alle unten auf der Seite.
@@ -632,7 +638,9 @@ stellen" mit Kategorie, Betreff und Nachricht.
 | `GET api/shop/cart.php` | Warenkorb laden |
 | `POST {"action":"add","product_id":1,"quantity":1}` | Hinzufügen (`quantity` optional) |
 | `POST {"action":"change","product_id":1,"delta":-1}` | Menge ändern, bei 0 entfernen |
+| `POST {"action":"set","product_id":1,"quantity":12}` | Menge setzen (1–99, nur für Produkte im Warenkorb) |
 | `POST {"action":"remove","product_id":1}` | Entfernen |
+| `POST {"action":"clear"}` | Warenkorb leeren |
 | `POST {"action":"merge","items":{"1":2,"3":1}}` | Gast-Warenkorb übernehmen |
 
 Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
@@ -806,20 +814,21 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
     nicht gefunden“ mit Links zurück in den Shop.
 21. Produkte: "Sortieren nach" Preis und Name; "In den Warenkorb" zeigt kurz
     "Hinzugefügt", die Zahl am Warenkorb steigt.
-22. **Automatisch** (38 Tests, beide Modi): zwei Testserver mit Test-DB
+22. **Automatisch** (44 Tests, beide Modi): zwei Testserver mit Test-DB
     (`DB_PROCEDURES` true/false), ein Konto in der Test-DB zum Admin machen, dann
     `TEST_ADMIN_EMAIL=… TEST_ADMIN_PASSWORT=… python tools/tests/run.py --url http://127.0.0.1:8101 --url http://127.0.0.1:8102`.
     Prüft u. a. abgelaufene Anmeldung (kein stilles Speichern als Gast),
     Höchstmenge 99, Plan nach dem Anmelden speichern, Doppelklicks im Plan und im
     Admin-Bereich, Bestätigung trotz geschlossenem Dialog, Meldungen über Dialogen,
-    Datenbank weg, Warenkorb neu laden nach einem Ladefehler beim Anmelden.
+    Datenbank weg, Warenkorb neu laden nach einem Ladefehler beim Anmelden,
+    Menge eintippen (auch 0, 150, leer), Warenkorb leeren mit Rückfrage.
     Anleitung oben in `run.py`. **Nie gegen die echte Website.**
 
 ## Stored Procedures
 
-`database/procedures.sql` legt 37 gespeicherte Prozeduren an. Sie machen
+`database/procedures.sql` legt 39 gespeicherte Prozeduren an. Sie machen
 dasselbe wie die PHP-Dateien, laufen aber direkt in der Datenbank. Die ersten
-10 sind die wichtigsten Abläufe zum Zeigen, die weiteren 14 braucht die
+10 sind die wichtigsten Abläufe zum Zeigen, die weiteren 16 braucht die
 Website zusätzlich (bei alwaysdata läuft sie mit `DB_PROCEDURES = true`).
 `sp_rolle_aendern` ist für Admins im SQL-Editor gedacht. Die letzten 12
 (`sp_faq_liste`, `sp_support_…`) gehören zum Support.

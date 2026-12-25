@@ -86,7 +86,7 @@ def test_hoechstmenge_meldet_sich(url, browser):
     seite.wait_for_timeout(300)
     wer = 'angemeldet' if angemeldet else 'Gast'
     assert '99 Stück' in toast_text(seite), f'{wer}: "+" bei 99 ohne Rückmeldung'
-    assert '99' in seite.text_content('#cartItems'), f'{wer}: Menge hat sich verändert'
+    assert seite.input_value('#cartItems .qty-input') == '99', f'{wer}: Menge hat sich verändert'
     seite.keyboard.press('Escape')
     seite.evaluate("document.getElementById('toast').style.display = 'none'")
     seite.locator('#products [data-product-id="1"] .add').click()
@@ -185,7 +185,7 @@ def test_warenkorb_ohne_produkte_nicht_leer(url, browser):
 
 def test_warenkorb_neu_laden_nach_login_fehler(url, browser):
   """Warenkorb kommt beim Anmelden nicht (Datenbank kurz weg): Hinweis statt 'leer',
-  'Warenkorb neu laden' im Konto-Menü holt ihn samt Gast-Warenkorb nach."""
+  'Neu laden' im Warenkorb holt ihn samt Gast-Warenkorb nach."""
   seite = browser.seite(url)
   email = neue_email()
   Api(url)('konto/register.php', {'name': 'Test Kundin', 'email': email, 'password': PASSWORT})
@@ -201,20 +201,99 @@ def test_warenkorb_neu_laden_nach_login_fehler(url, browser):
   seite.wait_for_timeout(WARTE_MS)
   assert seite.is_visible('#account'), 'Anmeldung ging verloren'
   assert not seite.is_visible('#auth'), 'Anmelde-Fenster bleibt offen, obwohl die Anmeldung geklappt hat'
-  assert 'neu laden' in toast_text(seite), f'kein Hinweis, Toast: {toast_text(seite)!r}'
+  assert 'Neu laden' in toast_text(seite), f'kein Hinweis, Toast: {toast_text(seite)!r}'
   seite.click('.cart-btn')
   text = seite.text_content('#cartItems')
   assert 'noch leer' not in text and 'nicht geladen' in text, f'Warenkorb behauptet leer: {text!r}'
   assert not seite.is_visible('#orderBtn'), 'Bestellen trotz fehlendem Warenkorb möglich'
-  seite.keyboard.press('Escape')
   seite.unroute('**/api/shop/cart.php', fehler)
-  seite.click('#accountBtn')
-  seite.click('#reloadCartBtn')
+  seite.click('#cartReload')
   seite.wait_for_timeout(WARTE_MS)
-  assert seite.is_visible('#cart'), 'Warenkorb öffnet sich nach dem Neuladen nicht'
   assert seite.text_content('#count') == '2', f'Gast-Warenkorb nicht übernommen, Zähler {seite.text_content("#count")!r}'
   assert seite.is_visible('#orderBtn'), 'Bestellen fehlt nach dem Neuladen'
   assert not seite.js_fehler, seite.js_fehler
+
+
+def menge_eintippen(seite, wert):
+  feld = seite.locator('#cartItems .qty-input').first
+  feld.fill(wert)
+  feld.press('Enter')
+  seite.wait_for_timeout(WARTE_MS)
+  return seite.locator('#cartItems .qty-input').first
+
+
+def test_menge_eintippen(url, browser):
+  """Menge im Warenkorb eintippen statt 50-mal klicken – als Gast und mit Konto; Unsinn und Grenzen."""
+  for mit_konto in (False, True):
+    seite = browser.seite(url)
+    if mit_konto:
+      im_browser_registrieren(seite)
+    seite.locator('#products .add').first.click()
+    seite.wait_for_timeout(WARTE_MS)
+    seite.click('.cart-btn')
+    feld = menge_eintippen(seite, '12')
+    assert feld.input_value() == '12' and seite.text_content('#count') == '12', 'eingetippte Menge nicht übernommen'
+    if mit_konto:
+      seite.reload()
+      seite.wait_for_load_state('networkidle')
+      assert seite.text_content('#count') == '12', 'Menge nicht im Konto gespeichert'
+      seite.click('.cart-btn')
+    feld = menge_eintippen(seite, '150')
+    assert feld.input_value() == '99', f'über 99 nicht begrenzt: {feld.input_value()}'
+    assert 'Mehr als 99' in toast_text(seite)
+    feld = menge_eintippen(seite, '')
+    assert feld.input_value() == '99', 'leeres Feld hat die Menge verändert'
+    assert 'ganze Zahl' in toast_text(seite), f'keine Erklärung bei leerem Feld: {toast_text(seite)!r}'
+    menge_eintippen(seite, '0')
+    assert 'noch leer' in seite.text_content('#cartItems'), '0 entfernt das Produkt nicht'
+    assert seite.text_content('#count') == '0'
+    assert not seite.js_fehler, seite.js_fehler
+
+
+def test_warenkorb_leeren_fragt_nach(url, browser):
+  """'Warenkorb leeren' fragt zuerst nach; Abbrechen lässt alles, Ja leert (Gast und Konto)."""
+  for mit_konto in (False, True):
+    seite = browser.seite(url)
+    if mit_konto:
+      im_browser_registrieren(seite)
+    for karte in range(2):
+      seite.locator('#products .add').nth(karte).click()
+      seite.wait_for_timeout(WARTE_MS)
+    seite.click('.cart-btn')
+    assert not seite.is_visible('#cartReload') if not mit_konto else seite.is_visible('#cartReload'), '"Neu laden" falsch sichtbar'
+    seite.click('#cartClear')
+    assert seite.is_visible('#cartConfirm'), 'keine Rückfrage vor dem Leeren'
+    seite.click('#cartClearNo')
+    assert not seite.is_visible('#cartConfirm') and seite.text_content('#count') == '2', 'Abbrechen hat etwas verändert'
+    seite.click('#cartClear')
+    seite.click('#cartClearYes')
+    seite.wait_for_timeout(WARTE_MS)
+    assert 'noch leer' in seite.text_content('#cartItems') and seite.text_content('#count') == '0', 'nicht geleert'
+    assert not seite.is_visible('#cartClear'), '"Warenkorb leeren" bei leerem Warenkorb sichtbar'
+    seite.reload()
+    seite.wait_for_load_state('networkidle')
+    assert seite.text_content('#count') == '0', 'nach dem Neuladen ist wieder etwas drin'
+    assert not seite.js_fehler, seite.js_fehler
+
+
+def test_warenkorb_api_set_und_clear(url, browser):
+  """API: Menge setzen nur 1–99, nur für eigene Positionen; leeren leert nur den eigenen Warenkorb."""
+  api = Api(url)
+  neues_konto(api)
+  api('shop/cart.php', {'action': 'add', 'product_id': 1})
+  status, antwort = api('shop/cart.php', {'action': 'set', 'product_id': 1, 'quantity': 7})
+  assert status == 200 and antwort['items'] == {'1': 7}, (status, antwort)
+  for falsch in (0, 100, -3, 'abc', 2.5, None):
+    status, antwort = api('shop/cart.php', {'action': 'set', 'product_id': 1, 'quantity': falsch})
+    assert status == 422, f'Menge {falsch!r}: {status} {antwort}'
+  status, antwort = api('shop/cart.php', {'action': 'set', 'product_id': 2, 'quantity': 5})
+  assert status == 200 and antwort['items'] == {'1': 7}, f'set legt fremde Position an: {antwort}'
+  andere = Api(url)
+  neues_konto(andere)
+  andere('shop/cart.php', {'action': 'add', 'product_id': 3})
+  status, antwort = api('shop/cart.php', {'action': 'clear'})
+  assert status == 200 and antwort['items'] in ({}, []), (status, antwort)
+  assert andere('shop/cart.php')[1]['items'] == {'3': 1}, 'Leeren hat einen fremden Warenkorb getroffen'
 
 
 def test_unmoegliches_gewicht_erklaert(url, browser):
