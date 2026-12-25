@@ -14,7 +14,7 @@ if (USE_PROCEDURES) {
      FROM orders o
      JOIN order_items oi ON oi.order_id = o.order_id
      WHERE o.user_id = ?
-     ORDER BY o.ordered_at DESC, o.order_id DESC, oi.product_name'
+     ORDER BY o.ordered_at DESC, o.order_id DESC, oi.product_name, oi.product_id'
   );
   $stmt->execute([$userId]);
   $rows = $stmt->fetchAll();
