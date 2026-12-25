@@ -641,8 +641,9 @@ stellen" mit Kategorie, Betreff und Nachricht.
   (`SUPPORT_IP_AUFBEWAHRUNG_TAGE`, `sp_support_ip_leeren`). Login-Einträge
   (`login_log`) werden nach 6 Monaten gelöscht (`LOGIN_LOG_AUFBEWAHRUNG_MONATE`,
   `sp_login_log_aufraeumen`). Beides macht `privacy_cleanup()` in
-  `includes/config.php` bei jedem Login und beim Support-Aufräumen; Fehler
-  landen nur im Log.
+  `includes/config.php` bei jedem Login, bei neuen Support-Anfragen, in der
+  Admin-Liste und einmal pro Besuch (auch wenn nur Gäste einkaufen); dabei werden
+  auch abgelaufene Zähler der Anmelde-Bremse gelöscht. Fehler landen nur im Log.
 - Der Status wechselt auch von selbst: Antwortet der Support auf eine offene
   Anfrage, wird sie "in Bearbeitung". Schreibt der Kunde zu einer erledigten
   Anfrage, wird sie wieder "offen".
