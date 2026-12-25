@@ -19,6 +19,9 @@ Schulprojekt: kleiner Webshop für Tierfutter (Floki Hunde und Katze GmbH) mit L
 - Datenbank lokal: MySQL Workbench, SQL-Datei öffnen, Blitz-Symbol. Nie `schema.sql` in die echte DB (löscht Benutzer und Bestellungen).
 - Ausliefern: im Upload-Paket `online-upload-alwaysdata/` (Übersicht `LIESMICH.md`) einen Ordner `1_naechstes-update/<JJJJ-MM-TT-thema>/` anlegen (nur geänderte Dateien in `www/`, Online-SQL ohne `USE`, `ANLEITUNG.md`) und `2_neuinstallation/` (ganze Website, `1_datenbank-import.sql`, `2_procedures-online.sql`) auf den neuen Stand bringen; eingespielte Updates nach `3_schon-eingespielt/`. Nutzer lädt mit FileZilla nach `www/` hoch; SQL in phpMyAdmin (phpmyadmin.alwaysdata.com).
 - Optik prüfen: Agent `.claude/agents/optik-pruefer.md`, Werkzeug und Befehle in `docs/optik-pruefer.md`.
+- Funktion prüfen: Agent `.claude/agents/funktions-pruefer.md` (benutzt den Shop wie ein Mensch mit Fehlern, repariert, sichert mit Test).
+- Clean Code: Agent `.claude/agents/clean-code.md`. Tempo: Agent `.claude/agents/tempo-pruefer.md`.
+- Grosse Prüfung: `/alles-pruefen` (optional Schwerpunkt, z. B. `/alles-pruefen funktion und clean code`); Arbeitskopien in `.claude/worktrees/` (ignoriert).
 
 ## Arbeitsweise (immer)
 1. Vor jeder Änderung sichern: git-Commit auf einem Branch `claude/<thema>` reicht.
