@@ -3,8 +3,8 @@
 Werkzeug: `tools/optik/pruefer.py` (Python + Playwright). Agent-Beschreibung: `.claude/agents/optik-pruefer.md`.
 
 ## Was er macht
-- Öffnet `index.html` als **Gast** und **eingeloggt** sowie `admin.html` als **Admin**.
-- 6 Grössen: 320×568, 390×844, 430×932, 820×1180, 960×540, 1366×768. Sprache: nur Deutsch.
+- Öffnet `index.html` als **Gast** und **eingeloggt**, `admin.html` als **Admin** und als Gast `agb.html`, `datenschutz.html`, `404.html`, `wartung.html`.
+- 11 Grössen: 320×568, 390×844, 430×932, 844×390 (Handy quer), 768×1024, 820×1180, 960×540, 1024×768, 1280×800, 1366×768, 1920×1080 (`--groessen handy,desktop` = Auswahl). Sprache: nur Deutsch.
 - Klickt jeden sichtbaren Link/Knopf einmal an (gleiche Knöpfe, z. B. 21× „In den Warenkorb“, nur einmal; `--voll` = alle).
   Nie angeklickt: Absende-Knöpfe (`type=submit`), rote Knöpfe (`.danger`), Löschen/Abmelden/Speichern/Erstellen.
 - Misst: Überlauf, Abgeschnitten, Wort getrennt, Ausserhalb, Überlappt (Textflächen), Verdeckt (schwebender Kasten über einem Bild), Zu klein (< 9 px), Fehler (Konsole, HTTP ≥ 400, kaputte Bilder).
@@ -27,7 +27,7 @@ php -S 127.0.0.1:8080 -t <kopie> &
 OPTIK_CHROME=/usr/bin/google-chrome OPTIK_EMAIL=<testkonto> OPTIK_PASSWORT=<testpasswort> \
   python3 tools/optik/pruefer.py --url http://127.0.0.1:8080
 ```
-Dauer: ca. 3–4 Minuten, rund 170 Fotos. Exit-Code 0 = keine Befunde.
+Dauer: ca. 20 Minuten, rund 650 Fotos. Exit-Code 0 = keine Befunde.
 
 ## Erster Lauf 11.12.2026
 3 echte Fehler gefunden und repariert (Vorher/Nachher-Bild im Projekt-Chat):
@@ -39,3 +39,6 @@ Danach 0 Befunde.
 ## Nicht automatisch prüfbar
 - Die Live-Seite bei alwaysdata ist vom Claude-Rechner aus gesperrt → dort schaut der Nutzer selbst.
 - Echter Bestellabschluss und Löschen (werden bewusst nicht geklickt).
+
+## Lauf 25.12.2026 (/alles-pruefen)
+7 echte Fehler mit langen Texten repariert (Warenkorb-Name gequetscht, Beträge umgebrochen, Anfrage-Schild ausserhalb, Plan 32 px zu breit auf 320 px, Plan-Kopf quer 8 Zeilen, Fokus-Rahmen in der Wisch-Leiste abgeschnitten, Text am Startfoto bei 768 px). Gesichert mit `tools/tests/test_optik.py` (5 Tests, laufen mit `tools/tests/run.py`). Danach 0 Befunde.
