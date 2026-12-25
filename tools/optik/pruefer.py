@@ -16,7 +16,12 @@ HIER = Path(__file__).resolve().parent
 GROESSEN = {
   'handy-klein': (320, 568), 'handy': (390, 844), 'handy-gross': (430, 932),
   'tablet': (820, 1180), 'quer-klein': (960, 540), 'desktop': (1366, 768),
+  # 25.12.2026 (Optik-Prüfer): Handy quer und die üblichen Bruchstellen 768/1024/1280/1920 dazu
+  'handy-quer': (844, 390), 'tablet-hoch': (768, 1024), 'laptop-klein': (1024, 768),
+  'laptop': (1280, 800), 'gross': (1920, 1080),
 }
+# Statische Seiten (nur als Gast): Rechtstexte und die Fehler-/Wartungsseiten
+STATISCH = ['agb.html', 'datenschutz.html', '404.html', 'wartung.html']
 # GEFÄHRLICHE KNÖPFE: nie anklicken (verändern Daten oder melden ab)
 GEFAEHRLICH = re.compile(r'lösch|loesch|abmeld|logout|bestell.*abschick|kaufen|ausführen|speichern|erstellen|hinzufügen', re.I)
 
@@ -128,7 +133,7 @@ def main():
 
   with sync_playwright() as p:
     br = p.chromium.launch(**({'executable_path': a.chrome} if a.chrome else {}))
-    zustaende = [('gast', 'index.html'), ('kunde', 'index.html'), ('admin', 'admin.html')]
+    zustaende = [('gast', 'index.html'), ('kunde', 'index.html'), ('admin', 'admin.html')] + [('gast', s) for s in STATISCH]
     for zustand, seite in zustaende:
       if zustand != 'gast' and not email: continue
       for gname in a.groessen.split(','):
@@ -169,9 +174,9 @@ def main():
             if any(x in zeile for x in ausnahmen): continue
             befunde.append({**f, 'seite': seite, 'zustand': zustand, 'groesse': gname, 'schritt': schritt})
           konsole.clear()
-          datei = aus / f"{zustand}-{gname}-{len(fotos):03d}.png"
+          datei = aus / f"{zustand}-{seite.split('.')[0]}-{gname}-{len(fotos):03d}.png"
           pg.screenshot(path=str(datei), full_page=False)
-          fotos.append((datei, f'{zustand} {gname}: {schritt}'))
+          fotos.append((datei, f'{zustand} {seite.split(".")[0]} {gname}: {schritt}'))
 
         pruefen('Start')
         start_url = pg.url
@@ -188,6 +193,8 @@ def main():
               vorbereiten()
               pg.get_by_text(k['text'], exact=True).first.click(timeout=2000)
           except Exception as e:
+            # 25.12.2026: auch „Nicht klickbar“ gegen bekannt.txt prüfen (Sprunglink wurde sonst immer gemeldet)
+            if any(x in f"Nicht klickbar | {seite} | {k['sig'][:60]} | {k['text']}" for x in ausnahmen): continue
             befunde.append({'art': 'Nicht klickbar', 'wo': k['sig'][:60], 'info': k['text'], 'seite': seite, 'zustand': zustand, 'groesse': gname, 'schritt': k['text']})
             continue
           pruefen('Klick: ' + (k['text'] or k['sig'][:30]))

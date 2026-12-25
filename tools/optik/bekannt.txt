@@ -22,3 +22,4 @@ A.skip-link|#inhalt     # „Zum Inhalt springen“ ist absichtlich ausserhalb d
 | span.cart-label /     # dito (Warenkorb-Knopf im festen Kopfbereich)
 Verdeckt | index.html | span.badge über http     # Schild einer Produktkarte gleitet beim Scrollen unter das Logo im festen Kopfbereich
 p#supportNote.demo | Konto-Menü     # normaler Umbruch am Bindestrich
+Abgeschnitten | admin.html | td |     # Admin-Tabellen kürzen lange Zellen absichtlich mit „…“ (.admin-table td max. 320 px); voller Text beim Öffnen/Bearbeiten, Foto 25.12.2026 geprüft (Support-Liste)

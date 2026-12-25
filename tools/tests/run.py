@@ -23,7 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from playwright.sync_api import sync_playwright  # noqa: E402
-import test_admin, test_fenster, test_laden, test_shop, test_sicherheit, test_tempo  # noqa: E402
+import test_admin, test_fenster, test_laden, test_optik, test_shop, test_sicherheit, test_tempo  # noqa: E402
 from hilfe import Browser  # noqa: E402
 
 
@@ -34,7 +34,8 @@ def main():
   ap.add_argument('--nur', default='', help='nur Tests, deren Name diesen Text enthält')
   a = ap.parse_args()
 
-  tests = list(test_shop.TESTS) + list(test_fenster.TESTS) + test_tempo.TESTS + test_laden.TESTS + list(test_sicherheit.TESTS)
+  tests = (list(test_shop.TESTS) + list(test_fenster.TESTS) + list(test_optik.TESTS) + list(test_tempo.TESTS)
+           + list(test_laden.TESTS) + list(test_sicherheit.TESTS))
   if test_admin.ADMIN_EMAIL and test_admin.ADMIN_PASSWORT:
     tests += test_admin.TESTS
   else:
