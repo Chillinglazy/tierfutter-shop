@@ -44,7 +44,7 @@ a {
   text-align: center;
   background: var(--green);
   color: white;
-  padding: 10px;
+  padding: 7px 10px;
   font-size: 12px;
   letter-spacing: 1px
 }
@@ -55,7 +55,7 @@ header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 15px 32px;
+  padding: 10px 32px;
   gap: 20px
 }
 
@@ -71,6 +71,12 @@ header {
   width: 66px;
   height: 66px;
   object-fit: contain
+}
+
+/* im Kopf etwas kleiner als in der Fusszeile */
+header .brand img {
+  width: 52px;
+  height: 52px
 }
 
 .brand small {
@@ -271,9 +277,9 @@ header {
 nav {
   display: flex;
   justify-content: center;
-  gap: 36px;
-  padding: 16px;
-  border-top: 1px solid var(--line);
+  gap: 28px;
+  padding: 8px 16px;
+  border-top: 0;
   font-size: 13px
 }
 
@@ -286,12 +292,12 @@ main {
 .hero {
   background: var(--mint);
   border-radius: 24px;
-  min-height: 360px;
+  min-height: 0;
   display: grid;
   grid-template-columns: 1.1fr 1fr;
   align-items: center;
   overflow: hidden;
-  padding: 45px 58px;
+  padding: 30px 48px;
   position: relative
 }
 
@@ -305,10 +311,10 @@ main {
 h1 {
   font-family: Georgia, serif;
   font-weight: 400;
-  font-size: 57px;
+  font-size: 48px;
   line-height: 1.06;
   letter-spacing: -2px;
-  margin: 18px 0
+  margin: 12px 0
 }
 
 h1 em {
@@ -326,30 +332,26 @@ h1 em {
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: center
+  justify-content: center;
+  /* unten Platz für die Sprechblase, damit sie nicht auf dem Schriftzug im Logo liegt */
+  padding-bottom: 56px
 }
 
 .hero-art:before {
   content: '';
   position: absolute;
-  width: 310px;
-  height: 310px;
+  width: 250px;
+  height: 250px;
   background: #d6e5ce;
   border-radius: 50%
 }
 
 .hero-art img {
-  width: 300px;
-  height: 300px;
+  width: 240px;
+  height: 240px;
   object-fit: contain;
   position: relative;
   transform: rotate(-5deg)
-}
-
-/* 11.12.2026 Optik-Prüfer: Die Sprechblase lag auf dem Schriftzug "TIERFUTTER" im Logo.
-   Jetzt hat das Bild unten Platz und die Blase sitzt darunter. */
-.hero-art {
-  padding-bottom: 72px
 }
 
 .bubble {
@@ -366,20 +368,22 @@ h1 em {
 .perks {
   display: flex;
   justify-content: space-around;
-  padding: 26px 0;
+  padding: 14px 0;
   font-size: 12px;
-  border-bottom: 1px solid var(--line)
+  border-bottom: 1px solid var(--line);
+  margin: 0;
+  list-style: none
 }
 
 .section-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin: 38px 0 20px
+  margin: 28px 0 14px
 }
 
 h2 {
-  font: 32px Georgia, serif;
+  font: 28px Georgia, serif;
   margin: 0;
   text-wrap: balance
 }
@@ -390,16 +394,17 @@ h2 {
 }
 
 .finder {
-  padding: 26px;
+  padding: 20px;
   background: #f0f5ed;
-  border-radius: 18px
+  border-radius: 18px;
+  margin-top: 24px
 }
 
 .finder-top {
   display: flex;
   gap: 12px;
   align-items: center;
-  margin-bottom: 20px
+  margin-bottom: 14px
 }
 
 .finder-top h2 {
@@ -414,7 +419,7 @@ h2 {
 .fields {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 12px
+  gap: 10px
 }
 
 label {
@@ -427,7 +432,7 @@ select,
 input {
   width: 100%;
   margin-top: 8px;
-  padding: 13px 10px;
+  padding: 10px;
   background: white;
   border: 1px solid #dce4d7;
   border-radius: 8px;
@@ -457,18 +462,20 @@ input::placeholder {
 .grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 20px
+  gap: 16px
 }
 
 .card {
   border: 1px solid var(--line);
   border-radius: 16px;
   overflow: hidden;
-  background: white
+  background: white;
+  display: flex;
+  flex-direction: column
 }
 
 .product-art {
-  height: 235px;
+  height: 190px;
   background: var(--tint);
   position: relative;
   display: flex;
@@ -495,7 +502,7 @@ input::placeholder {
   color: #faf9ee;
   border-radius: 7px 7px 16px 16px;
   box-shadow: 8px 12px 15px #23472b1a;
-  transform: rotate(-6deg);
+  transform: rotate(-6deg) scale(.86);
   text-align: center;
   padding: 17px 8px;
   position: relative;
@@ -532,7 +539,10 @@ input::placeholder {
 }
 
 .card-body {
-  padding: 18px
+  padding: 14px 16px;
+  flex: 1;
+  display: flex;
+  flex-direction: column
 }
 
 .meta {
@@ -550,7 +560,8 @@ input::placeholder {
 .desc {
   font-size: 12px;
   color: var(--muted);
-  margin: 0 0 20px
+  margin: 0 0 20px;
+  margin-bottom: 14px
 }
 
 .price-line {
@@ -587,9 +598,9 @@ input::placeholder {
 }
 
 .bottom-banner {
-  margin: 42px 0;
+  margin: 28px 0;
   background: var(--mint);
-  padding: 28px 34px;
+  padding: 22px 28px;
   border-radius: 16px;
   display: flex;
   justify-content: space-between;
@@ -603,8 +614,8 @@ input::placeholder {
 
 footer {
   background: #edf3e9;
-  margin-top: 45px;
-  padding: 38px 32px 20px
+  margin-top: 32px;
+  padding: 28px 32px 16px
 }
 
 .foot {
@@ -861,12 +872,8 @@ label.check a,
 }
 
 .plan {
-  margin-top: 32px;
+  margin-top: 24px;
   scroll-margin-top: 16px
-}
-
-.plan-title {
-  margin-top: 0
 }
 
 .plan-title h2 {
@@ -875,29 +882,31 @@ label.check a,
 
 .plan-warning {
   margin: 0 0 20px;
-  padding: 14px 16px;
+  padding: 10px 14px;
   background: #fff7e8;
   border: 1px solid #ecd9b0;
   border-radius: 10px;
   font-size: 13px;
   line-height: 1.6;
-  color: #6b5320
+  color: #6b5320;
+  margin-bottom: 14px
 }
 
 .plan-box {
   margin: 0 0 16px;
-  padding: 20px 22px 22px;
+  padding: 16px 18px;
   background: #f0f5ed;
   border: 0;
-  border-radius: 18px
+  border-radius: 18px;
+  margin-bottom: 12px
 }
 
 .plan-box legend {
   float: left;
   width: 100%;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
   padding: 0;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: bold;
   display: flex;
   align-items: center;
@@ -922,7 +931,7 @@ label.check a,
 
 .choice-grid {
   display: grid;
-  gap: 12px
+  gap: 10px
 }
 
 .choice-grid.animals {
@@ -950,8 +959,8 @@ label.choice {
   height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 14px 16px;
+  gap: 4px;
+  padding: 10px 12px;
   background: white;
   border: 2px solid var(--line);
   border-radius: 14px;
@@ -976,7 +985,7 @@ label.choice {
 }
 
 .choice-icon {
-  font-size: 26px;
+  font-size: 22px;
   font-weight: normal
 }
 
@@ -1277,10 +1286,6 @@ main:focus {
   backdrop-filter: saturate(1.4) blur(6px)
 }
 
-nav {
-  border-top: 0
-}
-
 nav a {
   padding: 6px 2px;
   border-bottom: 2px solid transparent
@@ -1288,11 +1293,6 @@ nav a {
 
 nav a:hover {
   border-bottom-color: #b9cbb2
-}
-
-.perks {
-  margin: 0;
-  list-style: none
 }
 
 .perks li {
@@ -1304,10 +1304,6 @@ nav a:hover {
 .perks svg {
   flex: none;
   color: #73916c
-}
-
-.finder {
-  margin-top: 32px
 }
 
 .sort {
@@ -1339,540 +1335,8 @@ nav a:hover {
 }
 
 /* Produktkarten gleich hoch: Preis und Knopf immer unten */
-.card {
-  display: flex;
-  flex-direction: column
-}
-
-.card-body {
-  flex: 1;
-  display: flex;
-  flex-direction: column
-}
-
 .card-body .price-line {
   margin-top: auto
-}
-
-/* KOMPAKT (25.12.2026): weniger Leerraum, gleiche Lesbarkeit. Handy-Regeln weiter unten gelten zusätzlich. */
-.notice {
-  padding: 7px 10px
-}
-
-header {
-  padding-top: 10px;
-  padding-bottom: 10px
-}
-
-header .brand img {
-  width: 52px;
-  height: 52px
-}
-
-nav {
-  gap: 28px;
-  padding: 8px 16px
-}
-
-.hero {
-  min-height: 0;
-  padding: 30px 48px
-}
-
-h1 {
-  font-size: 48px;
-  margin: 12px 0
-}
-
-.hero-art {
-  padding-bottom: 56px
-}
-
-.hero-art img {
-  width: 240px;
-  height: 240px
-}
-
-.hero-art:before {
-  width: 250px;
-  height: 250px
-}
-
-.perks {
-  padding: 14px 0
-}
-
-.section-head {
-  margin: 28px 0 14px
-}
-
-h2 {
-  font-size: 28px
-}
-
-.plan {
-  margin-top: 24px
-}
-
-.plan-warning {
-  margin-bottom: 14px;
-  padding: 10px 14px
-}
-
-.plan-box {
-  margin-bottom: 12px;
-  padding: 16px 18px
-}
-
-.plan-box legend {
-  margin-bottom: 10px;
-  font-size: 16px
-}
-
-.choice-grid {
-  gap: 10px
-}
-
-.choice span {
-  gap: 4px;
-  padding: 10px 12px
-}
-
-.choice-icon {
-  font-size: 22px
-}
-
-.finder {
-  margin-top: 24px;
-  padding: 20px
-}
-
-.finder-top {
-  margin-bottom: 14px
-}
-
-.fields {
-  gap: 10px
-}
-
-select,
-input {
-  padding: 10px
-}
-
-.grid {
-  gap: 16px
-}
-
-.product-art {
-  height: 190px
-}
-
-.bag {
-  transform: rotate(-6deg) scale(.86)
-}
-
-.card-body {
-  padding: 14px 16px
-}
-
-.desc {
-  margin-bottom: 14px
-}
-
-.support-faq,
-.support-form {
-  padding: 20px
-}
-
-.bottom-banner {
-  margin: 28px 0;
-  padding: 22px 28px
-}
-
-footer {
-  margin-top: 32px;
-  padding: 28px 32px 16px
-}
-
-/* BEWEGUNG (25.12.2026): nur opacity/transform (flüssig, kein Neuaufbau der Seite).
-   Ohne JavaScript, beim Drucken und bei "Bewegung reduzieren" ist alles sofort sichtbar.
-   Der Startbereich (Hero) bleibt unbewegt, damit er sofort steht (Ladezeit-Wertung bei Google). */
-.js-reveal .reveal {
-  opacity: 0;
-  transform: translateY(16px);
-  transition: opacity .5s ease, transform .5s ease;
-  transition-delay: var(--reveal-delay, 0ms)
-}
-
-.js-reveal .reveal.is-visible {
-  opacity: 1;
-  transform: none
-}
-
-@keyframes aufklappen {
-  from {
-    opacity: 0;
-    transform: translateY(-6px)
-  }
-}
-
-@keyframes auftauchen {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(.98)
-  }
-}
-
-@keyframes einblenden {
-  from {
-    opacity: 0
-  }
-}
-
-@keyframes huepfen {
-  40% {
-    transform: scale(1.12)
-  }
-}
-
-.account-menu:not([hidden]) {
-  animation: aufklappen .16s ease-out
-}
-
-dialog[open] {
-  animation: auftauchen .22s ease-out
-}
-
-dialog[open]::backdrop {
-  animation: einblenden .22s ease-out
-}
-
-#toast {
-  animation: auftauchen .25s ease-out
-}
-
-.faq[open] p {
-  animation: aufklappen .2s ease-out
-}
-
-.cart-btn.bump {
-  animation: huepfen .35s ease-out
-}
-
-.btn:active,
-.add:active,
-.cart-btn:active {
-  transform: scale(.97)
-}
-
-/* Produktkarten heben sich beim Überfahren leicht an (nur mit Maus) */
-.card {
-  transition: transform .2s ease, box-shadow .2s ease
-}
-
-.bag {
-  transition: transform .3s ease
-}
-
-@media (hover: hover) {
-  .card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 10px 24px rgba(36, 78, 60, .1)
-  }
-
-  .card:hover .bag {
-    transform: rotate(-2deg) scale(.9)
-  }
-}
-
-@media print, (prefers-reduced-motion: reduce) {
-  .js-reveal .reveal {
-    opacity: 1;
-    transform: none
-  }
-}
-
-@media(max-width:900px) {
-  .choice-grid.conditions {
-    grid-template-columns: repeat(2, 1fr)
-  }
-
-  .plan-steps {
-    grid-template-columns: 1fr
-  }
-
-  .fields {
-    grid-template-columns: repeat(3, 1fr)
-  }
-
-  .grid {
-    grid-template-columns: repeat(2, 1fr)
-  }
-
-  .hero {
-    padding: 30px
-  }
-
-  .hero-art img {
-    width: 240px;
-    height: 240px
-  }
-
-  h1 {
-    font-size: 44px
-  }
-
-  .brand {
-    font-size: 16px
-  }
-}
-
-/* Schmale Handys: Untertitel weg, damit Logo und Knöpfe in eine Zeile passen */
-/* Sehr kleine Handys: nur das Logo (der Name steht als Bild im Logo und im aria-label) */
-@media(max-width:360px) {
-  header .brand > span {
-    display: none
-  }
-}
-
-@media(max-width:420px) {
-  /* Zwei schmale Karten nebeneinander: Text im Knopf reicht, Symbol weg */
-  .add svg {
-    display: none
-  }
-
-  .brand small {
-    display: none
-  }
-
-  .brand {
-    gap: 6px;
-    font-size: 15px
-  }
-
-  header .brand img {
-    width: 40px;
-    height: 40px
-  }
-
-  header {
-    gap: 8px
-  }
-
-  .account-btn {
-    padding: 0 4px
-  }
-
-  .cart-btn {
-    gap: 4px;
-    padding: 0 8px
-  }
-}
-
-@media(max-width:600px) {
-  /* Hinweisleiste oben: auf dem Handy nur der wichtigste Teil, eine Zeile */
-  .notice-more {
-    display: none
-  }
-
-  /* Produktkarten: Preis oben, Knopf über die ganze Breite */
-  .price-line {
-    flex-wrap: wrap;
-    gap: 8px
-  }
-
-  .add {
-    width: 100%;
-    justify-content: center;
-    padding: 0 8px;
-    white-space: nowrap
-  }
-
-  .form-row {
-    grid-template-columns: 1fr
-  }
-
-  .zip-row {
-    grid-template-columns: 90px 1fr
-  }
-
-  header {
-    padding: 12px 16px;
-    flex-wrap: wrap
-  }
-
-  .brand img {
-    width: 46px;
-    height: 46px
-  }
-
-  /* Handy: nur Symbole, Name und "Warenkorb" stehen im Menü bzw. im Dialog;
-     "Registrieren" erreicht man über "Anmelden" → "Noch kein Konto?" */
-  .actions {
-    gap: 4px
-  }
-
-  .account-name,
-  .cart-label,
-  .chevron,
-  #registerBtn {
-    display: none
-  }
-
-  /* Bricht die Zeile doch um (320 px), stehen die Knöpfe rechts */
-  .actions {
-    margin-left: auto
-  }
-
-  .actions .btn {
-    padding: 10px 14px
-  }
-
-  /* Navigation: eine Zeile zum Wischen statt zwei Zeilen (kompakt) */
-  nav {
-    justify-content: flex-start;
-    gap: 22px;
-    padding: 8px 16px;
-    overflow-x: auto;
-    white-space: nowrap;
-    scrollbar-width: none;
-    /* weicher Rand rechts zeigt: hier geht es weiter */
-    mask-image: linear-gradient(90deg, #000 85%, transparent)
-  }
-
-  nav::-webkit-scrollbar {
-    display: none
-  }
-
-  /* Startbereich: Logo steht schon im Kopf, darum hier ohne Bild */
-  .hero-art {
-    display: none
-  }
-
-  h1 {
-    font-size: 36px;
-    letter-spacing: -1px
-  }
-
-  .hero-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px
-  }
-
-  main {
-    padding: 0 16px
-  }
-
-  .hero {
-    grid-template-columns: 1fr;
-    padding: 27px
-  }
-
-  .hero-art {
-    margin-top: 20px
-  }
-
-  .hero-art:before {
-    width: 230px;
-    height: 230px
-  }
-
-  .bubble {
-    right: 5px
-  }
-
-  .perks {
-    gap: 10px;
-    font-size: 10px;
-    text-align: center
-  }
-
-  .fields {
-    grid-template-columns: repeat(2, 1fr)
-  }
-
-  .finder {
-    padding: 18px
-  }
-
-  .finder-top {
-    align-items: start;
-    flex-direction: column
-  }
-
-  .grid {
-    gap: 12px
-  }
-
-  .product-art {
-    height: 200px
-  }
-
-  .card-body {
-    padding: 13px
-  }
-
-  .section-head {
-    align-items: start;
-    flex-wrap: wrap;
-    gap: 12px
-  }
-
-  .sort {
-    width: 100%
-  }
-
-  /* Hinweis neben der Überschrift: auf dem Handy darunter, ganze Breite */
-  .section-head span {
-    max-width: none;
-    text-align: left
-  }
-
-  .bottom-banner,
-  .foot {
-    flex-direction: column;
-    align-items: start
-  }
-
-  h2 {
-    font-size: 27px
-  }
-
-  .foot {
-    gap: 8px
-  }
-
-  .filter-bottom {
-    gap: 12px
-  }
-
-  .choice-grid.conditions,
-  .plan-last {
-    grid-template-columns: 1fr
-  }
-
-  .choice-grid.animals {
-    grid-template-columns: repeat(2, 1fr)
-  }
-
-  .plan-box,
-  #planResult {
-    padding: 16px
-  }
-
-  .plan-head {
-    flex-wrap: wrap
-  }
-
-  .plan-actions {
-    width: 100%
-  }
-
-  .saved-plan {
-    flex-wrap: wrap
-  }
 }
 
 /* SUPPORT: häufige Fragen, Anfrage-Formular, Meine Anfragen */
@@ -2110,14 +1574,385 @@ textarea {
   margin-bottom: 0
 }
 
-/* Handy: FAQ und Formular untereinander (steht nach den Grundregeln, damit es sie überschreibt) */
+/* BEWEGUNG (25.12.2026): nur opacity/transform (flüssig, kein Neuaufbau der Seite).
+   Ohne JavaScript, beim Drucken und bei "Bewegung reduzieren" ist alles sofort sichtbar.
+   Der Startbereich (Hero) bleibt unbewegt, damit er sofort steht (Ladezeit-Wertung bei Google). */
+.js-reveal .reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity .5s ease, transform .5s ease;
+  transition-delay: var(--reveal-delay, 0ms)
+}
+
+.js-reveal .reveal.is-visible {
+  opacity: 1;
+  transform: none
+}
+
+@keyframes aufklappen {
+  from {
+    opacity: 0;
+    transform: translateY(-6px)
+  }
+}
+
+@keyframes auftauchen {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(.98)
+  }
+}
+
+@keyframes einblenden {
+  from {
+    opacity: 0
+  }
+}
+
+@keyframes huepfen {
+  40% {
+    transform: scale(1.12)
+  }
+}
+
+.account-menu:not([hidden]) {
+  animation: aufklappen .16s ease-out
+}
+
+dialog[open] {
+  animation: auftauchen .22s ease-out
+}
+
+dialog[open]::backdrop {
+  animation: einblenden .22s ease-out
+}
+
+#toast {
+  animation: auftauchen .25s ease-out
+}
+
+.faq[open] p {
+  animation: aufklappen .2s ease-out
+}
+
+.cart-btn.bump {
+  animation: huepfen .35s ease-out
+}
+
+.btn:active,
+.add:active,
+.cart-btn:active {
+  transform: scale(.97)
+}
+
+/* Produktkarten heben sich beim Überfahren leicht an (nur mit Maus) */
+.card {
+  transition: transform .2s ease, box-shadow .2s ease
+}
+
+.bag {
+  transition: transform .3s ease
+}
+
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgba(36, 78, 60, .1)
+  }
+
+  .card:hover .bag {
+    transform: rotate(-2deg) scale(.9)
+  }
+}
+
+@media print, (prefers-reduced-motion: reduce) {
+  .js-reveal .reveal {
+    opacity: 1;
+    transform: none
+  }
+}
+
 @media(max-width:900px) {
+  .choice-grid.conditions {
+    grid-template-columns: repeat(2, 1fr)
+  }
+
+  .plan-steps {
+    grid-template-columns: 1fr
+  }
+
+  .fields {
+    grid-template-columns: repeat(3, 1fr)
+  }
+
+  .grid {
+    grid-template-columns: repeat(2, 1fr)
+  }
+
+  .hero {
+    padding: 30px
+  }
+
+  h1 {
+    font-size: 44px
+  }
+
+  .brand {
+    font-size: 16px
+  }
+
+  /* Support: FAQ und Formular untereinander */
   .support-grid {
     grid-template-columns: 1fr
   }
 }
 
+/* Sehr kleine Handys: nur das Logo (der Name steht als Bild im Logo und im aria-label) */
+@media(max-width:360px) {
+  header .brand > span {
+    display: none
+  }
+}
+
+/* Schmale Handys: Untertitel weg, damit Logo und Knöpfe in eine Zeile passen */
+@media(max-width:420px) {
+  /* Zwei schmale Karten nebeneinander: Text im Knopf reicht, Symbol weg */
+  .add svg {
+    display: none
+  }
+
+  .brand small {
+    display: none
+  }
+
+  .brand {
+    gap: 6px;
+    font-size: 15px
+  }
+
+  header .brand img {
+    width: 40px;
+    height: 40px
+  }
+
+  header {
+    gap: 8px
+  }
+
+  .account-btn {
+    padding: 0 4px
+  }
+
+  .cart-btn {
+    gap: 4px;
+    padding: 0 8px
+  }
+}
+
 @media(max-width:600px) {
+  /* Hinweisleiste oben: auf dem Handy nur der wichtigste Teil, eine Zeile */
+  .notice-more {
+    display: none
+  }
+
+  /* Produktkarten: Preis oben, Knopf über die ganze Breite */
+  .price-line {
+    flex-wrap: wrap;
+    gap: 8px
+  }
+
+  .add {
+    width: 100%;
+    justify-content: center;
+    padding: 0 8px;
+    white-space: nowrap
+  }
+
+  .form-row {
+    grid-template-columns: 1fr
+  }
+
+  .zip-row {
+    grid-template-columns: 90px 1fr
+  }
+
+  header {
+    padding: 12px 16px;
+    flex-wrap: wrap
+  }
+
+  .brand img {
+    width: 46px;
+    height: 46px
+  }
+
+  /* Handy: nur Symbole, Name und "Warenkorb" stehen im Menü bzw. im Dialog;
+     "Registrieren" erreicht man über "Anmelden" → "Noch kein Konto?" */
+  .actions {
+    gap: 4px
+  }
+
+  .account-name,
+  .cart-label,
+  .chevron,
+  #registerBtn {
+    display: none
+  }
+
+  /* Bricht die Zeile doch um (320 px), stehen die Knöpfe rechts */
+  .actions {
+    margin-left: auto
+  }
+
+  .actions .btn {
+    padding: 10px 14px
+  }
+
+  /* Navigation: eine Zeile zum Wischen statt zwei Zeilen (kompakt) */
+  nav {
+    justify-content: flex-start;
+    gap: 22px;
+    padding: 8px 16px;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+    /* weicher Rand rechts zeigt: hier geht es weiter */
+    mask-image: linear-gradient(90deg, #000 85%, transparent)
+  }
+
+  nav::-webkit-scrollbar {
+    display: none
+  }
+
+  /* Startbereich: Logo steht schon im Kopf, darum hier ohne Bild */
+  .hero-art {
+    display: none
+  }
+
+  h1 {
+    font-size: 36px;
+    letter-spacing: -1px
+  }
+
+  .hero-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px
+  }
+
+  main {
+    padding: 0 16px
+  }
+
+  .hero {
+    grid-template-columns: 1fr;
+    padding: 27px
+  }
+
+  .hero-art {
+    margin-top: 20px
+  }
+
+  .hero-art:before {
+    width: 230px;
+    height: 230px
+  }
+
+  .bubble {
+    right: 5px
+  }
+
+  .perks {
+    gap: 10px;
+    font-size: 10px;
+    text-align: center
+  }
+
+  .fields {
+    grid-template-columns: repeat(2, 1fr)
+  }
+
+  .finder {
+    padding: 18px
+  }
+
+  .finder-top {
+    align-items: start;
+    flex-direction: column
+  }
+
+  .grid {
+    gap: 12px
+  }
+
+  .product-art {
+    height: 200px
+  }
+
+  .card-body {
+    padding: 13px
+  }
+
+  .section-head {
+    align-items: start;
+    flex-wrap: wrap;
+    gap: 12px
+  }
+
+  .sort {
+    width: 100%
+  }
+
+  /* Hinweis neben der Überschrift: auf dem Handy darunter, ganze Breite */
+  .section-head span {
+    max-width: none;
+    text-align: left
+  }
+
+  .bottom-banner,
+  .foot {
+    flex-direction: column;
+    align-items: start
+  }
+
+  h2 {
+    font-size: 27px
+  }
+
+  .foot {
+    gap: 8px
+  }
+
+  .filter-bottom {
+    gap: 12px
+  }
+
+  .choice-grid.conditions,
+  .plan-last {
+    grid-template-columns: 1fr
+  }
+
+  .choice-grid.animals {
+    grid-template-columns: repeat(2, 1fr)
+  }
+
+  .plan-box,
+  #planResult {
+    padding: 16px
+  }
+
+  .plan-head {
+    flex-wrap: wrap
+  }
+
+  .plan-actions {
+    width: 100%
+  }
+
+  .saved-plan {
+    flex-wrap: wrap
+  }
+
   .support-faq,
   .support-form {
     padding: 18px
