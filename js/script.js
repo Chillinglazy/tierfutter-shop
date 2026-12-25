@@ -65,14 +65,16 @@ const svg = path => `<svg aria-hidden="true" width="20" height="20" viewBox="0 0
 const ICON_CART = svg('<path d="M5 8h14l-1.2 11.1a2 2 0 0 1-2 1.9H8.2a2 2 0 0 1-2-1.9L5 8zM9 8V6a3 3 0 0 1 6 0v2"/>');
 const ICON_CHECK = svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>');
 const ICON_ALERT = svg('<path d="M12 4l9 16H3L12 4z"/><path d="M12 10v4M12 17.2v.1"/>');
+const ICON_PAW = svg('<circle cx="6.5" cy="10" r="1.7"/><circle cx="10" cy="6" r="1.7"/><circle cx="14" cy="6" r="1.7"/><circle cx="17.5" cy="10" r="1.7"/><path d="M12 12c-2.8 0-5 3-5 5 0 1.5 1.3 2.2 2.6 1.8L12 18l2.4.8c1.3.4 2.6-.3 2.6-1.8 0-2-2.2-5-5-5z"/>');
+const ICON_TRASH = svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>');
 
 function productCard(p) {
   return `<article class="card" data-product-id="${p.product_id}">
   <div class="product-art" style="--tint:${esc(p.tint)};--bag:${esc(p.color)}">
-  <span class="tag">${esc(p.tag)}</span><div class="bag">
-  <small>TIERFUTTER-SHOP
-  </small>
-  <div class="animal">${p.animal==='Hund'?'🐕':p.animal==='Katze'?'🐈':'🐇'}</div>
+  <span class="badge${p.special === 'Diät' ? ' is-diet' : ''}">${esc(p.special)}</span>
+  <div class="bag">
+  <small>TIERFUTTER-SHOP</small>
+  <div class="animal">${ICON_PAW}</div>
   <b>${esc(p.taste)}</b>
   <div class="flavour">NATUR IM NAPF</div>
   <small>${esc(p.size)}</small>
@@ -81,13 +83,31 @@ function productCard(p) {
   <div class="card-body">
   <div class="meta">${esc(p.animal)} · ${esc(p.food_type)}</div>
   <h3>${esc(p.name)}</h3>
+  ${p.tag ? `<p class="claim">${esc(p.tag)}</p>` : ''}
   <p class="desc">${esc(p.description)}</p>
-  <div class="price-line">
-  <strong>${money(p.price)}</strong>
+  <div class="price-line"><strong>${money(p.price)}</strong></div>
   <button class="add" type="button" onclick="add(${p.product_id}, this)" aria-label="${esc(p.name)} in den Warenkorb legen">${ICON_CART}<span>In den Warenkorb</span></button>
   </div>
-  </div>
   </article>`
+}
+
+// KATEGORIEN: Kachel setzt den passenden Filter (alle anderen zurück) und zeigt das Sortiment.
+function showCategory(tile) {
+  FILTER_IDS.forEach(id => document.getElementById(id).value = '');
+  document.getElementById('animal').value = tile.dataset.animal;
+  document.getElementById('special').value = tile.dataset.special;
+  render();
+  const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.getElementById('sortiment').scrollIntoView({ behavior: smooth ? 'smooth' : 'auto' })
+}
+
+// Anzahl Produkte pro Kachel, sobald die Produkte geladen sind
+function updateCategoryCounts() {
+  document.querySelectorAll('.cat').forEach(tile => {
+    const { animal, special } = tile.dataset;
+    const n = products.filter(p => (!animal || p.animal === animal) && (!special || p.special === special)).length;
+    if (n) tile.querySelector('.cat-count').textContent = n + (n === 1 ? ' Produkt' : ' Produkte')
+  })
 }
 
 // BEWEGUNG: Bereiche und Produktkarten blenden beim Scrollen sanft ein (nur was ins Bild kommt).
@@ -285,7 +305,10 @@ function renderCart() {
   }
 
   document.getElementById('cartItems').innerHTML = items.length ? items.map(cartRow).join('') : 'Dein Warenkorb ist noch leer.';
-  document.getElementById('total').textContent = 'Gesamt: ' + money(cartTotal());
+  const count = items.reduce((sum, p) => sum + basket[p.product_id], 0);
+  document.getElementById('total').innerHTML = items.length
+    ? `<span>Total <small>(${count} Artikel)</small></span><strong>${money(cartTotal())}</strong>`
+    : '';
   document.getElementById('orderBtn').hidden = !items.length;
   if (focusedId) {
     const input = document.querySelector(`[data-qty-for="${focusedId}"]`);
@@ -293,13 +316,17 @@ function renderCart() {
   }
 }
 
-// Eine Zeile im Warenkorb: Name, Preis, Menge mit −/+ und Feld zum Eintippen
+// Eine Zeile im Warenkorb: kleine Packung, Name, Grösse und Stückpreis, Menge (−/Feld/+), Zeilensumme, entfernen
 function cartRow(p) {
   const id = p.product_id;
-  return `<div class="cart-row"><div><strong>${esc(p.name)}</strong><br><small>${money(p.price)} · ${esc(p.size)}</small></div>` +
+  return `<div class="cart-row">` +
+    `<span class="cart-thumb" style="--bag:${esc(p.color)}">${ICON_PAW}</span>` +
+    `<div class="cart-info"><strong>${esc(p.name)}</strong><small>${esc(p.size)} · je ${money(p.price)}</small></div>` +
+    `<button class="cart-remove" type="button" onclick="removeFromCart(${id})" aria-label="${esc(p.name)} entfernen">${ICON_TRASH}</button>` +
     `<div class="qty"><button type="button" onclick="change(${id},-1)" aria-label="Menge reduzieren">−</button>` +
     `<input class="qty-input" type="number" inputmode="numeric" min="0" max="${MAX_QUANTITY}" step="1" value="${basket[id]}" data-qty-for="${id}" aria-label="Menge ${esc(p.name)}" onchange="setQuantity(${id}, this)">` +
-    `<button type="button" onclick="change(${id},1)" aria-label="Menge erhöhen">+</button></div></div>`
+    `<button type="button" onclick="change(${id},1)" aria-label="Menge erhöhen">+</button></div>` +
+    `<span class="cart-line">${money(p.price * basket[id])}</span></div>`
 }
 
 function showCartMessage(text) {
@@ -991,7 +1018,8 @@ async function loadProducts() {
     // Gast-Warenkorb: Produkte entfernen, die es nicht mehr gibt.
     Object.keys(basket).forEach(id => productById.has(+id) || delete basket[id]);
     render();
-    productStructuredData()
+    productStructuredData();
+    updateCategoryCounts()
   } catch (err) {
     document.getElementById('resultCount').textContent = '';
     document.getElementById('products').innerHTML = '<div class="empty">Die Produkte konnten nicht geladen werden.<br>' + esc(err.message) + '</div>'
