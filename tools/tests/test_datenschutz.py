@@ -57,6 +57,23 @@ def test_alte_ip_adressen_werden_entfernt(url, browser):
     testanfragen_loeschen(api, header)
 
 
+def test_fristen_greifen_auch_ohne_login(url, browser):
+  """Wochenlang nur Gäste (kein Login, keine neue Anfrage): Ein Besuch der Seite (konto/session.php)
+  räumt trotzdem auf. Vorher geschah das nur beim Login und beim Support."""
+  api, header = admin_api(url)  # Login vor dem Anlegen, damit nur der Gast-Besuch aufräumen kann
+  testanfragen_loeschen(api, header)
+  admin_id = next(u['user_id'] for u in alle_zeilen(api, 'users') if u['email'] == ADMIN_EMAIL)
+  zeile_anlegen(api, header, 'login_log', {'user_id': admin_id, 'login_at': ALTES_DATUM, 'ip_address': ALTE_LOGIN_IP})
+  anfrage = {'name': 'Test', 'email': 'frist@example.ch', 'category': 'Sonstiges', 'subject': BETREFF}
+  zeile_anlegen(api, header, 'support_tickets', {**anfrage, 'ip_address': ALTE_TICKET_IP, 'created_at': ALTES_DATUM})
+  try:
+    assert type(api)(url)('konto/session.php')[1].get('user') is None  # neuer Gast öffnet die Seite
+    assert not [z for z in alle_zeilen(api, 'login_log') if z['ip_address'] == ALTE_LOGIN_IP], 'alter Login-Eintrag noch da'
+    assert ALTE_TICKET_IP not in {t['ip_address'] for t in testanfragen(api)}, 'alte Support-IP nicht geleert'
+  finally:
+    testanfragen_loeschen(api, header)
+
+
 def test_admin_support_liste_leert_alte_ip(url, browser):
   """Auch die Admin-Liste der Support-Anfragen räumt auf: alte Support-IP leer, frische bleibt."""
   api, header = admin_api(url)

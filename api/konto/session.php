@@ -2,6 +2,8 @@
 // SESSION: Wer ist eingeloggt? Wird beim Laden der Seite abgefragt.
 require __DIR__ . '/../../includes/config.php';
 
+privacy_cleanup_once_per_visit($pdo); // Datenschutz-Fristen auch, wenn sich lange niemand anmeldet
+
 if (empty($_SESSION['user_id'])) {
   json_response(['user' => null]);
 }
