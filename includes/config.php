@@ -61,22 +61,25 @@ function is_https(): bool {
     || strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
 }
 
-// SESSION: Cookie nur für diese Seite, nicht per JavaScript lesbar, bei HTTPS nur verschlüsselt.
-// strict_mode: Eine vom Browser erfundene Session-ID wird nicht übernommen (Schutz vor Session-Fixation).
-ini_set('session.use_strict_mode', '1');
-ini_set('session.use_only_cookies', '1');
 // LEERLAUF-ABMELDUNG: Wer so lange nichts macht, ist danach abgemeldet (Shop und Admin-Bereich).
 // config.local.php darf den Wert überschreiben (nur für Tests, z. B. 3 Sekunden).
 if (!defined('SESSION_IDLE_SECONDS')) define('SESSION_IDLE_SECONDS', 30 * 60);
-// Der Server darf die Session nicht vorher wegräumen.
-ini_set('session.gc_maxlifetime', (string) max(SESSION_IDLE_SECONDS, (int) ini_get('session.gc_maxlifetime')));
-session_set_cookie_params([
-  'httponly' => true,
-  'samesite' => 'Strict',
-  'secure' => is_https(),
-]);
-session_start();
-end_idle_session();
+
+// SESSION starten: Cookie nur für diese Seite, nicht per JavaScript lesbar, bei HTTPS nur verschlüsselt.
+// strict_mode: Eine vom Browser erfundene Session-ID wird nicht übernommen (Schutz vor Session-Fixation).
+// gc_maxlifetime: Der Server darf die Session nicht vor der Leerlauf-Grenze wegräumen.
+function start_session(): void {
+  ini_set('session.use_strict_mode', '1');
+  ini_set('session.use_only_cookies', '1');
+  ini_set('session.gc_maxlifetime', (string) max(SESSION_IDLE_SECONDS, (int) ini_get('session.gc_maxlifetime')));
+  session_set_cookie_params([
+    'httponly' => true,
+    'samesite' => 'Strict',
+    'secure' => is_https(),
+  ]);
+  session_start();
+  end_idle_session();
+}
 
 // Angemeldet und länger als SESSION_IDLE_SECONDS keine Anfrage → abmelden (Daten der Session leeren,
 // neue ID). Die Anfrage läuft dann als Gast weiter: require_login() antwortet 401, die Seite zeigt
@@ -91,6 +94,8 @@ function end_idle_session(): void {
   }
   $_SESSION['last_activity'] = time();
 }
+
+start_session();
 
 // Antwort als JSON senden und Skript beenden.
 function json_response(array $data, int $status = 200): never {
@@ -196,19 +201,19 @@ function log_in(PDO $pdo, int $userId, string $name, string $email): void {
   $_SESSION['name'] = $name;
   $_SESSION['email'] = $email; // zum Vorausfüllen des Bestellformulars
   $_SESSION['last_activity'] = time(); // Start für die Leerlauf-Abmeldung
+  record_login($pdo, $userId);
+  privacy_cleanup($pdo);
+}
 
+// Login protokollieren; jeder User hat genau einen Warenkorb (falls er noch fehlt, jetzt anlegen).
+function record_login(PDO $pdo, int $userId): void {
+  $ip = $_SERVER['REMOTE_ADDR'] ?? null;
   if (USE_PROCEDURES) {
-    db_call($pdo, 'sp_login_protokollieren(?, ?)', [$userId, $_SERVER['REMOTE_ADDR'] ?? null]);
-    privacy_cleanup($pdo);
+    db_call($pdo, 'sp_login_protokollieren(?, ?)', [$userId, $ip]);
     return;
   }
-
-  // Jeder User hat genau einen Warenkorb (falls er noch fehlt, jetzt anlegen).
   $pdo->prepare('INSERT IGNORE INTO carts (user_id) VALUES (?)')->execute([$userId]);
-
-  $pdo->prepare('INSERT INTO login_log (user_id, ip_address) VALUES (?, ?)')
-    ->execute([$userId, $_SERVER['REMOTE_ADDR'] ?? null]);
-  privacy_cleanup($pdo);
+  $pdo->prepare('INSERT INTO login_log (user_id, ip_address) VALUES (?, ?)')->execute([$userId, $ip]);
 }
 
 // DATENSCHUTZ-FRISTEN (stehen auch in datenschutz.html): IP-Adressen nur so lange wie nötig.
@@ -218,17 +223,30 @@ const SUPPORT_IP_AUFBEWAHRUNG_TAGE = 1;  // IP einer Support-Anfrage danach leer
 // Alte Login-Einträge löschen und alte Support-IPs leeren. Läuft bei jedem Login und beim Support-Aufräumen.
 // Fehler (z. B. Prozedur online noch nicht eingespielt) landen nur im Log: Login und Support laufen weiter.
 function privacy_cleanup(PDO $pdo): void {
-  cleanup_step('Login-Protokoll', fn() => USE_PROCEDURES
-    ? db_call($pdo, 'sp_login_log_aufraeumen(?)', [LOGIN_LOG_AUFBEWAHRUNG_MONATE])
-    : $pdo->prepare('DELETE FROM login_log WHERE login_at < NOW() - INTERVAL ? MONTH')
-        ->execute([LOGIN_LOG_AUFBEWAHRUNG_MONATE]));
-  cleanup_step('Support-IP', fn() => USE_PROCEDURES
-    ? db_call($pdo, 'sp_support_ip_leeren(?)', [SUPPORT_IP_AUFBEWAHRUNG_TAGE])
-    : $pdo->prepare('UPDATE support_tickets SET ip_address = NULL
-        WHERE ip_address IS NOT NULL AND created_at < NOW() - INTERVAL ? DAY')
-        ->execute([SUPPORT_IP_AUFBEWAHRUNG_TAGE]));
+  cleanup_step('Login-Protokoll', fn() => delete_old_logins($pdo));
+  cleanup_step('Support-IP', fn() => clear_old_support_ips($pdo));
 }
 
+function delete_old_logins(PDO $pdo): void {
+  if (USE_PROCEDURES) {
+    db_call($pdo, 'sp_login_log_aufraeumen(?)', [LOGIN_LOG_AUFBEWAHRUNG_MONATE]);
+    return;
+  }
+  $pdo->prepare('DELETE FROM login_log WHERE login_at < NOW() - INTERVAL ? MONTH')
+    ->execute([LOGIN_LOG_AUFBEWAHRUNG_MONATE]);
+}
+
+function clear_old_support_ips(PDO $pdo): void {
+  if (USE_PROCEDURES) {
+    db_call($pdo, 'sp_support_ip_leeren(?)', [SUPPORT_IP_AUFBEWAHRUNG_TAGE]);
+    return;
+  }
+  $pdo->prepare('UPDATE support_tickets SET ip_address = NULL
+    WHERE ip_address IS NOT NULL AND created_at < NOW() - INTERVAL ? DAY')
+    ->execute([SUPPORT_IP_AUFBEWAHRUNG_TAGE]);
+}
+
+// Ein Aufräum-Schritt: DB-Fehler nur ins Log schreiben, damit Login und Support weiterlaufen.
 function cleanup_step(string $label, callable $step): void {
   try {
     $step();

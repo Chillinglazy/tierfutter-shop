@@ -1,5 +1,8 @@
 # Tierfutter-Shop – Verlauf
 
+## Nachtrag 25.12.2026 (18) – Kein Spaghetti-Code
+Quang: „also hast du jetzt auch die Clean-Code regeln beachtet? weil ich will keine Spaghetti code haben bitte dies auch in dem Agent ergänzen, wenn nicht vorhanden.“ Eigene letzte Änderungen in `includes/config.php` nachgeprüft und entwirrt (Verhalten gleich): Session-Start als `start_session()` statt verstreuter Anweisungen zwischen Funktionen, `log_in()` ruft `record_login()` und das Aufräumen nur noch einmal statt in zwei Zweigen, `privacy_cleanup()` ohne verschachtelte Mehrzeilen-Ternaries (`delete_old_logins()`, `clear_old_support_ips()` im üblichen `if (USE_PROCEDURES)`-Muster). Agent `clean-code` hat einen Abschnitt „Spaghetti-Code“ bekommen (global, Projekt, Skill projekt-start); veraltete Projekt-Kopie von `optik-pruefer.md` auf den globalen Stand gebracht.
+
 ## Nachtrag 25.12.2026 (17) – Abmeldung nach 30 Minuten Leerlauf
 Quang testete live: nach 30 Minuten noch angemeldet („es hat nix passiert“) – PHP räumt Sessions bei alwaysdata nicht so früh weg. Quang: „ja, bau die Abmeldung nach 30 Minuten ein“. `end_idle_session()` in `includes/config.php` (nach `session_start()`): `last_activity` in der Session, nach `SESSION_IDLE_SECONDS` (30 Min.) werden die Session-Daten geleert und die ID erneuert; `session.gc_maxlifetime` mindestens so lang. Gilt für Shop und Admin. Tests mit eigener Kopie (Grenze 3 s, `TEST_LEERLAUF_URL`): Kunde abgemeldet + Warenkorb bleibt, aktiv bleibt angemeldet, Admin abgemeldet (mit altem Code rot). Im Browser geprüft: Meldung „Deine Anmeldung ist abgelaufen“, Knopf Anmelden. 118 grün. Update `2026-12-25-leerlauf` (nur `includes/config.php`).
 
