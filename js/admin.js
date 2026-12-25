@@ -38,6 +38,8 @@ function onSubmit(form, handler) {
   })
 }
 
+const NOT_FOUND_STATUS = 404; // err.status, z. B. Support-Anfrage inzwischen gelöscht
+
 // SERVER: GET mit Parametern oder POST (JSON + CSRF-Token) an eine Datei in api/admin/.
 async function callAdmin(file, params, data) {
   let res, json;
@@ -412,7 +414,6 @@ function showSqlError(text, sql) {
 
 // SUPPORT: Anfragen der Kunden. Spricht nur mit api/admin/support.php.
 let ticketId = null; // aktuell geöffnete Anfrage
-const NOT_FOUND_STATUS = 404;
 
 const supportApi = (params, data) => callAdmin('support.php', params, data);
 

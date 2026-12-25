@@ -42,6 +42,13 @@ def neues_konto(api):
   return email
 
 
+def js_fehler_sammeln(seite):
+  """JavaScript-Fehler der Seite in seite.js_fehler sammeln (Liste, leer = alles gut)."""
+  seite.js_fehler = []
+  seite.on('pageerror', lambda e: seite.js_fehler.append(str(e)))
+  return seite
+
+
 class Browser:
   """Chrome über Playwright; sammelt JavaScript-Fehler jeder Seite."""
 
@@ -50,9 +57,7 @@ class Browser:
 
   def seite(self, url, breite=1280, hoehe=800, warten=True):
     kontext = self.browser.new_context(viewport={'width': breite, 'height': hoehe})
-    seite = kontext.new_page()
-    seite.js_fehler = []
-    seite.on('pageerror', lambda e: seite.js_fehler.append(str(e)))
+    seite = js_fehler_sammeln(kontext.new_page())
     seite.on('dialog', lambda d: d.accept())  # Rückfragen (confirm) bestätigen
     seite.goto(url)
     if warten:
