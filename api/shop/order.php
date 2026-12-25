@@ -25,15 +25,15 @@ function text_field(array $data, string $key): string {
   return trim((string) ($data[$key] ?? ''));
 }
 
-// Gast-Positionen aus der Anfrage: {product_id: menge}, ungültige Einträge weglassen
-function guest_items(array $data): array {
+// Gast-Positionen aus der Anfrage: {product_id: menge}, ungültige Einträge und fehlende Produkte weglassen
+function guest_items(PDO $pdo, array $data): array {
   $items = [];
   foreach (is_array($data['items'] ?? null) ? $data['items'] : [] as $id => $qty) {
     $productId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     $quantity = filter_var($qty, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => MAX_QUANTITY]]);
     if ($productId !== false && $quantity !== false) $items[$productId] = $quantity;
   }
-  return $items;
+  return only_existing_products($pdo, $items);
 }
 
 // EINGABEN PRÜFEN: Liste lesbarer Fehler (leer = alles in Ordnung)
@@ -73,7 +73,7 @@ function place_order_procedures(PDO $pdo, ?int $userId, array $order, array $dat
     return [$orderId, (float) db_call($pdo, 'sp_bestellung_total_berechnen(?)', [$orderId])[0][0]['total']];
   }
 
-  $items = guest_items($data);
+  $items = guest_items($pdo, $data);
   if (!$items) json_response(['error' => EMPTY_CART], 422);
   $pdo->beginTransaction();
   try {
@@ -101,7 +101,7 @@ function place_order_procedures(PDO $pdo, ?int $userId, array $order, array $dat
 // Newsletter. Geht etwas schief, wird nichts gespeichert.
 function place_order_sql(PDO $pdo, ?int $userId, array $order, array $data): array {
   $pdo->beginTransaction();
-  $items = $userId ? locked_cart_items($pdo, $userId) : guest_items($data);
+  $items = $userId ? locked_cart_items($pdo, $userId) : guest_items($pdo, $data);
   $products = current_products($pdo, $items);
   if (!$products) {
     $pdo->rollBack();
