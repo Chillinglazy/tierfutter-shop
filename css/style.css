@@ -918,6 +918,7 @@ label.check a,
 }
 
 .step-no {
+  flex: none; /* bleibt rund, auch wenn die Überschrift umbricht */
   width: 28px;
   height: 28px;
   border-radius: 50%;

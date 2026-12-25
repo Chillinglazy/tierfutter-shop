@@ -26,6 +26,7 @@ Stand: 25.12.2026
 - [ ] „Passwort vergessen“ (optional, falls Zeit bleibt).
 
 ## Erledigt zuletzt (max. 10, älteres → verlauf.md)
+- ✅ 25.12. Handy: runde Schritt-Nummer im Ernährungsplan wurde bei umbrechender Überschrift oval gedrückt (`.step-no` jetzt `flex: none`), geprüft 320–430 px.
 - ✅ 25.12. Konto-Menü „Warenkorb neu laden“: Lädt der Warenkorb nach dem Anmelden nicht, bleibt man angemeldet, der Warenkorb sagt das (statt „leer“) und lädt per Knopf neu, Gast-Warenkorb wird dabei übernommen; Test dazu (jetzt 38, grün in beiden Modi).
 - ✅ 25.12. /alles-pruefen (Funktion + Clean Code): 13 Sackgassen/fehlende Rückmeldungen repariert, 36 automatische Tests in `tools/tests/` (grün in beiden Modi), Code aufgeräumt (style.css 2155 → 1990 Zeilen ohne doppelte Regeln, kleine Funktionen, gemeinsame Prüfungen, Admin ohne Zierzeichen), Optik vorher/nachher gleich.
 - ✅ 25.12. Kompaktere Gestaltung (Handy: Startbereich halb so hoch, Navigation eine Zeile) und dezente Animationen, SEO-sicher; Browser- und Optik-Test.
