@@ -1,4 +1,4 @@
--- Tierfutter-Shop – Stored Procedures (39 Prozeduren)
+-- Tierfutter-Shop – Stored Procedures (41 Prozeduren)
 -- Die Abläufe des Shops als gespeicherte Prozeduren (Stored Procedures).
 -- Zum Zeigen und Ausprobieren in MySQL Workbench (MySQL 8) bzw. MariaDB.
 -- MySQL Workbench: Datei öffnen → Blitz-Symbol (ganzes Skript ausführen).
@@ -62,6 +62,8 @@ DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_ungelesen;
 DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_gelesen;
 DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_loeschen;
 DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_aufraeumen;
+DROP PROCEDURE IF EXISTS tierfutter_shop.sp_login_log_aufraeumen;
+DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_ip_leeren;
 
 DELIMITER $$
 
@@ -619,6 +621,26 @@ BEGIN
   DELETE FROM support_tickets
   WHERE status = 'erledigt' AND updated_at < NOW() - INTERVAL p_monate MONTH;
   SELECT ROW_COUNT() AS geloescht;
+END$$
+
+-- DATENSCHUTZ: Login-Einträge (Zeitpunkt + IP) löschen, die älter als p_monate Monate sind.
+-- Die Website ruft sie bei jedem Login mit 6 auf (LOGIN_LOG_AUFBEWAHRUNG_MONATE in includes/config.php).
+-- Beispiel: CALL sp_login_log_aufraeumen(6);
+CREATE PROCEDURE tierfutter_shop.sp_login_log_aufraeumen(IN p_monate INT UNSIGNED)
+BEGIN
+  DELETE FROM login_log WHERE login_at < NOW() - INTERVAL p_monate MONTH;
+  SELECT ROW_COUNT() AS geloescht;
+END$$
+
+-- DATENSCHUTZ: IP-Adresse von Support-Anfragen leeren, die älter als p_tage Tage sind
+-- (sie dient nur der Spam-Grenze von 5 Anfragen pro Stunde). Die Anfrage selbst bleibt.
+-- Die Website ruft sie mit 1 auf (SUPPORT_IP_AUFBEWAHRUNG_TAGE in includes/config.php).
+-- Beispiel: CALL sp_support_ip_leeren(1);
+CREATE PROCEDURE tierfutter_shop.sp_support_ip_leeren(IN p_tage INT UNSIGNED)
+BEGIN
+  UPDATE support_tickets SET ip_address = NULL
+  WHERE ip_address IS NOT NULL AND created_at < NOW() - INTERVAL p_tage DAY;
+  SELECT ROW_COUNT() AS geleert;
 END$$
 
 -- SUPPORT (Admin): Liste der Anfragen mit Anzahl Nachrichten. p_status NULL = alle.

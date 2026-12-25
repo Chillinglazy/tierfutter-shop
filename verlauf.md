@@ -1,5 +1,8 @@
 # Tierfutter-Shop – Verlauf
 
+## Nachtrag 25.12.2026 (14) – Löschfristen für IP-Adressen
+Quang: „ja bau die Löschfristen so ein“ (Vorschlag: Login-IPs nach 6 Monaten, Support-IPs nach 1 Tag). `privacy_cleanup()` in `includes/config.php` löscht `login_log`-Einträge älter als 6 Monate und leert `support_tickets.ip_address` älter als 1 Tag; läuft bei jedem Login und in `support_cleanup()`. Neue Prozeduren `sp_login_log_aufraeumen`, `sp_support_ip_leeren` (jetzt 41). Fehlen sie online, laufen Login und Support weiter (geprüft, Fehler nur im Log). `datenschutz.html` nennt beide Fristen. Test `test_alte_ip_adressen_werden_entfernt` (mit altem Code rot), volle Sammlung 112 grün. Im noch nicht eingespielten Update `2026-12-25-sicherheit` ergänzt.
+
 ## Nachtrag 25.12.2026 (13) – /alles-pruefen mit Daten-Sicherheit
 Quang: „/alles-pruefen dies mal aber bitte auch nach Daten-Sicherheit kontrollieren. Wenn da ein Gefahr ist bitte dies ansichern“, später: „bitte am schluss noch diese Arbeit in dem entsprechenden Agent ergänzen“. Fünf Prüfer parallel (eigene Worktrees, eigene Test-DBs/Ports auf einer MariaDB), danach Clean Code.
 - **Sicherheit:** 5 Lücken (hoch: unbegrenztes Passwort-Raten → Anmelde-Bremse für Shop- und Admin-Login über HMAC-Dateien im Temp-Ordner; mittel: Wartung mit eigenem Cookie `tf_vorschau=1` umgehbar → geheimer Admin-Schlüssel mit Datei in `includes/wartung-vorschau/`; niedrig: Session-Fixation, riesige Anfragen, fehlende Sperren/Kopfzeilen in `.htaccess`). SQL-Injection, XSS, fremde Daten, CSRF, Fehlerausgaben, Git-Verlauf geprüft und sicher. 11 Angreifer-Tests (`test_sicherheit.py`, 3 davon mit Apache).
