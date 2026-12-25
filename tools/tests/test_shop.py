@@ -209,4 +209,39 @@ def test_keine_js_fehler_bei_rundgang(url, browser):
   assert not seite.js_fehler, seite.js_fehler
 
 
+def test_plan_mehrere_krankheiten_produkte_einmal(url, browser):
+  """Plan mit zwei Krankheiten: jedes Produkt nur einmal, mit "Passt zu" (gleiche Liste wie vom Server),
+  gleiche Überschriften in einer Karte; gespeicherter Plan öffnet wieder dieselbe Auswahl."""
+  seite = browser.seite(url)
+  im_browser_registrieren(seite)
+  seite.check('input[name=planAnimal][value=Hund]')
+  seite.check('input[name=planCondition][value="1"]')
+  seite.check('input[name=planCondition][value="2"]')
+  seite.click('#planSubmit')
+  seite.wait_for_selector('#planResult:not([hidden])')
+  plan = Api(url)('ernaehrungsplan/diet_plan.php?condition_ids=1,2&animal=Hund')[1]['plan']
+  erwartet = list(dict.fromkeys(i for c in plan['conditions'] for i in c['product_ids']))
+  karten = seite.eval_on_selector_all('#planResult .card', 'k => k.map(c => +c.dataset.productId)')
+  assert karten == erwartet, f'Produkte im Plan {karten}, erwartet {erwartet}'
+  for c in plan['conditions']:
+    labels = seite.eval_on_selector_all(f'#plan-c{c["condition_id"]} .plan-step strong', 'k => k.map(e => e.textContent)')
+    assert labels == list(dict.fromkeys(s['label'] for s in c['steps'])), f'Schritt-Karten {labels}'
+  assert seite.locator('#planResult .fits').count() == len(erwartet), '"Passt zu" fehlt'
+  seite.fill('#planPet', "Bello's \"Hund\"")
+  seite.click('#planSubmit')
+  seite.wait_for_timeout(WARTE_MS)
+  seite.click('#planSave')
+  seite.wait_for_timeout(WARTE_MS)
+  seite.evaluate("document.querySelectorAll('input[name=planCondition]').forEach(c => c.checked = false)")
+  seite.click('#accountBtn')
+  seite.click('#plansBtn')
+  seite.wait_for_timeout(WARTE_MS)
+  seite.click('#plansList .btn.solid')
+  seite.wait_for_timeout(WARTE_MS)
+  gewaehlt = seite.eval_on_selector_all('input[name=planCondition]:checked', 'k => k.map(c => +c.value)')
+  assert gewaehlt == [1, 2], f'gespeicherter Plan öffnet mit {gewaehlt}'
+  assert seite.input_value('#planPet') == "Bello's \"Hund\"", 'Tiername mit Anführungszeichen verändert'
+  assert not seite.js_fehler, seite.js_fehler
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]

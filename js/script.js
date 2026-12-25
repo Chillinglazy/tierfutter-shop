@@ -1,11 +1,12 @@
 // PRODUKTE: Werden beim Laden der Seite aus der Datenbank geholt (products.php).
 // Namen, Preise und Filtereigenschaften in phpMyAdmin in der Tabelle products ändern.
 let products = [];
+let productById = new Map(); // product_id → Produkt, damit nicht in Schleifen in der Liste gesucht wird
 // WARENKORB: Als Gast auf diesem Gerät (localStorage), nach dem Login in der Datenbank.
 let basket = {};
 try {
   basket = JSON.parse(localStorage.getItem('tierfutter-cart') || '{}')
-} catch {};
+} catch {}
 let currentUser = null; // {name} wenn eingeloggt
 let authMode = 'login';
 let savePlanAfterLogin = false; // "Anmelden und Plan speichern" geklickt: nach dem Login speichern
@@ -13,9 +14,14 @@ let cartQueue = Promise.resolve(); // Warenkorb-Anfragen nacheinander senden
 const money = n => 'CHF ' + n.toFixed(2);
 // Text aus der Datenbank sicher ins HTML einsetzen (< > & " ' werden unschädlich).
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const ids = ['animal', 'type', 'special', 'taste', 'weight', 'age'];
+const FILTER_IDS = ['animal', 'type', 'special', 'taste', 'weight', 'age'];
 const MAX_QUANTITY = 99; // gleich wie MAX_QUANTITY in includes/config.php
 const MAX_QUANTITY_TEXT = 'Mehr als ' + MAX_QUANTITY + ' Stück pro Produkt gehen nicht in den Warenkorb.';
+const fieldValue = id => document.getElementById(id).value;
+// DATUM aus der Datenbank ("2026-12-25 13:05:00") schweizerisch anzeigen
+const toDate = s => new Date(s.replace(' ', 'T'));
+const dateTime = s => toDate(s).toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' });
+const dateOnly = s => toDate(s).toLocaleDateString('de-CH');
 
 // SERVER: PHP-Datei im Ordner api/ aufrufen, z. B. api('shop/cart.php'). Mit data als POST (JSON), sonst GET.
 async function api(file, data) {
@@ -108,11 +114,11 @@ function reveal(elements, stagger) {
 
 // PRODUKTLISTE: Auswahl anhand der Filter anzeigen.
 function render() {
-  const vals = Object.fromEntries(ids.map(id => [id, document.getElementById(id).value]));
+  const vals = Object.fromEntries(FILTER_IDS.map(id => [id, fieldValue(id)]));
 
   const list = products.filter(p => (!vals.animal || p.animal === vals.animal) && (!vals.type || p.food_type === vals.type) && (!vals.special || p.special === vals.special) && (!vals.taste || p.taste === vals.taste) && (!vals.age || (+vals.age >= p.age_min && +vals.age <= p.age_max)) && (!vals.weight || (+vals.weight >= p.weight_min && +vals.weight <= p.weight_max)));
 
-  sortProducts(list, document.getElementById('sort').value);
+  sortProducts(list, fieldValue('sort'));
   document.getElementById('resultCount').textContent = list.length === 1 ? '1 Produkt' : list.length + ' Produkte';
 
   // alte Karten nicht mehr beobachten, bevor sie ersetzt werden
@@ -122,7 +128,7 @@ function render() {
 
   document.getElementById('filterInfo').textContent = vals.age || vals.weight ? 'Beispielauswahl nach Alter und Gewicht – keine Fütterungsempfehlung.' : 'Dein nächstes Lieblingsfutter wartet schon.'
 }
-ids.forEach(id => document.getElementById(id).addEventListener('input', render));
+FILTER_IDS.forEach(id => document.getElementById(id).addEventListener('input', render));
 document.getElementById('sort').addEventListener('change', render);
 
 // LEERE AUSWAHL: Bei einer unmöglichen Zahl (z. B. Gewicht -5) sagen, was nicht stimmt.
@@ -161,7 +167,7 @@ function productStructuredData() {
 
 // FILTER: Alle Eingaben zurücksetzen.
 function resetFilters() {
-  ids.forEach(id => document.getElementById(id).value = '');
+  FILTER_IDS.forEach(id => document.getElementById(id).value = '');
   render()
 }
 
@@ -188,6 +194,7 @@ function bumpCart() {
 
 // MELDUNG unten in der Mitte. Als Popover liegt sie über offenen Dialogen (sonst hinter deren grauem Hintergrund).
 const TOAST_MS = 2200;
+let toastTimer;
 function toast(text) {
   const t = document.getElementById('toast');
   t.textContent = text;
@@ -197,8 +204,8 @@ function toast(text) {
     if (t.matches(':popover-open')) t.hidePopover(); // neu öffnen = wieder zuoberst
     t.showPopover()
   }
-  clearTimeout(window.toastTimer);
-  window.toastTimer = setTimeout(() => {
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
     t.style.display = 'none';
     if (t.hidePopover && t.matches(':popover-open')) t.hidePopover()
   }, TOAST_MS)
@@ -226,7 +233,7 @@ async function add(id, button) {
     basket[id] = (basket[id] || 0) + 1;
     save()
   }
-  const product = products.find(p => p.product_id === id);
+  const product = productById.get(id);
   toast((product ? '«' + product.name + '»' : 'Produkt') + ' liegt im Warenkorb');
   if (button) showAdded(button)
 }
@@ -256,8 +263,11 @@ function change(id, n) {
 }
 
 // WARENKORBFENSTER: Mengen und Gesamtpreis anzeigen.
+// Produkte, die im Warenkorb liegen (Reihenfolge wie im Sortiment)
+const cartProducts = () => products.filter(p => basket[p.product_id]);
+
 function renderCart() {
-  const items = products.filter(p => basket[p.product_id]);
+  const items = cartProducts();
   if (!products.length && Object.keys(basket).length) {
     // Produkte konnten nicht geladen werden: nicht "leer" melden, der Warenkorb ist ja noch da
     document.getElementById('cartItems').textContent = 'Dein Warenkorb kann gerade nicht angezeigt werden, weil die Produkte nicht geladen wurden. Er bleibt gespeichert. Bitte lade die Seite später neu.';
@@ -273,7 +283,7 @@ function renderCart() {
 }
 
 function cartTotal() {
-  return products.filter(p => basket[p.product_id]).reduce((s, p) => s + p.price * basket[p.product_id], 0)
+  return cartProducts().reduce((sum, p) => sum + p.price * basket[p.product_id], 0)
 }
 
 function openCart() {
@@ -480,37 +490,46 @@ document.querySelectorAll('input[name="payment"]').forEach(r => r.addEventListen
   document.getElementById('cardNote').hidden = document.querySelector('input[name="payment"]:checked').value !== 'Kreditkarte'
 }));
 
-document.getElementById('checkoutForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const v = id => document.getElementById(id).value;
-  const button = document.getElementById('checkoutSubmit');
-  const data = {
-    first_name: v('coFirst'),
-    last_name: v('coLast'),
-    email: v('coEmail'),
-    phone: v('coPhone'),
-    street: v('coStreet'),
-    zip: v('coZip'),
-    city: v('coCity'),
+// Eingaben des Bestellformulars für order.php
+function checkoutData() {
+  const checked = id => document.getElementById(id).checked;
+  return {
+    first_name: fieldValue('coFirst'),
+    last_name: fieldValue('coLast'),
+    email: fieldValue('coEmail'),
+    phone: fieldValue('coPhone'),
+    street: fieldValue('coStreet'),
+    zip: fieldValue('coZip'),
+    city: fieldValue('coCity'),
     payment_method: document.querySelector('input[name="payment"]:checked').value,
-    terms: document.getElementById('coTerms').checked,
-    privacy: document.getElementById('coPrivacy').checked,
-    newsletter: document.getElementById('coNewsletter').checked,
+    terms: checked('coTerms'),
+    privacy: checked('coPrivacy'),
+    newsletter: checked('coNewsletter'),
     account: !!currentUser, // Server meldet, falls die Anmeldung inzwischen abgelaufen ist
     items: basket // nur für Gäste, Preise rechnet der Server
-  };
+  }
+}
+
+// Bestellung angekommen: Warenkorb leeren und Danke-Text statt Formular zeigen
+function showOrderDone(firstName, res) {
+  basket = {};
+  save();
+  document.getElementById('checkoutForm').hidden = true;
+  document.getElementById('checkoutDoneText').textContent = 'Danke, ' + firstName + '! Deine Bestellung Nr. ' + res.order_id + ' über ' + money(res.total) + ' ist eingegangen.';
+  document.getElementById('checkoutDone').hidden = false;
+  // Dialog während des Sendens geschlossen? Bestätigung trotzdem zeigen, sonst ist nur der Warenkorb weg.
+  const dialog = document.getElementById('checkout');
+  if (!dialog.open) dialog.showModal();
+  if (currentUser) fillSupportForm() // neue Bestellung im Support-Formular auswählbar
+}
+
+document.getElementById('checkoutForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const button = document.getElementById('checkoutSubmit');
+  const data = checkoutData();
   button.disabled = true;
   try {
-    const res = await api('shop/order.php', data);
-    basket = {};
-    save();
-    e.target.hidden = true;
-    document.getElementById('checkoutDoneText').textContent = 'Danke, ' + data.first_name + '! Deine Bestellung Nr. ' + res.order_id + ' über ' + money(res.total) + ' ist eingegangen.';
-    document.getElementById('checkoutDone').hidden = false;
-    // Dialog während des Sendens geschlossen? Bestätigung trotzdem zeigen, sonst ist nur der Warenkorb weg.
-    const dialog = document.getElementById('checkout');
-    if (!dialog.open) dialog.showModal();
-    if (currentUser) fillSupportForm() // neue Bestellung im Support-Formular auswählbar
+    showOrderDone(data.first_name, await api('shop/order.php', data))
   } catch (err) {
     document.getElementById('checkoutMessage').textContent = err.message
   } finally {
@@ -526,7 +545,7 @@ async function openOrders() {
   try {
     const { orders } = await api('shop/orders.php');
     list.innerHTML = orders.length ? orders.map(o => `<div class="order">
-      <div class="order-head"><strong>Nr. ${o.order_id}</strong><span>${new Date(o.ordered_at.replace(' ', 'T')).toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' })}</span></div>
+      <div class="order-head"><strong>Nr. ${o.order_id}</strong><span>${dateTime(o.ordered_at)}</span></div>
       ${o.items.map(i => `<div class="order-line"><span>${i.quantity} × ${esc(i.product_name)}</span><span>${money(i.unit_price * i.quantity)}</span></div>`).join('')}
       <div class="order-line"><strong>Gesamt</strong><strong>${money(o.total)}</strong></div>
       <small>${esc(o.payment_method)}</small>
@@ -576,34 +595,27 @@ document.getElementById('planForm').addEventListener('submit', async e => {
 
 // Zeilen mit gleicher Überschrift (z. B. zweimal "Wichtig") in einer Karte zeigen
 function stepCards(steps) {
-  const groups = [];
-  steps.forEach(s => {
-    const g = groups.find(g => g.label === s.label);
-    g ? g.texts.push(s.text) : groups.push({ label: s.label, texts: [s.text] })
-  });
-  return groups.map(g => `<div class="plan-step${g.label === 'Wichtig' ? ' important' : ''}">
-    <span class="step-icon">${stepIcons[g.label] || ICON_CHECK}</span>
-    <div><strong>${esc(g.label)}</strong>${g.texts.map(t => `<p>${esc(t)}</p>`).join('')}</div>
+  const groups = new Map(); // Überschrift → Texte, in der Reihenfolge des ersten Auftretens
+  steps.forEach(s => groups.has(s.label) ? groups.get(s.label).push(s.text) : groups.set(s.label, [s.text]));
+  return [...groups].map(([label, texts]) => `<div class="plan-step${label === 'Wichtig' ? ' important' : ''}">
+    <span class="step-icon">${stepIcons[label] || ICON_CHECK}</span>
+    <div><strong>${esc(label)}</strong>${texts.map(t => `<p>${esc(t)}</p>`).join('')}</div>
     </div>`).join('')
 }
 
-async function showPlan(ids, animal, pet) {
-  const result = document.getElementById('planResult');
-  const message = document.getElementById('planMessage');
-  message.textContent = '';
-  try {
-    const { plan } = await api('ernaehrungsplan/diet_plan.php?condition_ids=' + encodeURIComponent(ids.join(',')) + '&animal=' + encodeURIComponent(animal));
-    shownPlan = { condition_ids: plan.conditions.map(c => c.condition_id), animal: plan.animal, pet_name: pet };
-    const several = plan.conditions.length > 1;
-    const title = plan.conditions.map(c => esc(c.name)).join(' + ');
-    // ALLE PASSENDEN PRODUKTE in einem Bereich, jedes Produkt nur einmal, mit "Passt zu"
-    const fits = {}, order = [];
-    plan.conditions.forEach(c => c.product_ids.forEach(id => {
-      if (!fits[id]) order.push(id);
-      (fits[id] ??= []).push(c.name)
-    }));
-    const planProducts = order.map(id => products.find(p => p.product_id === id)).filter(Boolean);
-    result.innerHTML = `<div class="plan-head">
+// ALLE PASSENDEN PRODUKTE eines Plans, jedes nur einmal, mit den Krankheiten, zu denen es passt
+function planProducts(conditions) {
+  const fits = new Map(); // product_id → Namen der Krankheiten
+  conditions.forEach(c => c.product_ids.forEach(id => {
+    if (!fits.has(id)) fits.set(id, []);
+    fits.get(id).push(c.name)
+  }));
+  return [...fits].filter(([id]) => productById.has(id)).map(([id, names]) => ({ product: productById.get(id), fits: names }))
+}
+
+function planHeadHtml(plan, pet, several) {
+  const title = plan.conditions.map(c => esc(c.name)).join(' + ');
+  return `<div class="plan-head">
       <span class="plan-icon">${several ? '🩺' : esc(plan.conditions[0].icon)}</span>
       <div class="plan-head-text">
       <div class="eyebrow">Ernährungsplan · ${esc(plan.animal)}${several ? ' · ' + plan.conditions.length + ' Krankheiten' : ''}</div>
@@ -614,20 +626,47 @@ async function showPlan(ids, animal, pet) {
       <button class="btn solid" type="button" id="planSave" onclick="savePlan()"></button>
       <button class="btn" type="button" onclick="window.print()">Drucken</button>
       </div>
-      </div>
-      ${several ? `<div class="plan-combined">
+      </div>`
+}
+
+// Mehrere Krankheiten: Warnung, Kombinations-Hinweise und Sprungmarken zu den Teilplänen
+function planCombinedHtml(plan) {
+  return `<div class="plan-combined">
         <strong>${ICON_ALERT} Mehrere Krankheiten gleichzeitig</strong>
         <p>Die einzelnen Pläne können sich widersprechen. Futter nicht selbst kombinieren und nicht mehrere Diätfutter mischen. Welche Diät Vorrang hat, legt die Tierarztpraxis fest.</p>
         ${plan.notes.map(n => `<p><b>${n.names.map(esc).join(' + ')}:</b> ${esc(n.note)}</p>`).join('')}
         </div>
-        <nav class="plan-jump">${plan.conditions.map(c => `<a href="#plan-c${c.condition_id}">${esc(c.icon)} ${esc(c.name)}</a>`).join('')}</nav>` : ''}
-      ${plan.conditions.map(c => `<section class="plan-part" id="plan-c${c.condition_id}">
+        <nav class="plan-jump">${plan.conditions.map(c => `<a href="#plan-c${c.condition_id}">${esc(c.icon)} ${esc(c.name)}</a>`).join('')}</nav>`
+}
+
+function planPartsHtml(plan, several) {
+  return plan.conditions.map(c => `<section class="plan-part" id="plan-c${c.condition_id}">
         ${several ? `<h3 class="plan-part-title"><span>${esc(c.icon)}</span> ${esc(c.name)}</h3><p class="plan-goal"><strong>Ziel:</strong> ${esc(c.goal)}</p>` : ''}
         <div class="plan-steps">${stepCards(c.steps)}</div>
-        </section>`).join('')}
-      <h3 class="plan-products-title">Empfohlene Produkte für ${plan.animal === 'Hund' ? 'deinen Hund' : 'deine Katze'}</h3>
-      <div class="grid">${planProducts.map(p => several ? `<div class="plan-product">${productCard(p)}<small class="fits">Passt zu: ${fits[p.product_id].map(esc).join(', ')}</small></div>` : productCard(p)).join('') || '<div class="empty">Für diese Auswahl gibt es noch kein passendes Produkt.</div>'}</div>
-      <p class="plan-warning"><strong>Tierarztpraxis kontaktieren:</strong> Die Produkte sind Beispiele aus unserem Sortiment. Welche Diät, welche Menge und wie lange, legst du gemeinsam mit deiner Tierarztpraxis fest.</p>`;
+        </section>`).join('')
+}
+
+function planProductsHtml(plan, several) {
+  const cards = planProducts(plan.conditions).map(({ product, fits }) => several
+    ? `<div class="plan-product">${productCard(product)}<small class="fits">Passt zu: ${fits.map(esc).join(', ')}</small></div>`
+    : productCard(product)).join('');
+  return `<h3 class="plan-products-title">Empfohlene Produkte für ${plan.animal === 'Hund' ? 'deinen Hund' : 'deine Katze'}</h3>
+      <div class="grid">${cards || '<div class="empty">Für diese Auswahl gibt es noch kein passendes Produkt.</div>'}</div>`
+}
+
+async function showPlan(ids, animal, pet) {
+  const result = document.getElementById('planResult');
+  const message = document.getElementById('planMessage');
+  message.textContent = '';
+  try {
+    const { plan } = await api('ernaehrungsplan/diet_plan.php?condition_ids=' + encodeURIComponent(ids.join(',')) + '&animal=' + encodeURIComponent(animal));
+    shownPlan = { condition_ids: plan.conditions.map(c => c.condition_id), animal: plan.animal, pet_name: pet };
+    const several = plan.conditions.length > 1;
+    result.innerHTML = planHeadHtml(plan, pet, several)
+      + (several ? planCombinedHtml(plan) : '')
+      + planPartsHtml(plan, several)
+      + planProductsHtml(plan, several)
+      + '<p class="plan-warning"><strong>Tierarztpraxis kontaktieren:</strong> Die Produkte sind Beispiele aus unserem Sortiment. Welche Diät, welche Menge und wie lange, legst du gemeinsam mit deiner Tierarztpraxis fest.</p>';
     result.hidden = false;
     updatePlanSave();
     result.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -671,9 +710,9 @@ async function openPlans(data) {
     list.innerHTML = plans.length ? plans.map(p => `<div class="order saved-plan">
       <span class="plan-icon small">${p.conditions.length > 1 ? '🩺' : esc(p.conditions[0].icon)}</span>
       <div><strong>${p.pet_name ? esc(p.pet_name) + ' · ' : ''}${p.conditions.map(c => esc(c.name)).join(' + ')}</strong><br>
-      <small>${esc(p.animal)} · gespeichert am ${new Date(p.created_at.replace(' ', 'T')).toLocaleDateString('de-CH')}</small></div>
+      <small>${esc(p.animal)} · gespeichert am ${dateOnly(p.created_at)}</small></div>
       <div class="dialog-buttons">
-      <button class="btn solid" onclick="openSavedPlan('${p.conditions.map(c => c.condition_id).join(',')}', '${esc(p.animal)}', this.dataset.pet)" data-pet="${esc(p.pet_name)}">Anzeigen</button>
+      <button class="btn solid" onclick="openSavedPlan(this.dataset.ids, this.dataset.animal, this.dataset.pet)" data-ids="${p.conditions.map(c => c.condition_id).join(',')}" data-animal="${esc(p.animal)}" data-pet="${esc(p.pet_name)}">Anzeigen</button>
       <button class="btn" onclick="openPlans({ action: 'delete', plan_id: ${p.plan_id} })">Löschen</button>
       </div>
       </div>`).join('') : 'Du hast noch keine Pläne gespeichert. Erstelle einen Plan und klicke auf "Plan speichern".'
@@ -692,7 +731,6 @@ function openSavedPlan(idList, animal, pet) {
 }
 
 // SUPPORT: häufige Fragen (faq.php), Anfrage-Formular und "Meine Anfragen" (tickets.php)
-const dateTime = s => new Date(s.replace(' ', 'T')).toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' });
 
 async function loadFaq() {
   const list = document.getElementById('faqList');
@@ -721,14 +759,13 @@ async function fillSupportForm() {
   if (!currentUser) return;
   try {
     const { orders } = await api('shop/orders.php');
-    document.getElementById('spOrder').innerHTML = '<option value="">Keine</option>' + orders.map(o => `<option value="${o.order_id}">Nr. ${o.order_id} vom ${new Date(o.ordered_at.replace(' ', 'T')).toLocaleDateString('de-CH')} · ${money(o.total)}</option>`).join('');
+    document.getElementById('spOrder').innerHTML = '<option value="">Keine</option>' + orders.map(o => `<option value="${o.order_id}">Nr. ${o.order_id} vom ${dateOnly(o.ordered_at)} · ${money(o.total)}</option>`).join('');
     orderLabel.hidden = !orders.length
   } catch {}
 }
 
 document.getElementById('supportForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const v = id => document.getElementById(id).value;
   const button = document.getElementById('supportSubmit');
   const message = document.getElementById('supportMessage');
   button.disabled = true;
@@ -736,13 +773,13 @@ document.getElementById('supportForm').addEventListener('submit', async e => {
   try {
     const res = await api('support/tickets.php', {
       action: 'create',
-      name: v('spName'),
-      email: v('spEmail'),
-      category: v('spCategory'),
-      order_id: v('spOrder'),
-      subject: v('spSubject'),
-      message: v('spMessage'),
-      website: v('spWebsite'),
+      name: fieldValue('spName'),
+      email: fieldValue('spEmail'),
+      category: fieldValue('spCategory'),
+      order_id: fieldValue('spOrder'),
+      subject: fieldValue('spSubject'),
+      message: fieldValue('spMessage'),
+      website: fieldValue('spWebsite'),
       account: !!currentUser
     });
     ['spCategory', 'spOrder', 'spSubject', 'spMessage'].forEach(id => document.getElementById(id).value = '');
@@ -810,8 +847,9 @@ document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e =
 async function loadProducts() {
   try {
     products = (await api('shop/products.php')).products;
+    productById = new Map(products.map(p => [p.product_id, p]));
     // Gast-Warenkorb: Produkte entfernen, die es nicht mehr gibt.
-    Object.keys(basket).forEach(id => products.some(p => p.product_id === +id) || delete basket[id]);
+    Object.keys(basket).forEach(id => productById.has(+id) || delete basket[id]);
     render();
     productStructuredData()
   } catch (err) {
