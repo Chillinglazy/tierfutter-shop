@@ -124,6 +124,18 @@ function require_session_if_account(array $data): void {
   }
 }
 
+// NUR VORHANDENE PRODUKTE: aus {product_id: menge} die Einträge weglassen, deren Produkt es nicht gibt
+// (Gast-Bestellung, Warenkorb übernehmen). Eine Abfrage für alle Produkte statt einer pro Eintrag:
+// Sonst hält eine lange Liste erfundener Nummern den Server sekundenlang auf (5000 Einträge ≈ 8 s).
+function only_existing_products(PDO $pdo, array $items): array {
+  if (!$items) return [];
+  $rows = USE_PROCEDURES
+    ? db_call($pdo, 'sp_produkte_filtern(NULL, NULL)')[0] ?? []
+    : $pdo->query('SELECT product_id FROM products')->fetchAll();
+  $exists = array_flip(array_map('intval', array_column($rows, 'product_id')));
+  return array_filter($items, fn($id) => isset($exists[(int) $id]), ARRAY_FILTER_USE_KEY);
+}
+
 // Login durchführen: neue Session-ID, Warenkorb sicherstellen, Login protokollieren.
 function log_in(PDO $pdo, int $userId, string $name, string $email): void {
   session_regenerate_id(true);
