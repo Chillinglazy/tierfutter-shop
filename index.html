@@ -145,8 +145,11 @@
     <!-- Foto: Ayla Verschueren, Unsplash-Lizenz (siehe LIZENZEN.md) -->
     <div class="hero-art hero-frame">
      <picture>
-      <source sizes="(max-width: 1179px) 90vw, 420px" srcset="assets/hero-foto-420.webp 420w, assets/hero-foto-840.webp 840w" type="image/webp"/>
-      <img alt="Hund schaut über den Tischrand auf einen Napf mit Trockenfutter" fetchpriority="high" height="315" sizes="(max-width: 1179px) 90vw, 420px" src="assets/hero-foto-420.jpg" srcset="assets/hero-foto-420.jpg 420w, assets/hero-foto-840.jpg 840w" width="420"/>
+      <!-- TEMPO: bis 600 px ist das Foto ausgeblendet (style.css) – dort nur ein leeres 1-Pixel-Bild statt 9–57 KB laden.
+           sizes: der Rahmen ist nie breiter als 420 px (.hero-frame picture) -->
+      <source media="(max-width: 600px)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="/>
+      <source sizes="420px" srcset="assets/hero-foto-420.webp 420w, assets/hero-foto-840.webp 840w" type="image/webp"/>
+      <img alt="Hund schaut über den Tischrand auf einen Napf mit Trockenfutter" fetchpriority="high" height="315" sizes="420px" src="assets/hero-foto-420.jpg" srcset="assets/hero-foto-420.jpg 420w, assets/hero-foto-840.jpg 840w" width="420"/>
      </picture>
      <div class="bubble">
       Für deinen besten Freund.
