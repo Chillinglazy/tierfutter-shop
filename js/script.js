@@ -11,6 +11,8 @@ let currentUser = null; // {name} wenn eingeloggt
 let authMode = 'login';
 let savePlanAfterLogin = false; // "Anmelden und Plan speichern" geklickt: nach dem Login speichern
 let cartQueue = Promise.resolve(); // Warenkorb-Anfragen nacheinander senden
+let cartLoadFailed = false; // Konto-Warenkorb konnte nach dem Login nicht geladen werden
+let guestCartToMerge = {}; // Gast-Warenkorb, der beim Login noch nicht übernommen werden konnte
 const money = n => 'CHF ' + n.toFixed(2);
 // Text aus der Datenbank sicher ins HTML einsetzen (< > & " ' werden unschädlich).
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -43,9 +45,11 @@ async function api(file, data) {
 
 // ANMELDUNG ABGELAUFEN: Der Server kennt die Session nicht mehr (z. B. nach langer Pause).
 // Wieder als Gast anzeigen, damit "Anmelden" sichtbar ist; der Warenkorb liegt weiter im Konto.
+const CART_LOAD_FAILED = 'Dein Warenkorb konnte nicht geladen werden. Versuche es über das Konto-Menü mit «Warenkorb neu laden».';
 const SESSION_EXPIRED = 'Deine Anmeldung ist abgelaufen. Bitte melde dich wieder an, dein Warenkorb ist im Konto gespeichert.';
 function sessionExpired() {
   currentUser = null;
+  cartLoadFailed = false;
   basket = {};
   showUser();
   save();
@@ -268,6 +272,13 @@ const cartProducts = () => products.filter(p => basket[p.product_id]);
 
 function renderCart() {
   const items = cartProducts();
+  if (currentUser && cartLoadFailed) {
+    // Angemeldet, aber der Konto-Warenkorb fehlt: nicht "leer" melden, sondern neu laden anbieten
+    document.getElementById('cartItems').innerHTML = 'Dein Warenkorb konnte gerade nicht geladen werden. Er bleibt in deinem Konto gespeichert.<p><button class="btn" type="button" onclick="reloadCart()">Warenkorb neu laden</button></p>';
+    document.getElementById('total').textContent = '';
+    document.getElementById('orderBtn').hidden = true;
+    return
+  }
   if (!products.length && Object.keys(basket).length) {
     // Produkte konnten nicht geladen werden: nicht "leer" melden, der Warenkorb ist ja noch da
     document.getElementById('cartItems').textContent = 'Dein Warenkorb kann gerade nicht angezeigt werden, weil die Produkte nicht geladen wurden. Er bleibt gespeichert. Bitte lade die Seite später neu.';
@@ -331,9 +342,9 @@ document.getElementById('authForm').addEventListener('submit', async e => {
   button.disabled = true;
   try {
     const res = await api(reg ? 'konto/register.php' : 'konto/login.php', data);
-    await loggedIn(res.user, true);
+    const cartOk = await loggedIn(res.user, true);
     document.getElementById('auth').close();
-    toast('Hallo ' + res.user.name + ', schön, dass du da bist.');
+    if (cartOk) toast('Hallo ' + res.user.name + ', schön, dass du da bist.');
     // Kam der Login von "Anmelden und Plan speichern": den Plan jetzt wirklich speichern
     if (savePlanAfterLogin && shownPlan) savePlan();
     savePlanAfterLogin = false
@@ -345,16 +356,52 @@ document.getElementById('authForm').addEventListener('submit', async e => {
 });
 
 // Nach dem Login: Gast-Warenkorb in die Datenbank übernehmen und Header anpassen.
+// Gibt false zurück, wenn der Warenkorb nicht geladen werden konnte (der Login gilt trotzdem).
 async function loggedIn(user, mergeGuestCart) {
   currentUser = user;
+  guestCartToMerge = mergeGuestCart ? basket : {};
   showUser();
-  const guest = mergeGuestCart ? basket : {};
-  basket = (Object.keys(guest).length ? await api('shop/cart.php', { action: 'merge', items: guest }) : await api('shop/cart.php')).items;
+  try {
+    await loadAccountCart();
+    return true
+  } catch {
+    if (currentUser) toast(CART_LOAD_FAILED); // bei abgelaufener Anmeldung kam schon eine Meldung
+    return false
+  }
+}
+
+// Konto-Warenkorb vom Server holen; ein noch offener Gast-Warenkorb wird dabei übernommen.
+async function loadAccountCart() {
+  const guest = guestCartToMerge;
+  try {
+    await cartRequest(Object.keys(guest).length ? { action: 'merge', items: guest } : undefined)
+  } catch (err) {
+    cartLoadFailed = true;
+    basket = {};
+    save();
+    throw err
+  }
+  cartLoadFailed = false;
+  guestCartToMerge = {};
   try {
     localStorage.removeItem('tierfutter-cart')
   } catch {}
-  showUser();
-  save()
+}
+
+// KONTO-MENÜ "Warenkorb neu laden": hilft, wenn der Warenkorb nach dem Login nicht kam
+// (z. B. Datenbank kurz weg oder Wartung). Lädt bei Bedarf auch die Produkte nach.
+async function reloadCart() {
+  if (!currentUser) return openCart();
+  if (!products.length) await loadProducts();
+  try {
+    await loadAccountCart();
+    toast('Warenkorb neu geladen')
+  } catch (err) {
+    if (!currentUser) return; // Anmeldung abgelaufen: Meldung kam schon
+    toast(err.message)
+  }
+  if (document.getElementById('cart').open) renderCart();
+  else openCart()
 }
 
 async function logout() {
@@ -364,6 +411,7 @@ async function logout() {
     return toast(err.message)
   }
   currentUser = null;
+  cartLoadFailed = false;
   basket = {};
   showUser();
   save();

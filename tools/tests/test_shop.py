@@ -3,7 +3,7 @@ Jeder Test spielt eine Situation durch, in der ein Mensch früher allein gelasse
 import io
 from PIL import Image
 from hilfe import (Api, PASSWORT, WARTE_MS, anfragen_verzoegern, im_browser_registrieren,
-                   neues_konto, toast_text)
+                   neue_email, neues_konto, toast_text)
 
 BESTELLDATEN = {
   'first_name': 'Test', 'last_name': 'Kundin', 'email': 'bestellung@example.ch', 'phone': '079 123 45 67',
@@ -181,6 +181,40 @@ def test_warenkorb_ohne_produkte_nicht_leer(url, browser):
   seite.click('.cart-btn')
   text = seite.text_content('#cartItems')
   assert 'noch leer' not in text and 'gespeichert' in text, f'Warenkorb behauptet leer: {text!r}'
+
+
+def test_warenkorb_neu_laden_nach_login_fehler(url, browser):
+  """Warenkorb kommt beim Anmelden nicht (Datenbank kurz weg): Hinweis statt 'leer',
+  'Warenkorb neu laden' im Konto-Menü holt ihn samt Gast-Warenkorb nach."""
+  seite = browser.seite(url)
+  email = neue_email()
+  Api(url)('konto/register.php', {'name': 'Test Kundin', 'email': email, 'password': PASSWORT})
+  seite.evaluate("localStorage.setItem('tierfutter-cart', JSON.stringify({1: 2}))")
+  seite.reload()
+  seite.wait_for_load_state('networkidle')
+  fehler = lambda r: r.fulfill(status=503, content_type='application/json', body='{"error":"Wartung"}')
+  seite.route('**/api/shop/cart.php', fehler)
+  seite.click('#loginBtn')
+  seite.fill('#email', email)
+  seite.fill('#password', PASSWORT)
+  seite.click('#authSubmit')
+  seite.wait_for_timeout(WARTE_MS)
+  assert seite.is_visible('#account'), 'Anmeldung ging verloren'
+  assert not seite.is_visible('#auth'), 'Anmelde-Fenster bleibt offen, obwohl die Anmeldung geklappt hat'
+  assert 'neu laden' in toast_text(seite), f'kein Hinweis, Toast: {toast_text(seite)!r}'
+  seite.click('.cart-btn')
+  text = seite.text_content('#cartItems')
+  assert 'noch leer' not in text and 'nicht geladen' in text, f'Warenkorb behauptet leer: {text!r}'
+  assert not seite.is_visible('#orderBtn'), 'Bestellen trotz fehlendem Warenkorb möglich'
+  seite.keyboard.press('Escape')
+  seite.unroute('**/api/shop/cart.php', fehler)
+  seite.click('#accountBtn')
+  seite.click('#reloadCartBtn')
+  seite.wait_for_timeout(WARTE_MS)
+  assert seite.is_visible('#cart'), 'Warenkorb öffnet sich nach dem Neuladen nicht'
+  assert seite.text_content('#count') == '2', f'Gast-Warenkorb nicht übernommen, Zähler {seite.text_content("#count")!r}'
+  assert seite.is_visible('#orderBtn'), 'Bestellen fehlt nach dem Neuladen'
+  assert not seite.js_fehler, seite.js_fehler
 
 
 def test_unmoegliches_gewicht_erklaert(url, browser):

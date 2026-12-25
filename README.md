@@ -569,7 +569,12 @@ steht immer sichtbar über dem Formular und unter jedem Plan.
 Registrieren" zur Registrierung). Eingeloggt erscheint stattdessen ein
 Konto-Knopf mit den Anfangsbuchstaben und dem Vornamen. Er öffnet ein Menü mit
 "Meine Bestellungen", "Meine Ernährungspläne", "Meine Support-Anfragen",
-"Admin-Bereich" (nur für Admins) und "Abmelden". Das Menü schliesst mit
+"Warenkorb neu laden", "Admin-Bereich" (nur für Admins) und "Abmelden".
+"Warenkorb neu laden" hilft, wenn der Warenkorb direkt nach dem Anmelden
+nicht geladen werden konnte (z. B. Datenbank kurz weg oder Wartung beginnt
+genau dann): Die Anmeldung bleibt, der Warenkorb sagt "konnte nicht geladen
+werden" statt "leer" und bietet den Knopf auch selbst an; ein Gast-Warenkorb
+wird beim Neuladen nachträglich übernommen. Das Menü schliesst mit
 Escape, mit einem Klick daneben oder nach der Auswahl; die Pfeiltasten
 wandern durch die Einträge. Der Warenkorb zeigt die Anzahl Artikel als Zahl.
 Der Link "Admin" steht für alle unten auf der Seite.
@@ -801,13 +806,14 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
     nicht gefunden“ mit Links zurück in den Shop.
 21. Produkte: "Sortieren nach" Preis und Name; "In den Warenkorb" zeigt kurz
     "Hinzugefügt", die Zahl am Warenkorb steigt.
-22. **Automatisch** (36 Tests, beide Modi): zwei Testserver mit Test-DB
+22. **Automatisch** (38 Tests, beide Modi): zwei Testserver mit Test-DB
     (`DB_PROCEDURES` true/false), ein Konto in der Test-DB zum Admin machen, dann
     `TEST_ADMIN_EMAIL=… TEST_ADMIN_PASSWORT=… python tools/tests/run.py --url http://127.0.0.1:8101 --url http://127.0.0.1:8102`.
     Prüft u. a. abgelaufene Anmeldung (kein stilles Speichern als Gast),
     Höchstmenge 99, Plan nach dem Anmelden speichern, Doppelklicks im Plan und im
     Admin-Bereich, Bestätigung trotz geschlossenem Dialog, Meldungen über Dialogen,
-    Datenbank weg. Anleitung oben in `run.py`. **Nie gegen die echte Website.**
+    Datenbank weg, Warenkorb neu laden nach einem Ladefehler beim Anmelden.
+    Anleitung oben in `run.py`. **Nie gegen die echte Website.**
 
 ## Stored Procedures
 
