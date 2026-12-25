@@ -1,5 +1,8 @@
 # Tierfutter-Shop – Verlauf
 
+## Nachtrag 25.12.2026 (12) – Update online
+Quang: „ok hochgeladen und getestet, alles funktioniert“. Update `2026-12-25-loeschen-kompakt-animation` (39 Prozeduren, 22 Dateien) läuft online; Ordner nach `3_schon-eingespielt/` verschoben. Offen bleibt nur der spätere Test der abgelaufenen Anmeldung (30 Minuten warten).
+
 ## Nachtrag 25.12.2026 (11) – Foto im Startbereich
 Quang: „ich habe 3 Fotos im assets Ordner gespeichert“ (mit drei Unsplash-Links). Alle drei Lizenzen geprüft (Unsplash-Lizenz, kein Unsplash+). Gewählt: Hund am Tisch mit Napf (Ayla Verschueren) – hell, warm, Tier links, Trockenfutter; nicht gewählt: Katze (dunkel, Kopf abgeschnitten) und Hund mit Hemd (rohes Fleisch, Gesicht im Napf). Zugeschnitten auf 4:3, als `hero-foto-420/840` WebP und JPG mit `srcset` eingebaut, Platzhalter-Logo entfernt, `style.css?v=24`. Originale nach `archiv/foto-originale/` (gitignored; Dateien hiessen `.jpg.jpg`). Angesehen bei 1280 und 1024 px.
 
