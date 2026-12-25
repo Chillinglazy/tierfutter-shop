@@ -55,8 +55,9 @@ secrets*
 tools/optik/ausgabe/
 __pycache__/
 
-# Wartungsmodus-Schalter (Zustand auf dem Server, siehe .htaccess)
+# Wartungsmodus-Schalter und Vorschau-Schlüssel der Admins (Zustand auf dem Server, siehe .htaccess)
 wartung.an
+includes/wartung-vorschau/
 
 # Arbeitskopien der Prüf-Agenten (/alles-pruefen)
 .claude/worktrees/
