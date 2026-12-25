@@ -296,6 +296,23 @@ def test_warenkorb_api_set_und_clear(url, browser):
   assert andere('shop/cart.php')[1]['items'] == {'3': 1}, 'Leeren hat einen fremden Warenkorb getroffen'
 
 
+def test_kategorie_kacheln_filtern(url, browser):
+  """Kacheln 'Für Hunde' / 'Für Katzen' / 'Diätfutter': Anzahl stimmt, Klick filtert und setzt andere Filter zurück."""
+  seite = browser.seite(url)
+  produkte = Api(url)('shop/products.php')[1]['products']
+  seite.select_option('#taste', index=1)  # alter Filter, der zurückgesetzt werden muss
+  for nr, (feld, wert) in enumerate((('animal', 'Hund'), ('animal', 'Katze'), ('special', 'Diät'))):
+    erwartet = sum(p[feld] == wert for p in produkte)
+    kachel = seite.locator('.cat').nth(nr)
+    assert kachel.locator('.cat-count').text_content().startswith(f'{erwartet} Produkt'), kachel.text_content()
+    kachel.click()
+    seite.wait_for_timeout(300)
+    assert seite.input_value('#taste') == '', 'alter Filter bleibt nach Klick auf die Kachel stehen'
+    assert seite.locator('#products .card').count() == erwartet, f'{wert}: falsche Anzahl Karten'
+  assert seite.locator('#products .badge.is-diet').count() == erwartet, 'Diät-Karten ohne Diät-Schild'
+  assert not seite.js_fehler, seite.js_fehler
+
+
 def test_unmoegliches_gewicht_erklaert(url, browser):
   """Gewicht -5 im Filter: Hinweis auf die Zahl statt 'kein Beispielprodukt'."""
   seite = browser.seite(url)

@@ -575,6 +575,17 @@ oder Löschen. Der Hinweis, dass der Plan keine
 tierärztliche Beratung ersetzt und man die Tierarztpraxis kontaktieren soll,
 steht immer sichtbar über dem Formular und unter jedem Plan.
 
+**Gestaltung:** Kopf in einer Zeile (Logo, Navigation, Konto und Warenkorb; auf
+schmaleren Bildschirmen rutscht die Navigation in eine zweite Zeile), Startbereich mit
+Bild im abgerundeten Rahmen (vorerst das Logo, später ein Foto), darunter drei Kacheln
+"Für Hunde", "Für Katzen", "Diätfutter" mit Anzahl Produkte: ein Klick setzt den Filter
+und springt zum Sortiment. Produktkarten mit Schild (Spezialfutter, Diät in Orange),
+Pfoten-Symbol auf der gezeichneten Packung und Knopf über die ganze Breite. Der
+Warenkorb zeigt pro Produkt eine kleine Packung, Grösse und Stückpreis, Menge,
+Zeilensumme und einen Papierkorb; darunter das Total mit Anzahl Artikel. Ideen
+von hyperui.dev und colorlib.com, eigener Code; fremde Dateien stehen in
+`LIZENZEN.md`.
+
 **Kopfbereich:** Gäste sehen "Registrieren", "Anmelden" und den Warenkorb
 (auf dem Handy nur "Anmelden"; im Dialog wechselt "Noch kein Konto?
 Registrieren" zur Registrierung). Eingeloggt erscheint stattdessen ein
@@ -814,14 +825,15 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
     nicht gefunden“ mit Links zurück in den Shop.
 21. Produkte: "Sortieren nach" Preis und Name; "In den Warenkorb" zeigt kurz
     "Hinzugefügt", die Zahl am Warenkorb steigt.
-22. **Automatisch** (44 Tests, beide Modi): zwei Testserver mit Test-DB
+22. **Automatisch** (46 Tests, beide Modi): zwei Testserver mit Test-DB
     (`DB_PROCEDURES` true/false), ein Konto in der Test-DB zum Admin machen, dann
     `TEST_ADMIN_EMAIL=… TEST_ADMIN_PASSWORT=… python tools/tests/run.py --url http://127.0.0.1:8101 --url http://127.0.0.1:8102`.
     Prüft u. a. abgelaufene Anmeldung (kein stilles Speichern als Gast),
     Höchstmenge 99, Plan nach dem Anmelden speichern, Doppelklicks im Plan und im
     Admin-Bereich, Bestätigung trotz geschlossenem Dialog, Meldungen über Dialogen,
     Datenbank weg, Warenkorb neu laden nach einem Ladefehler beim Anmelden,
-    Menge eintippen (auch 0, 150, leer), Warenkorb leeren mit Rückfrage.
+    Menge eintippen (auch 0, 150, leer), Warenkorb leeren mit Rückfrage,
+    Kategorie-Kacheln (Anzahl und Filter).
     Anleitung oben in `run.py`. **Nie gegen die echte Website.**
 
 ## Stored Procedures

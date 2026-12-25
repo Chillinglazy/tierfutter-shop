@@ -2,7 +2,7 @@
 div.flavour     # Produktverpackung ist eine Zeichnung: Geschmack (Huhn …) liegt bewusst auf dem Etikett
 Zu klein | index.html | small | 7px     # Mini-Schriftzug „TIERFUTTER-SHOP“ auf der gezeichneten Verpackung (.bag small), Deko
 Zu klein | admin.html | small | 7px     # dieselbe Verpackung in der Admin-Vorschau
-Abgeschnitten | index.html | section.hero     # Deko-Kreis im Hero ragt absichtlich über den Rand (Foto 320 px geprüft, Text vollständig)
+Abgeschnitten | index.html | section.hero     # Sprechblase am Bildrahmen im Hero ragt absichtlich über den Rand (Foto 320 px geprüft, Text vollständig)
 Abgeschnitten | admin.html | section.hero     # derselbe Hero nach "Zurück zum Shop"
 admin_db.php?action=tables     # admin.html fragt vor dem Admin-Login die Tabellen ab, 401 = "bitte einloggen" (gewollt)
 status of 401 (Unauthorized)     # dieselbe 401-Meldung als Konsolen-Text
@@ -20,5 +20,5 @@ A.skip-link|#inhalt     # „Zum Inhalt springen“ ist absichtlich ausserhalb d
 | span#avatar.avatar /     # dito (Konto-Knopf im festen Kopfbereich)
 | span#count.cart-count     # dito (Warenkorb-Zahl im festen Kopfbereich)
 | span.cart-label /     # dito (Warenkorb-Knopf im festen Kopfbereich)
-Verdeckt | index.html | span.tag über http     # Etikett einer Produktkarte gleitet beim Scrollen unter das Logo im festen Kopfbereich
+Verdeckt | index.html | span.badge über http     # Schild einer Produktkarte gleitet beim Scrollen unter das Logo im festen Kopfbereich
 p#supportNote.demo | Konto-Menü     # normaler Umbruch am Bindestrich

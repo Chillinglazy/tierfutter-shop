@@ -276,19 +276,19 @@ header .brand img {
   border-color: var(--green)
 }
 
+/* Navigation steht im Kopf zwischen Logo und Knöpfen (breite Bildschirme in einer Zeile) */
 nav {
+  flex: 1;
   display: flex;
   justify-content: center;
-  gap: 28px;
-  padding: 8px 16px;
-  border-top: 0;
-  font-size: 13px
+  gap: 24px;
+  font-size: 14px
 }
 
 main {
   max-width: 1280px;
   margin: auto;
-  padding: 0 32px
+  padding: 16px 32px 0
 }
 
 .hero {
@@ -339,32 +339,100 @@ h1 em {
   padding-bottom: 56px
 }
 
-.hero-art:before {
-  content: '';
-  position: absolute;
-  width: 250px;
-  height: 250px;
-  background: #d6e5ce;
-  border-radius: 50%
+/* Rahmen fürs Foto (bis das Foto da ist: Logo auf weichem Verlauf) */
+.hero-frame picture {
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 4 / 3;
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+  background: radial-gradient(circle at 50% 45%, #f4f8f1 0, #d6e5ce 70%);
+  box-shadow: 0 14px 34px rgba(36, 78, 60, .12);
+  overflow: hidden
 }
 
 .hero-art img {
   width: 240px;
   height: 240px;
   object-fit: contain;
-  position: relative;
-  transform: rotate(-5deg)
+  position: relative
 }
 
 .bubble {
   position: absolute;
   bottom: 0;
-  right: 0;
+  right: -6px;
   background: white;
   padding: 15px 20px;
   border-radius: 16px;
   font-size: 12px;
   box-shadow: 0 5px 20px #254e3c09
+}
+
+.categories {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-top: 16px
+}
+
+.cat {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+  color: var(--green);
+  text-align: left;
+  transition: border-color .15s, box-shadow .2s, transform .2s
+}
+
+.cat-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--mint)
+}
+
+.cat-text {
+  flex: 1;
+  min-width: 0
+}
+
+.cat-text strong {
+  display: block;
+  font-size: 16px
+}
+
+.cat-count {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted)
+}
+
+.cat-arrow {
+  flex: none;
+  color: #73916c;
+  transition: transform .2s
+}
+
+@media (hover: hover) {
+  .cat:hover {
+    border-color: #b9cbb2;
+    box-shadow: 0 8px 20px rgba(36, 78, 60, .08);
+    transform: translateY(-2px)
+  }
+
+  .cat:hover .cat-arrow {
+    transform: translateX(3px)
+  }
 }
 
 .perks {
@@ -485,16 +553,24 @@ input::placeholder {
   justify-content: center
 }
 
-.tag {
+.badge {
   position: absolute;
   /* liegt über der gezeichneten Packung, auch auf schmalen Karten */
   z-index: 1;
-  left: 14px;
-  top: 14px;
-  background: #ffffffc9;
-  font-size: 10px;
-  border-radius: 15px;
-  padding: 6px 10px
+  left: 12px;
+  top: 12px;
+  background: #ffffffd9;
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 5px 10px
+}
+
+/* Diätfutter: oranges Schild (nur nach Rücksprache mit der Tierarztpraxis) */
+.badge.is-diet {
+  background: #fbe7dc;
+  color: #9a4517
 }
 
 .bag {
@@ -531,8 +607,12 @@ input::placeholder {
 }
 
 .bag .animal {
-  font-size: 36px;
-  margin: 8px
+  margin: 10px 0 6px
+}
+
+.bag .animal svg {
+  width: 34px;
+  height: 34px
 }
 
 .bag .flavour {
@@ -556,7 +636,14 @@ input::placeholder {
 
 .card h3 {
   font-size: 16px;
-  margin: 9px 0
+  margin: 8px 0 2px
+}
+
+/* Kurzer Satz zum Produkt (Feld tag) */
+.claim {
+  margin: 0 0 6px;
+  font: italic 13px Georgia, serif;
+  color: #73916c
 }
 
 .desc {
@@ -573,12 +660,15 @@ input::placeholder {
 }
 
 .price-line strong {
-  font-size: 17px
+  font-size: 18px
 }
 
 .add {
+  width: 100%;
+  margin-top: 10px;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   min-height: 40px;
   padding: 0 14px;
@@ -694,12 +784,108 @@ dialog .btn {
 }
 
 .cart-row {
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  grid-template-areas:
+    "thumb info remove"
+    "thumb qty line";
+  align-items: center;
+  gap: 8px 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line)
+}
+
+.cart-thumb {
+  grid-area: thumb;
+  align-self: start;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px 8px 12px 12px;
+  /* kleine Packung in der Farbe des Produkts */
+  background: var(--bag);
+  color: #faf9ee
+}
+
+.cart-info {
+  grid-area: info;
+  min-width: 0
+}
+
+.cart-info small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px
+}
+
+.cart-row .qty {
+  grid-area: qty
+}
+
+.cart-line {
+  grid-area: line;
+  justify-self: end;
+  font-weight: 600;
+  white-space: nowrap
+}
+
+.cart-remove {
+  grid-area: remove;
+  justify-self: end;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted)
+}
+
+.cart-remove:hover {
+  background: #f7e9e5;
+  color: var(--danger)
+}
+
+/* Total rechtsbündig unter einer feinen Linie */
+#total {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  padding: 15px 0;
-  border-bottom: 1px solid var(--line);
-  gap: 12px
+  align-items: baseline;
+  font-size: 15px
+}
+
+#total:empty {
+  display: none
+}
+
+#total strong {
+  font-size: 20px
+}
+
+#total small {
+  color: var(--muted)
+}
+
+.cart-buttons {
+  justify-content: flex-end;
+  align-items: center
+}
+
+/* "Weiter stöbern" als Textlink neben dem Hauptknopf */
+.link-btn {
+  margin-top: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  background: none;
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px
+}
+
+.link-btn:hover {
+  color: #73916c
 }
 
 .qty {
@@ -1754,6 +1940,26 @@ dialog[open]::backdrop {
   }
 }
 
+/* Kopf: unter 1180 px passt nicht alles in eine Zeile, die Navigation rutscht darunter */
+@media(max-width:1179px) {
+  /* Kopf mit Navigationszeile ist höher: Sprungmarken entsprechend tiefer */
+  html {
+    scroll-padding-top: 124px
+  }
+
+  header {
+    flex-wrap: wrap;
+    row-gap: 4px
+  }
+
+  nav {
+    order: 3;
+    flex-basis: 100%;
+    padding: 4px 0 2px;
+    font-size: 13px
+  }
+}
+
 @media(max-width:900px) {
   .choice-grid.conditions {
     grid-template-columns: repeat(2, 1fr)
@@ -1829,6 +2035,13 @@ dialog[open]::backdrop {
     gap: 4px;
     padding: 0 8px
   }
+
+  /* Warenkorb: Mengenzeile beginnt unter dem Packungsbild, damit Menge und Summe Platz haben */
+  .cart-row {
+    grid-template-areas:
+      "thumb info remove"
+      "qty qty line"
+  }
 }
 
 @media(max-width:600px) {
@@ -1837,15 +2050,8 @@ dialog[open]::backdrop {
     display: none
   }
 
-  /* Produktkarten: Preis oben, Knopf über die ganze Breite */
-  .price-line {
-    flex-wrap: wrap;
-    gap: 8px
-  }
-
+  /* Schmale Karten: Knopftext bleibt in einer Zeile */
   .add {
-    width: 100%;
-    justify-content: center;
     padding: 0 8px;
     white-space: nowrap
   }
@@ -1894,7 +2100,7 @@ dialog[open]::backdrop {
   nav {
     justify-content: flex-start;
     gap: 22px;
-    padding: 8px 16px;
+    padding: 2px 0;
     overflow-x: auto;
     white-space: nowrap;
     scrollbar-width: none;
@@ -1923,7 +2129,7 @@ dialog[open]::backdrop {
   }
 
   main {
-    padding: 0 16px
+    padding: 12px 16px 0
   }
 
   .hero {
@@ -1935,11 +2141,6 @@ dialog[open]::backdrop {
     margin-top: 20px
   }
 
-  .hero-art:before {
-    width: 230px;
-    height: 230px
-  }
-
   .bubble {
     right: 5px
   }
@@ -1948,6 +2149,36 @@ dialog[open]::backdrop {
     gap: 10px;
     font-size: 10px;
     text-align: center
+  }
+
+  /* Kategorien: drei kleine Kacheln nebeneinander, Symbol über dem Text */
+  .categories {
+    gap: 8px;
+    margin-top: 12px
+  }
+
+  .cat {
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 6px;
+    text-align: center
+  }
+
+  .cat-icon {
+    width: 40px;
+    height: 40px
+  }
+
+  .cat-text strong {
+    font-size: 13px
+  }
+
+  .cat-count {
+    font-size: 11px
+  }
+
+  .cat-arrow {
+    display: none
   }
 
   .fields {

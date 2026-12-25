@@ -19,8 +19,8 @@
   <meta content="Futter nach Tier, Alter und Gewicht finden und einen kostenlosen Ernährungsplan erstellen." property="og:description"/>
   <meta content="https://tierfutter-shop.alwaysdata.net/" property="og:url"/>
   <meta content="https://tierfutter-shop.alwaysdata.net/assets/og-bild.jpg" property="og:image"/>
-  <link href="css/style.css?v=22" rel="stylesheet"/>
-  <script defer="" src="js/script.js?v=17">
+  <link href="css/style.css?v=23" rel="stylesheet"/>
+  <script defer="" src="js/script.js?v=18">
   </script>
   <!-- SEO: Angaben zum Geschäft für Suchmaschinen (schema.org). Produkte ergänzt script.js nach dem Laden. -->
   <script type="application/ld+json">
@@ -48,6 +48,23 @@
      </small>
     </span>
    </a>
+   <nav aria-label="Bereiche der Seite">
+    <a href="#ernaehrungsplan">
+     Ernährungsplan
+    </a>
+    <a href="#finder">
+     Futter finden
+    </a>
+    <a href="#sortiment">
+     Unser Sortiment
+    </a>
+    <a href="#support">
+     Support
+    </a>
+    <a href="#kontakt">
+     Kontakt
+    </a>
+   </nav>
    <div class="actions">
     <button class="text-btn" id="registerBtn" onclick="openAuth('register')" type="button">
      Registrieren
@@ -110,23 +127,6 @@
    </div>
   </header>
   </div>
-  <nav aria-label="Bereiche der Seite">
-   <a href="#ernaehrungsplan">
-    Ernährungsplan
-   </a>
-   <a href="#finder">
-    Futter finden
-   </a>
-   <a href="#sortiment">
-    Unser Sortiment
-   </a>
-   <a href="#support">
-    Support
-   </a>
-   <a href="#kontakt">
-    Kontakt
-   </a>
-  </nav>
   <main id="inhalt" tabindex="-1">
    <section aria-labelledby="hero-title" class="hero">
     <div>
@@ -152,7 +152,8 @@
       </a>
      </div>
     </div>
-    <div class="hero-art">
+    <!-- PLATZHALTER: Sobald assets/hero-foto.jpg da ist, ersetzt das Foto hier das Logo (Rahmen bleibt). -->
+    <div class="hero-art hero-frame">
      <picture>
       <source srcset="assets/logo-480.webp" type="image/webp"/>
       <img alt="Glücklicher Hund und Katze am Futternapf" fetchpriority="high" height="320" src="assets/logo-480.png" width="320"/>
@@ -165,6 +166,33 @@
       </strong>
      </div>
     </div>
+   </section>
+   <!-- KATEGORIEN: Klick setzt den Filter und springt zum Sortiment (showCategory in script.js) -->
+   <section aria-label="Kategorien" class="categories">
+    <button class="cat" data-animal="Hund" data-special="" onclick="showCategory(this)" type="button">
+     <span class="cat-icon"><svg aria-hidden="true" height="26" viewbox="0 0 24 24" width="26"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M7.5 9.5a2.5 2.5 0 1 1 1.8-4.2L14.7 10.7a2.5 2.5 0 1 1 4.2 1.8 2.5 2.5 0 1 1-1.8 4.2l-5.4-5.4a2.5 2.5 0 1 1-4.2-1.8z"></path></g></svg></span>
+     <span class="cat-text">
+      <strong>Für Hunde</strong>
+      <small class="cat-count">Trocken-, Nassfutter und Snacks</small>
+     </span>
+     <svg aria-hidden="true" class="cat-arrow" height="18" viewbox="0 0 24 24" width="18"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>
+    </button>
+    <button class="cat" data-animal="Katze" data-special="" onclick="showCategory(this)" type="button">
+     <span class="cat-icon"><svg aria-hidden="true" height="26" viewbox="0 0 24 24" width="26"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 12c3-4.5 8-6 12.5-3.5L20 5v14l-4.5-3.5C11 18 6 16.5 3 12z"></path><circle cx="8" cy="11.2" r=".9"></circle></g></svg></span>
+     <span class="cat-text">
+      <strong>Für Katzen</strong>
+      <small class="cat-count">Trocken-, Nassfutter und Snacks</small>
+     </span>
+     <svg aria-hidden="true" class="cat-arrow" height="18" viewbox="0 0 24 24" width="18"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>
+    </button>
+    <button class="cat" data-animal="" data-special="Diät" onclick="showCategory(this)" type="button">
+     <span class="cat-icon"><svg aria-hidden="true" height="26" viewbox="0 0 24 24" width="26"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 19c8 0 14-6 14-14-8 0-14 5-14 13v1zm0 0l7-7"></path></g></svg></span>
+     <span class="cat-text">
+      <strong>Diätfutter</strong>
+      <small class="cat-count">Nach Rücksprache mit der Tierarztpraxis</small>
+     </span>
+     <svg aria-hidden="true" class="cat-arrow" height="18" viewbox="0 0 24 24" width="18"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>
+    </button>
    </section>
    <ul class="perks">
     <li>
@@ -589,12 +617,12 @@
    <p class="demo" id="cartNote">
     Als Gast wird der Warenkorb auf diesem Gerät gespeichert. Du kannst auch ohne Konto bestellen.
    </p>
-   <div class="dialog-buttons">
+   <div class="dialog-buttons cart-buttons">
+    <button class="link-btn" onclick="document.querySelector('#cart').close()" type="button">
+     Weiter stöbern
+    </button>
     <button class="btn solid" id="orderBtn" onclick="openCheckout()" type="button">
      Jetzt bestellen
-    </button>
-    <button class="btn" onclick="document.querySelector('#cart').close()" type="button">
-     Weiter stöbern
     </button>
    </div>
   </dialog>
