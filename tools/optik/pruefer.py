@@ -133,7 +133,8 @@ def main():
       if zustand != 'gast' and not email: continue
       for gname in a.groessen.split(','):
         w, h = GROESSEN[gname]
-        ctx = br.new_context(viewport={'width': w, 'height': h}, locale='de-CH')
+        # reduced_motion: keine Scroll-/Einblend-Animationen während der Prüfung (sonst Zufallsbefunde „Nicht klickbar“)
+        ctx = br.new_context(viewport={'width': w, 'height': h}, locale='de-CH', reduced_motion='reduce')
         pg = ctx.new_page()
         konsole = []
         pg.on('console', lambda m: m.type == 'error' and konsole.append(m.text))

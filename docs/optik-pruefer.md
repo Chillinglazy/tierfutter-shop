@@ -10,6 +10,7 @@ Werkzeug: `tools/optik/pruefer.py` (Python + Playwright). Agent-Beschreibung: `.
 - Misst: Überlauf, Abgeschnitten, Wort getrennt, Ausserhalb, Überlappt (Textflächen), Verdeckt (schwebender Kasten über einem Bild), Zu klein (< 9 px), Fehler (Konsole, HTTP ≥ 400, kaputte Bilder).
 - Ergebnis in `tools/optik/ausgabe/` (nicht in git): `bericht.txt`, Fotos, `uebersicht-N.png` (Übersichtsblätter zum Ansehen).
 - Gewollte Befunde stehen mit Grund in `tools/optik/bekannt.txt`.
+- Läuft mit „Bewegung reduzieren“ (`reduced_motion='reduce'`): Scroll- und Einblend-Animationen würden sonst Zufallsbefunde „Nicht klickbar“ erzeugen. „Nicht klickbar“ für „Zum Inhalt springen“ ist gewollt (Link erscheint erst mit Tab).
 
 ## So startet man ihn (im Claude-Cloud-Rechner)
 ```bash

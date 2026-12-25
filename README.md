@@ -161,6 +161,7 @@ tierfutter-shop/
 ├── includes/           PHP-Dateien, die nur eingebunden werden (gesperrt)
 ├── database/           SQL-Skripte für Workbench und phpMyAdmin (gesperrt)
 ├── tools/optik/        Optik-Prüfer (klickt alles an, findet optische Fehler; nicht hochladen)
+├── tools/tests/        Automatische Funktions-Tests (nur gegen eine Test-Datenbank; nicht hochladen)
 ├── docs/               Projekt-Konzept, Anleitung Optik-Prüfer (nicht hochladen)
 ├── archiv/             Sicherungen und alte Dateien (nicht hochladen)
 ├── .claude/agents/     KI-Agent „Optik-Prüfer“
@@ -218,7 +219,7 @@ VS-Code-Datei sowie versteckte Dateien und Ordner wie `.git` und
 | `api/admin/admin_login.php` | Admin-Login für die Datenbankverwaltung: prüft Passwort und Rolle `admin`, setzt den Admin-Zugang in der Session; `logout` beendet ihn |
 | `api/admin/admin_db.php` | Nur für Admins: Tabellen und Zeilen lesen (GET), Zeilen, Tabellen und Spalten ändern (POST mit CSRF-Token) |
 | `api/admin/sql_editor.php` | Nur für Admins: Liste der Prozeduren `sp_…` (GET), genau einen `CALL`-Befehl ausführen und alle Ergebnisse zurückgeben (POST mit CSRF-Token) |
-| `includes/config.php` | PDO-Verbindung, Session-Einstellungen, gemeinsame Hilfsfunktionen |
+| `includes/config.php` | PDO-Verbindung, Session-Einstellungen, gemeinsame Hilfsfunktionen (auch die Prüfungen für Name, E-Mail und Passwort, die Registrierung, Bestellung, Support und SQL-Editor teilen; `require_session_if_account()`) |
 | `includes/support.php` | Gemeinsame Regeln für den Support: Kategorien, Status, Grenzen, Nachricht speichern, verständliche Meldung, wenn Tabellen/Prozeduren fehlen |
 | `includes/config.local.example.php` | Vorlage für die Datenbank-Zugangsdaten |
 | `includes/config.local.php` | Eigene Zugangsdaten (nicht in Git, aus der Vorlage erstellen) |
@@ -688,6 +689,10 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
   `tf_vorschau=1` zeigt nur den Shop während der Wartung; es gibt keine Rechte.
 - **Fehlerseiten** verraten nichts über den Server: gesperrte Adressen (403)
   sehen aus wie „nicht gefunden“.
+- **Abgelaufene Anmeldung:** Zeigt der Browser den Kunden noch als angemeldet
+  (`account: true`), die Session ist aber abgelaufen, lehnen `order.php` und
+  `tickets.php` mit 401 ab, statt still als Gast zu speichern; die Seite zeigt
+  „Deine Anmeldung ist abgelaufen“ und wieder den Knopf *Anmelden*.
 - **Datenbankverwaltung nur für Admins:** Der Link *Admin* unten auf der Seite ist für alle
   sichtbar (Admins finden ihn auch im Konto-Menü), führt aber zuerst zum Admin-Login (`api/admin/admin_login.php`). Der
   prüft Passwort **und** Rolle `admin` und setzt erst dann den Admin-Zugang in
@@ -796,6 +801,13 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
     nicht gefunden“ mit Links zurück in den Shop.
 21. Produkte: "Sortieren nach" Preis und Name; "In den Warenkorb" zeigt kurz
     "Hinzugefügt", die Zahl am Warenkorb steigt.
+22. **Automatisch** (36 Tests, beide Modi): zwei Testserver mit Test-DB
+    (`DB_PROCEDURES` true/false), ein Konto in der Test-DB zum Admin machen, dann
+    `TEST_ADMIN_EMAIL=… TEST_ADMIN_PASSWORT=… python tools/tests/run.py --url http://127.0.0.1:8101 --url http://127.0.0.1:8102`.
+    Prüft u. a. abgelaufene Anmeldung (kein stilles Speichern als Gast),
+    Höchstmenge 99, Plan nach dem Anmelden speichern, Doppelklicks im Plan und im
+    Admin-Bereich, Bestätigung trotz geschlossenem Dialog, Meldungen über Dialogen,
+    Datenbank weg. Anleitung oben in `run.py`. **Nie gegen die echte Website.**
 
 ## Stored Procedures
 
