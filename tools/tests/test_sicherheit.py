@@ -8,14 +8,18 @@ Die Apache-Kopie muss dieselbe Test-DB nutzen wie der erste --url-Server.
 Hinweis: Ein Lauf zählt pro Testserver 21 falsche Passwörter für die IP 127.0.0.1. Die Sperre pro IP
 greift bei 100 in 15 Minuten (LOGIN_MAX_FEHLER_IP): nach etwa 5 Läufen in 15 Minuten kurz warten.
 """
-import json, os, secrets, urllib.error, urllib.request
+import json, os, secrets, time, urllib.error, urllib.request
 from hilfe import Api, PASSWORT, neue_email, neues_konto
-from test_admin import ADMIN_EMAIL, admin_api
+from test_admin import ADMIN_EMAIL, ADMIN_PASSWORT, admin_api
 
 LOGIN_MAX_FEHLER_EMAIL = 10      # gleich wie in includes/config.php (pro IP: 100)
 MAX_JSON_BYTES = 256 * 1024      # gleich wie in includes/config.php
 MAX_CART_LINES = 100             # gleich wie in includes/config.php
 APACHE = os.environ.get('TEST_APACHE_URL', '').rstrip('/')
+# Testserver mit kurzer Leerlauf-Grenze: in seiner config.local.php steht
+# define('SESSION_IDLE_SECONDS', 3); (echt: 30 Minuten). Ohne TEST_LEERLAUF_URL werden diese Tests übersprungen.
+LEERLAUF = os.environ.get('TEST_LEERLAUF_URL', '').rstrip('/')
+LEERLAUF_S = 3
 
 
 def roh(url, daten=None, header=None, methode=None):
@@ -178,6 +182,47 @@ def test_sql_editor_nur_ein_call(url, browser):
 
 
 # ---------------------------------------------------------------------------
+# Nur mit TEST_LEERLAUF_URL: Abmeldung nach Leerlauf
+
+def test_leerlauf_meldet_ab(url, browser):
+  """Kunde macht länger als die Leerlauf-Grenze nichts → abgemeldet (401), Warenkorb bleibt im Konto."""
+  if not LEERLAUF:
+    return
+  api = Api(LEERLAUF)
+  email = neues_konto(api)
+  assert api('shop/cart.php', {'action': 'add', 'product_id': 1, 'quantity': 2})[0] == 200
+  time.sleep(LEERLAUF_S + 1.5)
+  status, antwort = api('shop/cart.php')
+  assert status == 401, f'nach Leerlauf noch angemeldet: {status} {antwort}'
+  assert api('konto/session.php')[1].get('user') is None
+  status, _ = api('konto/login.php', {'email': email, 'password': PASSWORT})
+  assert status == 200
+  assert api('shop/cart.php')[1]['items'] == {'1': 2}, 'Warenkorb muss im Konto bleiben'
+
+
+def test_aktiv_bleibt_angemeldet(url, browser):
+  """Wer regelmässig etwas macht, bleibt angemeldet, auch länger als die Grenze insgesamt."""
+  if not LEERLAUF:
+    return
+  api = Api(LEERLAUF)
+  neues_konto(api)
+  for _ in range(3):
+    time.sleep(LEERLAUF_S / 2)
+    status, antwort = api('shop/cart.php')
+    assert status == 200, f'trotz Aktivität abgemeldet: {status} {antwort}'
+
+
+def test_admin_leerlauf_meldet_ab(url, browser):
+  """Auch der Admin-Bereich meldet nach Leerlauf ab."""
+  if not LEERLAUF or not ADMIN_EMAIL:
+    return
+  api = Api(LEERLAUF)
+  assert api('admin/admin_login.php', {'email': ADMIN_EMAIL, 'password': ADMIN_PASSWORT})[0] == 200
+  assert api('admin/admin_db.php?action=tables')[0] == 200
+  time.sleep(LEERLAUF_S + 1.5)
+  assert api('admin/admin_db.php?action=tables')[0] == 401
+
+
 # Nur mit Apache (TEST_APACHE_URL): .htaccess-Regeln
 
 GESPERRT = ['/.git/config', '/.gitignore', '/.htaccess', '/README.md', '/STAND.md', '/includes/config.php',

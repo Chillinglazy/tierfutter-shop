@@ -1,5 +1,8 @@
 # Tierfutter-Shop – Verlauf
 
+## Nachtrag 25.12.2026 (17) – Abmeldung nach 30 Minuten Leerlauf
+Quang testete live: nach 30 Minuten noch angemeldet („es hat nix passiert“) – PHP räumt Sessions bei alwaysdata nicht so früh weg. Quang: „ja, bau die Abmeldung nach 30 Minuten ein“. `end_idle_session()` in `includes/config.php` (nach `session_start()`): `last_activity` in der Session, nach `SESSION_IDLE_SECONDS` (30 Min.) werden die Session-Daten geleert und die ID erneuert; `session.gc_maxlifetime` mindestens so lang. Gilt für Shop und Admin. Tests mit eigener Kopie (Grenze 3 s, `TEST_LEERLAUF_URL`): Kunde abgemeldet + Warenkorb bleibt, aktiv bleibt angemeldet, Admin abgemeldet (mit altem Code rot). Im Browser geprüft: Meldung „Deine Anmeldung ist abgelaufen“, Knopf Anmelden. 118 grün. Update `2026-12-25-leerlauf` (nur `includes/config.php`).
+
 ## Nachtrag 25.12.2026 (16) – HTTPS erzwungen
 Quang: „HTTPS ist eingeschaltet“ (alwaysdata-Panel → Sites → SSL → Force HTTPS). Damit gibt es keine unverschlüsselten Aufrufe mehr; Session-Cookie ist Secure.
 

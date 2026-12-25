@@ -17,7 +17,7 @@ Stand: 25.12.2026
 
 ## Offen
 ### Als Nächstes
-- [ ] **Quang (später):** einmal als Kunde anmelden, ca. 30 Minuten warten, dann „In den Warenkorb“: Es muss „Deine Anmeldung ist abgelaufen“ mit Knopf „Anmelden“ erscheinen (live nicht von hier prüfbar).
+- [ ] **Nutzer:** Update `2026-12-25-leerlauf` einspielen (nur `includes/config.php`), dann als Kunde anmelden, Shop-Tab 31 Minuten in Ruhe lassen, „In den Warenkorb“ → „Deine Anmeldung ist abgelaufen“ + Knopf „Anmelden“. Danach Ordner nach `3_schon-eingespielt/`.
 - [ ] **Nutzer (optional):** Website bei der Google Search Console anmelden und `sitemap.xml` einreichen (optional, beschleunigt das Finden).
 - [ ] `database/update_ernaehrungsplan.sql` enthält noch MariaDB-only `ALTER … IF [NOT] EXISTS` → MySQL-8-tauglich machen.
 - [ ] Admin-Rollen bei alwaysdata setzt der Nutzer selbst im SQL-Editor der Website: `CALL sp_rolle_aendern(<user_id>, 'admin');` (Aiyana und Dmitri müssen sich zuerst im Shop registrieren).
@@ -27,6 +27,7 @@ Stand: 25.12.2026
 - [ ] „Passwort vergessen“ (optional, falls Zeit bleibt).
 
 ## Erledigt zuletzt (max. 10, älteres → verlauf.md)
+- ✅ 25.12. Abmeldung nach 30 Minuten ohne Aktivität (Shop und Admin), weil die Server-Aufräumung bei alwaysdata zu selten läuft (Quangs Test: nach 30 Min. noch angemeldet); 3 Tests, 118 grün; Update `2026-12-25-leerlauf` bereit.
 - ✅ 25.12. HTTPS im alwaysdata-Panel erzwungen (Quang): `http://` leitet immer auf `https://` um; HSTS aus `.htaccess` greift damit.
 - ✅ 25.12. Löschfristen für IP-Adressen: Login-Protokoll nach 6 Monaten löschen, Support-IP nach 1 Tag leeren (bei jedem Login und beim Support-Aufräumen, 2 neue Prozeduren → 41), in `datenschutz.html`; Test `test_datenschutz.py`, 112 grün.
 - ✅ 25.12. /alles-pruefen mit Daten-Sicherheit (5 Prüfer + Clean Code): Anmelde-Bremse (10 Fehlversuche pro E-Mail / 100 pro IP in 15 Min.), Wartung nicht mehr per selbst gesetztem Cookie umgehbar, Sicherheits-Kopfzeilen + mehr gesperrte Dateien in `.htaccess`, Session-Fixation-Schutz, Grenzen 256 KB / 100 Zeilen; zwei Fenster bestellen nur Angezeigtes, Gast-Warenkorb zwischen Tabs, 8 Sackgassen weg; 7 Optik-Fehler mit langen Texten; Riesen-Listen 8 s → 0,03 s, Handy lädt das versteckte Foto nicht mehr, Konto erscheint eine Server-Runde früher. 110 Tests grün (beide Modi + Apache). Neuer Agent `sicherheits-pruefer`.

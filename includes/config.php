@@ -65,12 +65,32 @@ function is_https(): bool {
 // strict_mode: Eine vom Browser erfundene Session-ID wird nicht übernommen (Schutz vor Session-Fixation).
 ini_set('session.use_strict_mode', '1');
 ini_set('session.use_only_cookies', '1');
+// LEERLAUF-ABMELDUNG: Wer so lange nichts macht, ist danach abgemeldet (Shop und Admin-Bereich).
+// config.local.php darf den Wert überschreiben (nur für Tests, z. B. 3 Sekunden).
+if (!defined('SESSION_IDLE_SECONDS')) define('SESSION_IDLE_SECONDS', 30 * 60);
+// Der Server darf die Session nicht vorher wegräumen.
+ini_set('session.gc_maxlifetime', (string) max(SESSION_IDLE_SECONDS, (int) ini_get('session.gc_maxlifetime')));
 session_set_cookie_params([
   'httponly' => true,
   'samesite' => 'Strict',
   'secure' => is_https(),
 ]);
 session_start();
+end_idle_session();
+
+// Angemeldet und länger als SESSION_IDLE_SECONDS keine Anfrage → abmelden (Daten der Session leeren,
+// neue ID). Die Anfrage läuft dann als Gast weiter: require_login() antwortet 401, die Seite zeigt
+// „Deine Anmeldung ist abgelaufen“. Der Warenkorb bleibt im Konto gespeichert.
+function end_idle_session(): void {
+  if (empty($_SESSION['user_id'])) return;
+  $last = (int) ($_SESSION['last_activity'] ?? time());
+  if (time() - $last > SESSION_IDLE_SECONDS) {
+    $_SESSION = [];
+    session_regenerate_id(true);
+    return;
+  }
+  $_SESSION['last_activity'] = time();
+}
 
 // Antwort als JSON senden und Skript beenden.
 function json_response(array $data, int $status = 200): never {
@@ -175,6 +195,7 @@ function log_in(PDO $pdo, int $userId, string $name, string $email): void {
   $_SESSION['user_id'] = $userId;
   $_SESSION['name'] = $name;
   $_SESSION['email'] = $email; // zum Vorausfüllen des Bestellformulars
+  $_SESSION['last_activity'] = time(); // Start für die Leerlauf-Abmeldung
 
   if (USE_PROCEDURES) {
     db_call($pdo, 'sp_login_protokollieren(?, ?)', [$userId, $_SERVER['REMOTE_ADDR'] ?? null]);
