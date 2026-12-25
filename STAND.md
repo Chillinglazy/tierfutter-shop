@@ -4,7 +4,7 @@ Stand: 25.12.2026
 ## Jetzt
 - Shop läuft live **nur bei alwaysdata**: https://tierfutter-shop.alwaysdata.net (Plan Free, PHP 8, MariaDB). PHP ruft die 35 Stored Procedures aus `database/procedures.sql` auf (`DB_PROCEDURES = true`). Upload-Paket: `online-upload-alwaysdata/` (lokal, nicht in git), geordnet in `1_naechstes-update/`, `2_neuinstallation/`, `3_schon-eingespielt/` (Übersicht `LIESMICH.md`).
 - Support: Menüpunkt „Support“ mit FAQ und Anfrage-Formular (auch Gäste), „Support-Anfragen“ im Admin-Bereich. Online seit 25.12.
-- Neu 25.12. (lokal fertig und getestet, **online noch nicht eingespielt**, ein gemeinsames Update): ganze Seite auf Produktions-Niveau (fester Kopf, Sortieren, „In den Warenkorb“ mit Bestätigung, Linien-Symbole statt Zierzeichen, SEO mit strukturierten Daten/robots/sitemap, Logo 760 KB → wenige KB), Wartungsmodus (Admin-Knopf oder `wartung.an`) mit freundlicher Wartungsseite, Seite „nicht gefunden“ statt 404. Dazu Kopfbereich mit Konto-Menü (Bestellungen, Ernährungspläne, Support-Anfragen, Admin-Bereich, Abmelden), Warenkorb mit Zahl, oranger Punkt + Zahl bei neuer Support-Antwort (Spalte `support_tickets.customer_unread`, 2 neue Prozeduren), Wechsel Anmelden/Registrieren im Dialog, Link „Admin“ unten auf der Seite.
+- Online seit 25.12. (von Quang eingespielt, SQL importiert, Wartung danach beendet): ganze Seite auf Produktions-Niveau (fester Kopf, Sortieren, „In den Warenkorb“ mit Bestätigung, Linien-Symbole statt Zierzeichen, SEO mit strukturierten Daten/robots/sitemap, Logo 760 KB → wenige KB), Wartungsmodus (Admin-Knopf oder `wartung.an`) mit freundlicher Wartungsseite, Seite „nicht gefunden“ statt 404. Dazu Kopfbereich mit Konto-Menü (Bestellungen, Ernährungspläne, Support-Anfragen, Admin-Bereich, Abmelden), Warenkorb mit Zahl, oranger Punkt + Zahl bei neuer Support-Antwort (Spalte `support_tickets.customer_unread`, 2 neue Prozeduren), Wechsel Anmelden/Registrieren im Dialog, Link „Admin“ unten auf der Seite.
 - Admin-Bereich (`admin.html`) mit Datenbankverwaltung, SQL-Editor (nur `CALL sp_…`) und Support. Admins: Quang, Aiyana, Dmitri.
 - Lokale Testwerkzeuge: PHP 8.3 portable in `C:\Users\qhuyn\tools\php83` (Details in CLAUDE.md).
 - Lokal: MySQL 8 + Workbench für die Datenbank; die Website läuft nur online.
@@ -15,7 +15,6 @@ Stand: 25.12.2026
 
 ## Offen
 ### Als Nächstes
-- [ ] **Nutzer:** Update einspielen nach `online-upload-alwaysdata/1_naechstes-update/2026-12-25-produktion-wartung/ANLEITUNG.md` (enthält auch Konto-Menü und Antwort-Zahl). Danach Ordner nach `3_schon-eingespielt/`.
 - [ ] **Nutzer (nach dem Upload):** Website bei der Google Search Console anmelden und `sitemap.xml` einreichen (optional, beschleunigt das Finden).
 - [ ] `database/update_ernaehrungsplan.sql` enthält noch MariaDB-only `ALTER … IF [NOT] EXISTS` → MySQL-8-tauglich machen.
 - [ ] Admin-Rollen bei alwaysdata setzt der Nutzer selbst im SQL-Editor der Website: `CALL sp_rolle_aendern(<user_id>, 'admin');` (Aiyana und Dmitri müssen sich zuerst im Shop registrieren).
@@ -25,6 +24,7 @@ Stand: 25.12.2026
 - [ ] „Passwort vergessen“ (optional, falls Zeit bleibt).
 
 ## Erledigt zuletzt (max. 10, älteres → verlauf.md)
+- ✅ 25.12. Update „Produktion + Wartung“ online eingespielt (Quang); Wartungsmodus über FileZilla und Admin-Knopf funktioniert live.
 - ✅ 25.12. Ganze Seite auf Produktions-Niveau + SEO, Wartungsmodus und freundliche Fehlerseiten; getestet auf Apache (wie alwaysdata) und mit dem Optik-Prüfer.
 - ✅ 25.12. Kopfbereich neu (Konto-Menü, Warenkorb-Zahl, Handy 320/390 px in einer Zeile), Zahl bei neuen Support-Antworten, getestet in beiden Modi + Ausfall-Test; Upload-Paket neu geordnet.
 - ✅ 25.12. Support-Update vom 12.12. ist online (Quang).
@@ -34,4 +34,3 @@ Stand: 25.12.2026
 - ✅ 12.12. Admin-Team (Quang, Aiyana, Dmitri) in README und `update_admin.sql` dokumentiert, ohne E-Mail-Adressen.
 - ✅ 11.12. Projekt-Grundordnung angelegt (STAND, ENTSCHEIDE, verlauf, archiv, AGENTS, docs/projekt-konzept.md, Optik-Prüfer).
 - ✅ 11.12. Optik-Prüfer erster Lauf: 3 Fehler repariert (AGB-Titel auf 320 px, Admin „Neue Tabelle“ auf dem Handy, Sprechblase über dem Logo), danach 0 Befunde.
-- ✅ 27.11. SQL-Editor im Admin: Klartext-Passwort wird gehasht, Prozedur `sp_rolle_aendern` (PR #14).

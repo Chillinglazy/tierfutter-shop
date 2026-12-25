@@ -1,5 +1,8 @@
 # Tierfutter-Shop – Verlauf
 
+## Nachtrag 25.12.2026 (3) – Update online
+Quang hat das gemeinsame Update eingespielt: Wartung per FileZilla (`wartung.aus` → `wartung.an`), SQL in phpMyAdmin, alle Dateien hochgeladen (66 erfolgreiche Übertragungen), im Admin-Bereich getestet und „Wartung beenden“ geklickt. Der Wartungsmodus läuft damit auch auf alwaysdata. Upload-Ordner nach `3_schon-eingespielt/`.
+
 ## Nachtrag 25.12.2026 (2) – Produktions-Niveau, SEO, Wartungsmodus
 Wunsch: ganze Seite auf Produktions-Niveau, wirklich benutzerfreundlich, SEO, und beim Bearbeiten keine „404“ für Kunden, sondern eine freundliche Wartungsmeldung. Umgesetzt: fester Kopfbereich, „Zum Inhalt springen“, Fokusrahmen, Zierzeichen (↗ ♡ ♧ ⌂ ↺ ✓ ⚠️) durch Linien-Symbole ersetzt, Produktknopf „In den Warenkorb“ mit Bestätigung, Sortieren nach Preis/Name, gleich hohe Karten, Schliessen-Knöpfe als Symbol, Hinweisleiste mit echten Vorteilen. SEO: Titel/Beschreibung, `de-CH`, canonical, Open Graph, schema.org PetStore + Produkte (ItemList), `robots.txt`, `sitemap.xml`, Überschriften-Reihenfolge (Fusszeile ohne h4, Filter als h2). Tempo: Logo 763 KB → 3–37 KB (PNG/WebP), Browser-Cache 30 Tage, Komprimierung. Wartung: `wartung.html` (503 + Retry-After), `404.html` (auch für 403), `api/wartung.php`, Admin-Schalter `api/admin/wartung.php` mit Vorschau-Cookie, Fallback `wartung.aus`/`wartung.an`. Admin: Login ohne Schloss-Emoji, Knöpfe „SQL-Editor (CALL)“/„Support-Anfragen“, gemeinsame `callAdmin()` statt doppelter Fetch-Funktionen. Getestet mit Apache 2.4 + PHP-CGI + MariaDB (wie alwaysdata): Wartung an/aus, Ausnahmen, Vorschau-Cookie, CSRF/Login-Schutz, Fehlerseiten; Browser 320/390/1280 px; Optik-Prüfer.
 
@@ -31,3 +34,4 @@ Optik-Prüfer gebaut (`tools/optik/pruefer.py`, Anleitung `docs/optik-pruefer.md
 ## Aus STAND.md verschoben (25.12.2026)
 - ✅ 27.11. API-Dateien nach Thema in Unterordner sortiert (PR #12).
 - ✅ 27.11. PHP ruft Stored Procedures mit `CALL` auf, Schalter `DB_PROCEDURES` (PR #13).
+- ✅ 27.11. SQL-Editor im Admin: Klartext-Passwort wird gehasht, Prozedur `sp_rolle_aendern` (PR #14).
