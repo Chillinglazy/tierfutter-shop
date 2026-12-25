@@ -11,6 +11,7 @@ config.local.php
 !update_admin.sql
 !update_utf8mb4.sql
 !update_support.sql
+!update_support_ungelesen.sql
 !procedures.sql
 
 # Logs und temporäre Dateien
@@ -32,6 +33,8 @@ EER-Diagramm.png
 
 # Altes Upload-Paket InfinityFree, archiviert (enthält echte Zugangsdaten)
 archiv/online-upload-infinityfree/
+# Alte Teile des alwaysdata-Upload-Pakets (Stand bis 12.12.2026), nur lokal
+archiv/online-upload-alwaysdata-alt/
 
 # Upload-Paket für alwaysdata (config.local.php mit echten Zugangsdaten)
 online-upload-alwaysdata/

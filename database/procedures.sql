@@ -1,4 +1,4 @@
--- Tierfutter-Shop – Stored Procedures (33 Prozeduren)
+-- Tierfutter-Shop – Stored Procedures (35 Prozeduren)
 -- Die Abläufe des Shops als gespeicherte Prozeduren (Stored Procedures).
 -- Zum Zeigen und Ausprobieren in MySQL Workbench (MySQL 8) bzw. MariaDB.
 -- MySQL Workbench: Datei öffnen → Blitz-Symbol (ganzes Skript ausführen).
@@ -56,6 +56,8 @@ DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_nachricht;
 DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_liste;
 DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_verlauf;
 DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_status;
+DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_ungelesen;
+DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_gelesen;
 
 DELIMITER $$
 
@@ -513,7 +515,7 @@ END$$
 -- Beispiel: CALL sp_support_meine(1);
 CREATE PROCEDURE tierfutter_shop.sp_support_meine(IN p_user_id INT UNSIGNED)
 BEGIN
-  SELECT t.ticket_id, t.order_id, t.category, t.subject, t.status, t.created_at, t.updated_at,
+  SELECT t.ticket_id, t.order_id, t.category, t.subject, t.status, t.customer_unread, t.created_at, t.updated_at,
          m.message_id, m.sender, m.message, m.created_at AS message_at
   FROM support_tickets t
   JOIN support_messages m ON m.ticket_id = t.ticket_id
@@ -524,6 +526,7 @@ END$$
 -- SUPPORT: Nachricht zu einer Anfrage schreiben.
 -- p_sender 'kunde': nur zur eigenen Anfrage; eine erledigte Anfrage wird wieder 'offen'.
 -- p_sender 'support': Antwort eines Admins; eine offene Anfrage wird 'in Bearbeitung'.
+-- customer_unread: nach einer Support-Antwort 1 (Zahl beim Kunden), nach einer Kunden-Nachricht 0.
 -- Beispiel: CALL sp_support_nachricht(1, 2, 'support', 'Danke für deine Nachricht …');
 CREATE PROCEDURE tierfutter_shop.sp_support_nachricht(
   IN p_ticket_id INT UNSIGNED, IN p_user_id INT UNSIGNED,
@@ -548,11 +551,26 @@ BEGIN
   VALUES (p_ticket_id, p_sender, p_user_id, p_message);
   UPDATE support_tickets
   SET updated_at = NOW(),
+      customer_unread = (p_sender = 'support'),
       status = CASE
         WHEN p_sender = 'kunde' AND status = 'erledigt' THEN 'offen'
         WHEN p_sender = 'support' AND status = 'offen' THEN 'in Bearbeitung'
         ELSE status END
   WHERE ticket_id = p_ticket_id;
+END$$
+
+-- SUPPORT: Anzahl eigener Anfragen mit ungelesener Support-Antwort (Zahl im Header).
+-- Beispiel: CALL sp_support_ungelesen(1);
+CREATE PROCEDURE tierfutter_shop.sp_support_ungelesen(IN p_user_id INT UNSIGNED)
+BEGIN
+  SELECT COUNT(*) AS anzahl FROM support_tickets WHERE user_id = p_user_id AND customer_unread = 1;
+END$$
+
+-- SUPPORT: Der Kunde hat "Meine Anfragen" geöffnet → alle eigenen Antworten gelten als gelesen.
+-- Beispiel: CALL sp_support_gelesen(1);
+CREATE PROCEDURE tierfutter_shop.sp_support_gelesen(IN p_user_id INT UNSIGNED)
+BEGIN
+  UPDATE support_tickets SET customer_unread = 0 WHERE user_id = p_user_id AND customer_unread = 1;
 END$$
 
 -- SUPPORT (Admin): Liste der Anfragen mit Anzahl Nachrichten. p_status NULL = alle.

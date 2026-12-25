@@ -81,7 +81,10 @@ function save() {
   if (!currentUser) try {
     localStorage.setItem('tierfutter-cart', JSON.stringify(basket))
   } catch {}
-  document.getElementById('count').textContent = '(' + Object.values(basket).reduce((a, b) => a + b, 0) + ')'
+  const count = document.getElementById('count');
+  const items = Object.values(basket).reduce((a, b) => a + b, 0);
+  count.textContent = items;
+  count.classList.toggle('is-zero', items === 0)
 }
 
 function toast(text) {
@@ -158,9 +161,15 @@ function openAuth(mode) {
   document.getElementById('nameLabel').style.display = reg ? 'block' : 'none';
   document.getElementById('name').required = reg;
   document.getElementById('password').autocomplete = reg ? 'new-password' : 'current-password';
-  document.getElementById('authSubmit').textContent = reg ? 'Registrieren' : 'Einloggen';
-  document.getElementById('auth').showModal()
+  document.getElementById('authSubmit').textContent = reg ? 'Registrieren' : 'Anmelden';
+  document.getElementById('authSwitchText').textContent = reg ? 'Schon ein Konto?' : 'Noch kein Konto?';
+  document.getElementById('authSwitch').textContent = reg ? 'Anmelden' : 'Registrieren';
+  const auth = document.getElementById('auth');
+  if (!auth.open) auth.showModal()
 }
+
+// Im Dialog zwischen Anmelden und Registrieren wechseln.
+document.getElementById('authSwitch').addEventListener('click', () => openAuth(authMode === 'register' ? 'login' : 'register'));
 document.getElementById('authForm').addEventListener('submit', async e => {
   e.preventDefault();
   const reg = authMode === 'register';
@@ -209,21 +218,101 @@ async function logout() {
   toast('Bis bald!')
 }
 
-// HEADER: Name des eingeloggten Users oder Login-Buttons anzeigen.
+// HEADER: Konto-Menü des eingeloggten Users oder Anmelde-Knöpfe anzeigen.
 function showUser() {
-  const info = document.getElementById('userInfo');
-  info.textContent = currentUser ? 'Hallo, ' + currentUser.name : '';
-  info.hidden = !currentUser;
-  document.getElementById('logoutBtn').hidden = !currentUser;
-  document.getElementById('ordersBtn').hidden = !currentUser;
-  document.getElementById('plansBtn').hidden = !currentUser;
-  document.getElementById('ticketsBtn').hidden = !currentUser;
+  const name = currentUser ? String(currentUser.name || '').trim() : '';
+  closeAccountMenu();
+  document.getElementById('account').hidden = !currentUser;
+  document.getElementById('userInfo').textContent = name.split(/\s+/)[0];
+  document.getElementById('accountFull').textContent = name;
+  document.getElementById('avatar').textContent = initials(name);
+  document.getElementById('adminBtn').hidden = !(currentUser && currentUser.admin);
+  loadUnread();
   updatePlanSave();
   fillSupportForm();
   document.getElementById('registerBtn').hidden = !!currentUser;
   document.getElementById('loginBtn').hidden = !!currentUser;
   document.getElementById('cartNote').textContent = currentUser ? 'Dein Warenkorb ist in deinem Konto gespeichert.' : 'Als Gast wird der Warenkorb auf diesem Gerät gespeichert. Du kannst auch ohne Konto bestellen.'
 }
+
+// SUPPORT-ANTWORTEN: Zahl ungelesener Antworten am Konto-Knopf und bei "Meine Support-Anfragen".
+// Fällt die Abfrage aus (z. B. Datenbank-Update fehlt), bleibt die Zahl einfach weg.
+async function loadUnread() {
+  if (!currentUser) return setUnread(0);
+  try {
+    setUnread((await api('support/tickets.php?unread=1')).unread)
+  } catch {
+    setUnread(0)
+  }
+}
+
+function setUnread(count) {
+  const n = Math.max(0, parseInt(count, 10) || 0);
+  const badge = document.getElementById('ticketsCount');
+  badge.textContent = n;
+  badge.hidden = n === 0;
+  document.getElementById('accountDot').hidden = n === 0;
+  document.getElementById('accountBtn').setAttribute('aria-label',
+    'Konto-Menü' + (n ? ', ' + n + (n === 1 ? ' neue Antwort' : ' neue Antworten') + ' vom Support' : ''))
+}
+
+// Wer den Tab wieder öffnet, sieht inzwischen eingegangene Antworten.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') loadUnread()
+});
+
+// Anfangsbuchstaben für den runden Konto-Knopf ("Quang Huynh Minh" → "QM").
+function initials(name) {
+  const parts = name.split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  const last = parts.length > 1 ? parts[parts.length - 1][0] : '';
+  return (parts[0][0] + last).toUpperCase()
+}
+
+// KONTO-MENÜ: öffnen/schliessen, schliesst bei Klick daneben und mit Escape.
+function toggleAccountMenu() {
+  const menu = document.getElementById('accountMenu');
+  if (menu.hidden) openAccountMenu();
+  else closeAccountMenu()
+}
+
+function openAccountMenu() {
+  document.getElementById('accountMenu').hidden = false;
+  document.getElementById('accountBtn').setAttribute('aria-expanded', 'true');
+  document.querySelector('#accountMenu [role=menuitem]').focus()
+}
+
+function closeAccountMenu() {
+  document.getElementById('accountMenu').hidden = true;
+  document.getElementById('accountBtn').setAttribute('aria-expanded', 'false')
+}
+
+// Menüeintrag ausführen und das Menü dabei schliessen.
+function runMenuItem(action) {
+  closeAccountMenu();
+  action()
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('#account')) closeAccountMenu()
+});
+
+document.addEventListener('keydown', e => {
+  const menu = document.getElementById('accountMenu');
+  if (menu.hidden) return;
+  if (e.key === 'Escape') {
+    closeAccountMenu();
+    document.getElementById('accountBtn').focus();
+    return
+  }
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  // Pfeiltasten wandern durch die sichtbaren Einträge.
+  const items = [...menu.querySelectorAll('[role=menuitem]:not([hidden])')];
+  const step = e.key === 'ArrowDown' ? 1 : -1;
+  const next = (items.indexOf(document.activeElement) + step + items.length) % items.length;
+  items[next].focus();
+  e.preventDefault()
+});
 
 // BESTELLEN: Formular öffnen, bei eingeloggten Usern Name und E-Mail vorausfüllen.
 function openCheckout() {
@@ -512,19 +601,27 @@ async function openTickets(data) {
   }
   try {
     const { tickets } = await api('support/tickets.php', data);
-    list.innerHTML = tickets.length ? tickets.map((t, i) => `<details class="order ticket"${i === 0 ? ' open' : ''}>
-      <summary class="order-head"><strong>Nr. ${t.ticket_id} · ${esc(t.subject)}</strong><span class="status status-${esc(t.status.replace(' ', '-'))}">${esc(t.status)}</span></summary>
+    list.innerHTML = tickets.length ? tickets.map((t, i) => `<details class="order ticket${t.unread ? ' unread' : ''}"${i === 0 || t.unread ? ' open' : ''}>
+      <summary class="order-head"><strong>Nr. ${t.ticket_id} · ${esc(t.subject)}</strong>${t.unread ? '<span class="new-tag">Neue Antwort</span>' : ''}<span class="status status-${esc(t.status.replace(' ', '-'))}">${esc(t.status)}</span></summary>
       <small>${esc(t.category)}${t.order_id ? ' · Bestellung Nr. ' + t.order_id : ''} · gestellt am ${dateTime(t.created_at)}</small>
       ${t.messages.map(m => `<div class="msg msg-${esc(m.sender)}"><small>${m.sender === 'support' ? 'Support' : 'Du'} · ${dateTime(m.created_at)}</small><p>${esc(m.message)}</p></div>`).join('')}
       <form class="ticket-reply" data-ticket="${t.ticket_id}">
       <label>Weitere Nachricht<textarea maxlength="2000" required rows="3"></textarea></label>
       <button class="btn solid" type="submit">Nachricht senden</button>
       </form>
-      </details>`).join('') : 'Du hast noch keine Support-Anfragen. Stelle eine Frage im Bereich «Support» weiter unten auf der Seite.'
+      </details>`).join('') : 'Du hast noch keine Support-Anfragen. Stelle eine Frage im Bereich «Support» weiter unten auf der Seite.';
+    if (tickets.some(t => t.unread)) markTicketsRead()
   } catch (err) {
     if (data) throw err;
     list.textContent = err.message
   }
+}
+
+// Die Antworten sind jetzt sichtbar → als gelesen speichern, Zahl im Header weg.
+async function markTicketsRead() {
+  try {
+    setUnread((await api('support/tickets.php', { action: 'read' })).unread)
+  } catch {}
 }
 
 document.getElementById('ticketsList').addEventListener('submit', async e => {

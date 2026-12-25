@@ -384,6 +384,7 @@ CREATE TABLE support_tickets (
   category   VARCHAR(30)  NOT NULL,
   subject    VARCHAR(120) NOT NULL,
   status     VARCHAR(20)  NOT NULL DEFAULT 'offen',
+  customer_unread TINYINT(1) NOT NULL DEFAULT 0,
   ip_address VARCHAR(45)  NULL,
   created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
