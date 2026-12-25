@@ -15,3 +15,10 @@ div#accountMenu.account-menu über     # offenes Konto-Menü liegt absichtlich �
 | button#logoutBtn /     # Einträge des offenen Konto-Menüs liegen über dem Seiteninhalt (Dropdown, Foto geprüft)
 | button#plansBtn /     # dito
 | strong#accountFull /     # dito (Name oben im offenen Konto-Menü)
+A.skip-link|#inhalt     # „Zum Inhalt springen“ ist absichtlich ausserhalb des Bildes, bis man es mit Tab erreicht
+| BARGEN · SCHAFFHAUSEN /     # fester Kopfbereich (sticky): beim Scrollen gleitet der Inhalt darunter
+| span#avatar.avatar /     # dito (Konto-Knopf im festen Kopfbereich)
+| span#count.cart-count     # dito (Warenkorb-Zahl im festen Kopfbereich)
+| span.cart-label /     # dito (Warenkorb-Knopf im festen Kopfbereich)
+Verdeckt | index.html | span.tag über http     # Etikett einer Produktkarte gleitet beim Scrollen unter das Logo im festen Kopfbereich
+p#supportNote.demo | Konto-Menü     # normaler Umbruch am Bindestrich

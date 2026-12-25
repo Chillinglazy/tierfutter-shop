@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de-CH">
  <head>
   <meta charset="utf-8"/>
   <meta content="width=device-width, initial-scale=1" name="viewport"/>
@@ -7,9 +7,10 @@
   <title>
    Datenbankverwaltung · Tierfutter-Shop
   </title>
-  <link href="css/style.css?v=8" rel="stylesheet"/>
-  <link href="css/admin.css?v=5" rel="stylesheet"/>
-  <script defer="" src="js/admin.js?v=7">
+  <link href="assets/logo-96.png" rel="icon" type="image/png"/>
+  <link href="css/style.css?v=14" rel="stylesheet"/>
+  <link href="css/admin.css?v=6" rel="stylesheet"/>
+  <script defer="" src="js/admin.js?v=8">
   </script>
  </head>
  <body>
@@ -18,7 +19,7 @@
   </div>
   <header>
    <a class="brand" href="index.html">
-    <img alt="Tierfutter Logo mit Hund und Katze" src="assets/logo.png"/>
+    <img alt="" height="66" src="assets/logo-192.png" width="66"/>
     <span>
      tierfutter-shop
      <small>
@@ -33,7 +34,7 @@
      Admin abmelden
     </button>
     <a class="btn" href="index.html">
-     ← Zurück zum Shop
+     Zum Shop
     </a>
    </div>
   </header>
@@ -41,7 +42,7 @@
   <!-- ADMIN-LOGIN: erscheint, solange kein gültiger Admin-Login besteht -->
   <main class="admin-denied" hidden="" id="denied">
    <h1>
-    🔒 Admin-Login
+    Admin-Login
    </h1>
    <p>
     Die Datenbankverwaltung ist nur für Administratoren. Bitte mit E-Mail und
@@ -57,7 +58,7 @@
      <input autocomplete="current-password" id="loginPassword" maxlength="72" required="" type="password"/>
     </label>
     <button class="btn solid" type="submit">
-     Als Admin einloggen
+     Als Admin anmelden
     </button>
     <p id="loginMessage" role="status">
     </p>
@@ -67,11 +68,21 @@
   <main class="admin" hidden="" id="adminMain">
    <!-- TABELLENLISTE -->
    <aside class="admin-side">
+    <!-- WARTUNGSMODUS: Kunden sehen wartung.html (api/admin/wartung.php, Schalter-Datei wartung.an) -->
+    <div class="maint" hidden="" id="maintBox">
+     <p class="maint-title">
+      Wartungsmodus
+     </p>
+     <p id="maintState">
+     </p>
+     <button class="btn" id="maintToggle" type="button">
+     </button>
+    </div>
     <button class="btn sql-open" id="sqlOpen" onclick="openSqlEditor()" type="button">
-     ▶ SQL-Editor (CALL)
+     SQL-Editor (CALL)
     </button>
     <button class="btn sql-open" id="supportOpen" onclick="openSupport()" type="button">
-     ✉ Support
+     Support-Anfragen
      <span class="support-badge" hidden="" id="supportCount">
      </span>
     </button>
@@ -126,7 +137,7 @@
        <textarea autocomplete="off" id="sqlInput" maxlength="5000" placeholder="CALL sp_umsatz_pro_produkt();" rows="6" spellcheck="false"></textarea>
        <div class="admin-buttons">
         <button class="btn solid" id="sqlRun" type="button">
-         ▶ Ausführen
+         Ausführen
         </button>
         <button class="btn" id="sqlClear" type="button">
          Leeren

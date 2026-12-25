@@ -32,6 +32,12 @@ async function api(file, data) {
 }
 
 // PRODUKTKARTE: gleiche Darstellung im Sortiment und im Ernährungsplan.
+// SYMBOLE (Linien-Icons statt Emojis, erben die Textfarbe)
+const svg = path => `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+const ICON_CART = svg('<path d="M5 8h14l-1.2 11.1a2 2 0 0 1-2 1.9H8.2a2 2 0 0 1-2-1.9L5 8zM9 8V6a3 3 0 0 1 6 0v2"/>');
+const ICON_CHECK = svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>');
+const ICON_ALERT = svg('<path d="M12 4l9 16H3L12 4z"/><path d="M12 10v4M12 17.2v.1"/>');
+
 function productCard(p) {
   return `<article class="card" data-product-id="${p.product_id}">
   <div class="product-art" style="--tint:${esc(p.tint)};--bag:${esc(p.color)}">
@@ -50,7 +56,7 @@ function productCard(p) {
   <p class="desc">${esc(p.description)}</p>
   <div class="price-line">
   <strong>${money(p.price)}</strong>
-  <button class="add" onclick="add(${p.product_id})" aria-label="${esc(p.name)} zum Warenkorb hinzufügen">+</button>
+  <button class="add" type="button" onclick="add(${p.product_id}, this)" aria-label="${esc(p.name)} in den Warenkorb legen">${ICON_CART}<span>In den Warenkorb</span></button>
   </div>
   </div>
   </article>`
@@ -62,13 +68,42 @@ function render() {
 
   const list = products.filter(p => (!vals.animal || p.animal === vals.animal) && (!vals.type || p.food_type === vals.type) && (!vals.special || p.special === vals.special) && (!vals.taste || p.taste === vals.taste) && (!vals.age || (+vals.age >= p.age_min && +vals.age <= p.age_max)) && (!vals.weight || (+vals.weight >= p.weight_min && +vals.weight <= p.weight_max)));
 
-  document.getElementById('resultCount').textContent = list.length + ' Produkte entdecken';
+  sortProducts(list, document.getElementById('sort').value);
+  document.getElementById('resultCount').textContent = list.length === 1 ? '1 Produkt' : list.length + ' Produkte';
 
   document.getElementById('products').innerHTML = list.map(productCard).join('') || '<div class="empty">Für diese Auswahl gibt es noch kein Beispielprodukt.<br>Probiere andere Filter oder setze die Auswahl zurück.</div>';
 
   document.getElementById('filterInfo').textContent = vals.age || vals.weight ? 'Beispielauswahl nach Alter und Gewicht – keine Fütterungsempfehlung.' : 'Dein nächstes Lieblingsfutter wartet schon.'
 }
 ids.forEach(id => document.getElementById(id).addEventListener('input', render));
+document.getElementById('sort').addEventListener('change', render);
+
+// SORTIEREN: '' = Reihenfolge aus der Datenbank (Empfehlung)
+function sortProducts(list, by) {
+  const byName = (a, b) => a.name.localeCompare(b.name, 'de');
+  if (by === 'preis-auf') list.sort((a, b) => a.price - b.price || byName(a, b));
+  if (by === 'preis-ab') list.sort((a, b) => b.price - a.price || byName(a, b));
+  if (by === 'name') list.sort(byName)
+}
+
+// SEO: Produkte als strukturierte Daten (schema.org) für Suchmaschinen, einmal nach dem Laden
+function productStructuredData() {
+  const data = {
+    '@context': 'https://schema.org', '@type': 'ItemList', name: 'Tierfutter-Sortiment',
+    itemListElement: products.map((p, i) => ({
+      '@type': 'ListItem', position: i + 1,
+      item: {
+        '@type': 'Product', name: p.name, description: p.description, category: p.animal + ' · ' + p.food_type,
+        brand: { '@type': 'Brand', name: 'Tierfutter-Shop' },
+        offers: { '@type': 'Offer', price: Number(p.price).toFixed(2), priceCurrency: 'CHF', availability: 'https://schema.org/InStock' }
+      }
+    }))
+  };
+  const tag = document.createElement('script');
+  tag.type = 'application/ld+json';
+  tag.textContent = JSON.stringify(data);
+  document.head.appendChild(tag)
+}
 
 // FILTER: Alle Eingaben zurücksetzen.
 function resetFilters() {
@@ -105,7 +140,7 @@ function cartRequest(data) {
   return cartQueue
 }
 
-async function add(id) {
+async function add(id, button) {
   if (currentUser) {
     try {
       await cartRequest({ action: 'add', product_id: id })
@@ -116,7 +151,24 @@ async function add(id) {
     basket[id] = Math.min((basket[id] || 0) + 1, 99);
     save()
   }
-  toast('♡ Zum Warenkorb hinzugefügt')
+  const product = products.find(p => p.product_id === id);
+  toast((product ? '«' + product.name + '»' : 'Produkt') + ' liegt im Warenkorb');
+  if (button) showAdded(button)
+}
+
+// RÜCKMELDUNG am Knopf: kurz "Hinzugefügt" mit Häkchen, danach wieder normal
+const ADDED_MS = 1600; // so lange bleibt die Bestätigung stehen
+function showAdded(button) {
+  const label = button.querySelector('span');
+  button.classList.add('added');
+  button.querySelector('svg').outerHTML = ICON_CHECK;
+  label.textContent = 'Hinzugefügt';
+  clearTimeout(button.addedTimer);
+  button.addedTimer = setTimeout(() => {
+    button.classList.remove('added');
+    button.querySelector('svg').outerHTML = ICON_CART;
+    label.textContent = 'In den Warenkorb'
+  }, ADDED_MS)
 }
 
 function change(id, n) {
@@ -184,7 +236,7 @@ document.getElementById('authForm').addEventListener('submit', async e => {
     const res = await api(reg ? 'konto/register.php' : 'konto/login.php', data);
     await loggedIn(res.user, true);
     document.getElementById('auth').close();
-    toast('♡ Hallo ' + res.user.name + '!')
+    toast('Hallo ' + res.user.name + ', schön, dass du da bist.')
   } catch (err) {
     document.getElementById('authMessage').textContent = err.message
   } finally {
@@ -362,7 +414,7 @@ document.getElementById('checkoutForm').addEventListener('submit', async e => {
     basket = {};
     save();
     e.target.hidden = true;
-    document.getElementById('checkoutDoneText').textContent = '♡ Danke, ' + data.first_name + '! Deine Bestellung Nr. ' + res.order_id + ' über ' + money(res.total) + ' ist eingegangen.';
+    document.getElementById('checkoutDoneText').textContent = 'Danke, ' + data.first_name + '! Deine Bestellung Nr. ' + res.order_id + ' über ' + money(res.total) + ' ist eingegangen.';
     document.getElementById('checkoutDone').hidden = false
   } catch (err) {
     document.getElementById('checkoutMessage').textContent = err.message
@@ -389,7 +441,14 @@ async function openOrders() {
   }
 }
 // ERNÄHRUNGSPLAN: Krankheiten als Kacheln (Mehrfachauswahl), Plan von diet_plan.php holen und anzeigen.
-const stepIcons = { Futter: '🥣', Tagesablauf: '🕒', Leckerlis: '🍪', Vermeiden: '🚫', Kontrolle: '📋', Wichtig: '⚠️' };
+const stepIcons = {
+  Futter: svg('<path d="M4 11h16a8 8 0 0 1-16 0zM8 7c0-1.5 1-2 1-3M12 7c0-1.5 1-2 1-3M16 7c0-1.5 1-2 1-3"/>'),
+  Tagesablauf: svg('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>'),
+  Leckerlis: svg('<path d="M7 9a2.5 2.5 0 1 1 3-3l4 4a2.5 2.5 0 1 1 3 3 2.5 2.5 0 1 1-3 3l-4-4a2.5 2.5 0 1 1-3-3z"/>'),
+  Vermeiden: svg('<circle cx="12" cy="12" r="8"/><path d="M6.5 6.5l11 11"/>'),
+  Kontrolle: svg('<path d="M9 4h6v3H9zM7 5.5H5.5V20h13V5.5H17M9 13l2 2 4-4"/>'),
+  Wichtig: ICON_ALERT
+};
 let shownPlan = null; // {condition_ids, animal, pet_name} des angezeigten Plans
 
 async function loadConditions() {
@@ -398,7 +457,7 @@ async function loadConditions() {
     const { conditions } = await api('ernaehrungsplan/diet_plan.php');
     box.innerHTML = conditions.map(c => `<label class="choice">
       <input name="planCondition" type="checkbox" value="${c.condition_id}">
-      <span><b class="choice-icon">${esc(c.icon)}</b><strong>${esc(c.name)}</strong><small>${esc(c.goal)}</small><em class="choice-check">✓ gewählt</em></span>
+      <span><b class="choice-icon">${esc(c.icon)}</b><strong>${esc(c.name)}</strong><small>${esc(c.goal)}</small><em class="choice-check">${ICON_CHECK} gewählt</em></span>
       </label>`).join('')
   } catch (err) {
     box.innerHTML = '<p class="demo">' + esc(err.message) + '</p>'
@@ -428,7 +487,7 @@ function stepCards(steps) {
     g ? g.texts.push(s.text) : groups.push({ label: s.label, texts: [s.text] })
   });
   return groups.map(g => `<div class="plan-step${g.label === 'Wichtig' ? ' important' : ''}">
-    <span class="step-icon">${stepIcons[g.label] || '•'}</span>
+    <span class="step-icon">${stepIcons[g.label] || ICON_CHECK}</span>
     <div><strong>${esc(g.label)}</strong>${g.texts.map(t => `<p>${esc(t)}</p>`).join('')}</div>
     </div>`).join('')
 }
@@ -462,7 +521,7 @@ async function showPlan(ids, animal, pet) {
       </div>
       </div>
       ${several ? `<div class="plan-combined">
-        <strong>⚠️ Mehrere Krankheiten gleichzeitig</strong>
+        <strong>${ICON_ALERT} Mehrere Krankheiten gleichzeitig</strong>
         <p>Die einzelnen Pläne können sich widersprechen. Futter nicht selbst kombinieren und nicht mehrere Diätfutter mischen. Welche Diät Vorrang hat, legt die Tierarztpraxis fest.</p>
         ${plan.notes.map(n => `<p><b>${n.names.map(esc).join(' + ')}:</b> ${esc(n.note)}</p>`).join('')}
         </div>
@@ -485,14 +544,14 @@ async function showPlan(ids, animal, pet) {
 // Speichern-Knopf: eingeloggt speichern, sonst zuerst einloggen.
 function updatePlanSave() {
   const button = document.getElementById('planSave');
-  if (button) button.textContent = currentUser ? '♡ Plan speichern' : 'Einloggen und Plan speichern';
+  if (button) button.textContent = currentUser ? 'Plan speichern' : 'Anmelden und Plan speichern';
 }
 
 async function savePlan() {
   if (!currentUser) return openAuth('login');
   try {
     await api('ernaehrungsplan/saved_plans.php', { action: 'save', ...shownPlan });
-    toast('♡ Plan unter "Meine Pläne" gespeichert')
+    toast('Plan gespeichert – zu finden im Konto-Menü unter «Meine Ernährungspläne»')
   } catch (err) {
     toast(err.message)
   }
@@ -554,8 +613,8 @@ async function fillSupportForm() {
   name.value = currentUser ? currentUser.name : '';
   email.value = currentUser ? currentUser.email || '' : '';
   document.getElementById('supportNote').textContent = currentUser
-    ? 'Du bist eingeloggt. Unsere Antwort findest du oben unter «Anfragen».'
-    : 'Als Gast antworten wir dir per E-Mail. Mit Konto siehst du unsere Antworten oben unter «Anfragen».';
+    ? 'Du bist angemeldet. Unsere Antwort findest du im Konto-Menü unter «Meine Support-Anfragen».'
+    : 'Als Gast antworten wir dir per E-Mail. Mit Konto findest du unsere Antworten im Konto-Menü unter «Meine Support-Anfragen».';
   orderLabel.hidden = true;
   if (!currentUser) return;
   try {
@@ -584,7 +643,7 @@ document.getElementById('supportForm').addEventListener('submit', async e => {
       website: v('spWebsite')
     });
     ['spCategory', 'spOrder', 'spSubject', 'spMessage'].forEach(id => document.getElementById(id).value = '');
-    message.textContent = '♡ Danke! Deine Anfrage Nr. ' + res.ticket_id + ' ist eingegangen. ' + (currentUser ? 'Die Antwort erscheint oben unter «Anfragen».' : 'Wir antworten dir per E-Mail.')
+    message.textContent = 'Danke! Deine Anfrage Nr. ' + res.ticket_id + ' ist eingegangen. ' + (currentUser ? 'Unsere Antwort findest du im Konto-Menü unter «Meine Support-Anfragen».' : 'Wir antworten dir per E-Mail.')
   } catch (err) {
     message.textContent = err.message
   } finally {
@@ -650,7 +709,8 @@ async function loadProducts() {
     products = (await api('shop/products.php')).products;
     // Gast-Warenkorb: Produkte entfernen, die es nicht mehr gibt.
     Object.keys(basket).forEach(id => products.some(p => p.product_id === +id) || delete basket[id]);
-    render()
+    render();
+    productStructuredData()
   } catch (err) {
     document.getElementById('resultCount').textContent = '';
     document.getElementById('products').innerHTML = '<div class="empty">Die Produkte konnten nicht geladen werden.<br>' + esc(err.message) + '</div>'

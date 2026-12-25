@@ -233,6 +233,11 @@ textarea {
   padding: 60px 16px
 }
 
+.admin-denied h1 {
+  font-size: 40px;
+  letter-spacing: -1px
+}
+
 .admin-login {
   text-align: left;
   margin: 24px 0
@@ -477,4 +482,36 @@ textarea {
 
 #supportReplyForm label {
   margin-bottom: 0
+}
+
+/* WARTUNGSMODUS-Schalter oben links; orange, solange Kunden die Wartungsseite sehen */
+.maint {
+  margin-bottom: 16px;
+  padding: 14px;
+  border-radius: 12px;
+  background: white;
+  font-size: 13px;
+  line-height: 1.5
+}
+
+.maint.on {
+  background: #fff1e6;
+  outline: 2px solid var(--accent)
+}
+
+.maint-title {
+  margin: 0;
+  font-weight: bold
+}
+
+.maint p {
+  margin: 4px 0 10px
+}
+
+.maint .btn {
+  margin: 0
+}
+
+.notice.maint-on {
+  background: var(--accent)
 }

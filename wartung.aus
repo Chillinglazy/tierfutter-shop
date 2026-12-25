@@ -1,0 +1,4 @@
+Wartungsmodus AUS.
+Zum Einschalten diese Datei in wartung.an umbenennen (FileZilla: Rechtsklick > Umbenennen).
+Dann sehen Kunden statt des Shops eine freundliche Wartungsseite. Der Admin-Bereich bleibt erreichbar.
+Zum Ausschalten wieder in wartung.aus umbenennen. Oder einfach im Admin-Bereich den Knopf "Wartungsmodus" benutzen.

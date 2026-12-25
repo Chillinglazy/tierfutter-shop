@@ -54,3 +54,6 @@ secrets*
 # Fotos und Berichte des Optik-Prüfers
 tools/optik/ausgabe/
 __pycache__/
+
+# Wartungsmodus-Schalter (Zustand auf dem Server, siehe .htaccess)
+wartung.an

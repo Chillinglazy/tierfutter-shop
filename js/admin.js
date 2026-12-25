@@ -9,11 +9,11 @@ let editKey = null; // Primärschlüssel der Zeile, die bearbeitet wird (null = 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const $ = id => document.getElementById(id);
 
-// SERVER: GET mit Parametern oder POST (JSON + CSRF-Token).
-async function adminApi(params, data) {
+// SERVER: GET mit Parametern oder POST (JSON + CSRF-Token) an eine Datei in api/admin/.
+async function callAdmin(file, params, data) {
   let res, json;
   try {
-    res = await fetch('api/admin/admin_db.php' + (params ? '?' + new URLSearchParams(params) : ''), data ? {
+    res = await fetch('api/admin/' + file + (params ? '?' + new URLSearchParams(params) : ''), data ? {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
       body: JSON.stringify(data)
@@ -26,6 +26,8 @@ async function adminApi(params, data) {
   if (!res.ok) throw new Error(json.error || 'Unbekannter Fehler.');
   return json
 }
+
+const adminApi = (params, data) => callAdmin('admin_db.php', params, data);
 
 // ADMIN-LOGIN: Ohne gültigen Admin-Login (401) erscheint das Login-Formular.
 function denied(text) {
@@ -403,22 +405,7 @@ function showSqlError(text, sql) {
 let ticketId = null; // aktuell geöffnete Anfrage
 const dateTime = s => new Date(s.replace(' ', 'T')).toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' });
 
-async function supportApi(params, data) {
-  let res, json;
-  try {
-    res = await fetch('api/admin/support.php' + (params ? '?' + new URLSearchParams(params) : ''), data ? {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
-      body: JSON.stringify(data)
-    } : {});
-    json = await res.json()
-  } catch {
-    throw new Error('Server nicht erreichbar. Bitte Seite neu laden.')
-  }
-  if (res.status === 401) return denied(json.error);
-  if (!res.ok) throw new Error(json.error || 'Unbekannter Fehler.');
-  return json
-}
+const supportApi = (params, data) => callAdmin('support.php', params, data);
 
 // Anzahl offener Anfragen neben dem Knopf "Support"
 function showOpenCount(open) {
@@ -500,6 +487,45 @@ $('supportStatusForm').addEventListener('submit', async e => {
   if (await openTicket(ticketId, { action: 'status', ticket_id: ticketId, status: $('supportStatus').value })) toast('Status gespeichert')
 });
 
+// WARTUNGSMODUS: Kunden sehen wartung.html, Admins arbeiten weiter (api/admin/wartung.php).
+// Solange er an ist, setzt dieser Browser das Cookie tf_vorschau=1 und sieht den Shop trotzdem.
+const VORSCHAU_COOKIE = 'tf_vorschau';
+const COOKIE_TAGE = 1; // Vorschau-Cookie läuft spätestens nach einem Tag ab
+
+function setVorschau(an) {
+  document.cookie = VORSCHAU_COOKIE + '=' + (an ? '1' : '') + '; path=/; SameSite=Lax; max-age=' + (an ? COOKIE_TAGE * 86400 : 0)
+}
+
+function showWartung(res) {
+  if (!res) return;
+  if (res.csrf) csrf = res.csrf;
+  setVorschau(res.aktiv);
+  $('maintBox').hidden = false;
+  $('maintBox').classList.toggle('on', res.aktiv);
+  $('maintState').textContent = res.aktiv
+    ? 'Eingeschaltet seit ' + dateTime(res.seit) + '. Kunden sehen die Wartungsseite, du siehst den Shop als Vorschau.'
+    : 'Ausgeschaltet. Der Shop ist für alle normal erreichbar.';
+  $('maintToggle').textContent = res.aktiv ? 'Wartung beenden' : 'Wartung einschalten';
+  $('maintToggle').classList.toggle('solid', !res.aktiv);
+  document.querySelector('.notice').classList.toggle('maint-on', res.aktiv);
+  document.querySelector('.notice').textContent = res.aktiv
+    ? 'WARTUNGSMODUS AKTIV · KUNDEN SEHEN DIE WARTUNGSSEITE'
+    : 'ADMIN-BEREICH · ÄNDERUNGEN WIRKEN SOFORT IN DER DATENBANK'
+}
+
+$('maintToggle').addEventListener('click', async () => {
+  const an = !$('maintBox').classList.contains('on');
+  if (an && !confirm('Wartungsmodus einschalten? Kunden sehen dann statt des Shops die Wartungsseite, bis du ihn wieder ausschaltest.')) return;
+  $('maintToggle').disabled = true;
+  try {
+    showWartung(await callAdmin('wartung.php', null, { action: an ? 'an' : 'aus' }));
+    toast(an ? 'Wartungsmodus ist eingeschaltet' : 'Der Shop ist wieder für alle offen')
+  } catch (err) {
+    toast(err.message)
+  }
+  $('maintToggle').disabled = false
+});
+
 // START: Zugriff prüfen und Tabellen laden.
 function start() {
   fetch('api/konto/session.php').then(r => r.json()).then(res => {
@@ -508,7 +534,8 @@ function start() {
   loadTables().then(() => {
     $('adminMain').hidden = false;
     $('logoutAdmin').hidden = false;
-    supportApi().then(res => res && showOpenCount(res.open)).catch(() => {})
+    supportApi().then(res => res && showOpenCount(res.open)).catch(() => {});
+    callAdmin('wartung.php').then(showWartung).catch(() => {})
   }).catch(err => {
     if ($('denied').hidden) toast(err.message)
   })
