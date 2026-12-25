@@ -10,7 +10,7 @@ greift bei 100 in 15 Minuten (LOGIN_MAX_FEHLER_IP): nach etwa 5 Läufen in 15 Mi
 """
 import json, os, secrets, urllib.error, urllib.request
 from hilfe import Api, PASSWORT, neue_email, neues_konto
-from test_admin import ADMIN_EMAIL, ADMIN_PASSWORT
+from test_admin import ADMIN_EMAIL, admin_api
 
 LOGIN_MAX_FEHLER_EMAIL = 10      # gleich wie in includes/config.php (pro IP: 100)
 MAX_JSON_BYTES = 256 * 1024      # gleich wie in includes/config.php
@@ -147,18 +147,11 @@ def test_fremde_daten_nicht_erreichbar(url, browser):
   assert status == 401, f'Wartung von Kunden schaltbar: {status}'
 
 
-def admin_api(url):
-  api = Api(url)
-  status, antwort = api('admin/admin_login.php', {'email': ADMIN_EMAIL, 'password': ADMIN_PASSWORT})
-  assert status == 200, f'Admin-Login fehlgeschlagen: {status} {antwort}'
-  return api
-
-
 def test_sql_editor_nur_ein_call(url, browser):
   """SQL-Editor: nur genau ein CALL einer sp_-Prozedur, Werte nur über Platzhalter."""
   if not ADMIN_EMAIL:
     return
-  api = admin_api(url)
+  api, _ = admin_api(url)
   csrf = api('admin/sql_editor.php')[1]['csrf']
   boese = [
     "CALL sp_faq_liste(); DROP TABLE faq",
@@ -224,7 +217,7 @@ def test_apache_wartung_nicht_mit_eigenem_cookie_umgehen(url, browser):
   """Wartung an: Ein selbst gesetztes Cookie tf_vorschau=1 zeigt den Shop NICHT, das Cookie des Admins schon."""
   if not APACHE or not ADMIN_EMAIL:
     return
-  admin = admin_api(APACHE)
+  admin, _ = admin_api(APACHE)
   csrf = admin('admin/wartung.php')[1]['csrf']
   status, antwort = admin('admin/wartung.php', {'action': 'an'}, {'X-CSRF-Token': csrf})
   assert status == 200 and antwort['aktiv'], f'Wartung einschalten: {status} {antwort}'
