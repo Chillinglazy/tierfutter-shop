@@ -195,7 +195,8 @@ VS-Code-Datei sowie versteckte Dateien und Ordner wie `.git` und
 | `css/style.css` | Farben (oben unter `:root`), Schriften, Abstände, Formulare, Smartphone-Ansicht |
 | `js/script.js` | Produkte laden und anzeigen, Filter, Ernährungsplan und "Meine Pläne", Warenkorb, Login-Ablauf, Bestellen, Support (FAQ, Formular, "Anfragen") |
 | `assets/logo.png` | Shop-Logo im Original (1254 px, nur als Vorlage, wird nicht geladen) |
-| `assets/logo-96.png`, `logo-192.png`, `logo-480.webp/.png` | Verkleinerte Logos: Browser-Symbol, Kopf/Fuss, Startbild (WebP, PNG als Ersatz) |
+| `assets/logo-96.png`, `logo-192.png`, `logo-480.webp/.png` | Verkleinerte Logos: Browser-Symbol, Kopf/Fuss, Logo für Suchmaschinen |
+| `assets/hero-foto-420/840.webp/.jpg` | Foto im Startbereich (Unsplash, Ayla Verschueren; Lizenz in `LIZENZEN.md`), zwei Grössen für normale und scharfe Bildschirme |
 | `assets/og-bild.jpg` | Vorschaubild beim Teilen des Links (1200 × 630) |
 | `404.html` | Seite „nicht gefunden“ mit Links zurück in den Shop (eigene Gestaltung, Pfade mit `/`) |
 | `wartung.html` | Wartungsseite: „Wir sind gleich wieder für dich da“ (Status 503) |

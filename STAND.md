@@ -15,8 +15,7 @@ Stand: 25.12.2026
 
 ## Offen
 ### Als Nächstes
-- [ ] **Nutzer:** Update einspielen nach `online-upload-alwaysdata/1_naechstes-update/2026-12-25-loeschen-kompakt-animation/ANLEITUNG.md` (Support-Anfragen löschen + automatisch nach 12 Monaten, kompaktere Gestaltung, Animationen, Funktions-Reparaturen und Clean Code aus /alles-pruefen, „Neu laden“, Menge eintippen und „Warenkorb leeren“ im Warenkorb, neues Design). Danach Ordner nach `3_schon-eingespielt/`.
-- [ ] **Quang:** Foto für den Startbereich auswählen (Unsplash ohne „Unsplash+“ oder Pexels, Querformat, ruhiger Hintergrund), als `assets/hero-foto.jpg` speichern und den Link zur Fotoseite schicken → Claude prüft die Lizenz, trägt es in `LIZENZEN.md` ein, verkleinert und ersetzt den Platzhalter.
+- [ ] **Nutzer:** Update einspielen nach `online-upload-alwaysdata/1_naechstes-update/2026-12-25-loeschen-kompakt-animation/ANLEITUNG.md` (Support-Anfragen löschen + automatisch nach 12 Monaten, kompaktere Gestaltung, Animationen, Funktions-Reparaturen und Clean Code aus /alles-pruefen, „Neu laden“, Menge eintippen und „Warenkorb leeren“ im Warenkorb, neues Design mit Foto). Danach Ordner nach `3_schon-eingespielt/`.
 - [ ] **Nach dem Upload (Quang):** einmal als Kunde anmelden, ca. 30 Minuten warten, dann „In den Warenkorb“: Es muss „Deine Anmeldung ist abgelaufen“ mit Knopf „Anmelden“ erscheinen (live nicht von hier prüfbar).
 - [ ] **Nutzer (nach dem Upload):** Website bei der Google Search Console anmelden und `sitemap.xml` einreichen (optional, beschleunigt das Finden).
 - [ ] `database/update_ernaehrungsplan.sql` enthält noch MariaDB-only `ALTER … IF [NOT] EXISTS` → MySQL-8-tauglich machen.
@@ -27,6 +26,7 @@ Stand: 25.12.2026
 - [ ] „Passwort vergessen“ (optional, falls Zeit bleibt).
 
 ## Erledigt zuletzt (max. 10, älteres → verlauf.md)
+- ✅ 25.12. Foto im Startbereich: Hund am Napf von Ayla Verschueren (Unsplash-Lizenz, in `LIZENZEN.md`), auf 4:3 zugeschnitten, 420/840 px als WebP/JPG (9–57 KB statt 1,7 MB).
 - ✅ 25.12. Neues Design (Ideen von hyperui.dev/colorlib.com, eigener Code): Kopf in einer Zeile, Startbild im Rahmen (Platzhalter), Kategorie-Kacheln, Karten mit Schild, neue Warenkorb-Zeilen; 46 Tests grün, Optik-Prüfer 270 Fotos ohne echte Befunde.
 - ✅ 25.12. Warenkorb: Menge eintippen, „Warenkorb leeren“ mit Rückfrage im Fenster, „Neu laden“ vom Konto-Menü in den Warenkorb verschoben; 2 neue Prozeduren (jetzt 39), 44 Tests grün in beiden Modi.
 - ✅ 25.12. Handy: runde Schritt-Nummer im Ernährungsplan wurde bei umbrechender Überschrift oval gedrückt (`.step-no` jetzt `flex: none`), geprüft 320–430 px.
