@@ -1,5 +1,8 @@
 # Tierfutter-Shop – Verlauf
 
+## Nachtrag 25.12.2026 (8) – Schritt-Nummer auf dem Handy
+Quang (Foto vom iPhone): „Hier auf dem Handy ist es ein optischer fehler bei der Zahl 2.“ Ursache: Bei „Welche Krankheiten hat dein Tier?“ bricht die Überschrift neben „Mehrfachauswahl möglich“ um, die Flexbox drückte den runden Kreis schmal. `.step-no` bekommt `flex: none`, `style.css?v=21` auf allen vier Seiten. Gemessen bei 320/360/390/430 px: alle Kreise 28×28. Gleiches Update wie (4)–(7).
+
 ## Nachtrag 25.12.2026 (7) – Warenkorb neu laden
 Quang: „ja bitte bau den Knopf Warenkorb neu laden“ (Vorschlag des Funktions-Prüfers). Neu im Konto-Menü „Warenkorb neu laden“ (`reloadCart()`). Fällt der Warenkorb direkt nach dem Anmelden aus (Datenbank kurz weg, Wartung beginnt), bleibt die Anmeldung bestehen (vorher blieb das Anmelde-Fenster mit Fehler offen, obwohl man angemeldet war), eine Meldung zeigt den Weg, der Warenkorb sagt „konnte nicht geladen werden“ mit Knopf statt „leer“, Bestellen ist bis dahin aus. Ein noch nicht übernommener Gast-Warenkorb wird beim Neuladen nachgeholt. Neuer Test `test_warenkorb_neu_laden_nach_login_fehler` (mit altem Code rot), volle Sammlung 38/38 grün in beiden Modi, Fotos 1280/390 px angesehen. Gleiches Update wie (4)–(6).
 
