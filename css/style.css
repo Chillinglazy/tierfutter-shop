@@ -277,7 +277,9 @@ header .brand img {
 }
 
 /* Navigation steht im Kopf zwischen Logo und Knöpfen (breite Bildschirme in einer Zeile) */
-nav {
+/* 25.12.2026 Optik-Prüfer: nur die Kopf-Navigation (vorher „nav“: traf auch die Sprungmarken
+   .plan-jump im Ernährungsplan, die auf dem Handy nicht umbrachen und rechts ausgeblendet wurden) */
+header nav {
   flex: 1;
   display: flex;
   justify-content: center;
@@ -297,6 +299,8 @@ main {
   min-height: 0;
   display: grid;
   grid-template-columns: 1.1fr 1fr;
+  /* 25.12.2026 Optik-Prüfer: ohne Abstand stiess der Text bei 768 px direkt ans Foto */
+  column-gap: 28px;
   align-items: center;
   overflow: hidden;
   padding: 30px 48px;
@@ -786,10 +790,13 @@ dialog .btn {
 
 .cart-row {
   display: grid;
-  grid-template-columns: 48px 1fr auto;
+  /* 25.12.2026 Optik-Prüfer: Name und Zeilensumme teilten sich eine Spalte, darum
+     wurde ein langer Produktname auf ~130 px gequetscht (6 Zeilen). Jetzt eigene
+     Spalte für den Löschknopf; der Name reicht bis zu ihm. */
+  grid-template-columns: 48px minmax(0, 1fr) auto auto;
   grid-template-areas:
-    "thumb info remove"
-    "thumb qty line";
+    "thumb info info remove"
+    "thumb qty line line";
   align-items: center;
   gap: 8px 12px;
   padding: 14px 0;
@@ -1097,6 +1104,14 @@ label.check a,
   margin-bottom: 6px
 }
 
+/* 25.12.2026 Optik-Prüfer: Beträge und Datum brachen bei langen Produktnamen um
+   („CHF“ / „189.90“ auf zwei Zeilen). Rechte Spalte bleibt ganz, der Name bricht. */
+.order-head > :last-child,
+.order-line > :last-child {
+  flex: none;
+  white-space: nowrap
+}
+
 .order small {
   color: var(--muted)
 }
@@ -1299,6 +1314,9 @@ label.choice {
 
 .plan-head {
   display: flex;
+  /* 25.12.2026 Optik-Prüfer: Knöpfe rutschen unter den Titel, statt ihn bei mehreren
+     Krankheiten auf eine schmale Spalte zu drücken (844 px quer: 8 Zeilen) */
+  flex-wrap: wrap;
   align-items: center;
   gap: 18px;
   padding-bottom: 20px;
@@ -1324,7 +1342,8 @@ label.choice {
 }
 
 .plan-head-text {
-  flex: 1
+  flex: 1 1 360px;
+  min-width: 0
 }
 
 .plan-head h3 {
@@ -1473,7 +1492,10 @@ label.choice {
 .plan-product {
   display: flex;
   flex-direction: column;
-  gap: 6px
+  gap: 6px;
+  /* 25.12.2026 Optik-Prüfer: ohne min-width wuchs die Rasterspalte auf die Mindestbreite
+     der Karte, die Seite wurde auf 320 px um 32 px breiter als der Bildschirm */
+  min-width: 0
 }
 
 .plan-product .card {
@@ -1554,12 +1576,12 @@ main:focus {
   backdrop-filter: saturate(1.4) blur(6px)
 }
 
-nav a {
+header nav a {
   padding: 6px 2px;
   border-bottom: 2px solid transparent
 }
 
-nav a:hover {
+header nav a:hover {
   border-bottom-color: #b9cbb2
 }
 
@@ -1719,7 +1741,11 @@ textarea {
 
 .ticket summary {
   cursor: pointer;
-  list-style: none
+  list-style: none;
+  /* 25.12.2026 Optik-Prüfer: langer Betreff quetschte sich auf ein Wort pro Zeile und
+     schob „in Bearbeitung“ aus dem Fenster. Schilder rutschen jetzt in die nächste Zeile. */
+  flex-wrap: wrap;
+  row-gap: 6px
 }
 
 .ticket summary::-webkit-details-marker {
@@ -1732,6 +1758,7 @@ textarea {
 
 .status {
   flex-shrink: 0;
+  white-space: nowrap;
   font-size: 11px;
   font-weight: bold;
   padding: 3px 10px;
@@ -1768,7 +1795,9 @@ textarea {
 
 /* NEUE SUPPORT-ANTWORT: Punkt am Konto-Knopf, Zahl im Menü, Hinweis an der Anfrage */
 .ticket summary strong {
-  margin-right: auto
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere
 }
 
 .ticket.unread {
@@ -1777,6 +1806,7 @@ textarea {
 
 .new-tag {
   flex-shrink: 0;
+  white-space: nowrap;
   height: fit-content;
   padding: 3px 10px;
   border-radius: 20px;
@@ -1953,7 +1983,7 @@ dialog[open]::backdrop {
     row-gap: 4px
   }
 
-  nav {
+  header nav {
     order: 3;
     flex-basis: 100%;
     padding: 4px 0 2px;
@@ -2040,8 +2070,8 @@ dialog[open]::backdrop {
   /* Warenkorb: Mengenzeile beginnt unter dem Packungsbild, damit Menge und Summe Platz haben */
   .cart-row {
     grid-template-areas:
-      "thumb info remove"
-      "qty qty line"
+      "thumb info info remove"
+      "qty qty line line"
   }
 }
 
@@ -2098,7 +2128,7 @@ dialog[open]::backdrop {
   }
 
   /* Navigation: eine Zeile zum Wischen statt zwei Zeilen (kompakt) */
-  nav {
+  header nav {
     justify-content: flex-start;
     gap: 22px;
     padding: 2px 0;
@@ -2109,8 +2139,14 @@ dialog[open]::backdrop {
     mask-image: linear-gradient(90deg, #000 85%, transparent)
   }
 
-  nav::-webkit-scrollbar {
+  header nav::-webkit-scrollbar {
     display: none
+  }
+
+  /* 25.12.2026 Optik-Prüfer: Die Wisch-Leiste schneidet alles ab, was über ihren Rand
+     ragt; der Tastatur-Rahmen war darum nur als Strich rechts sichtbar. Rahmen nach innen. */
+  header nav a:focus-visible {
+    outline-offset: -3px
   }
 
   /* Startbereich: Logo steht schon im Kopf, darum hier ohne Bild */
@@ -2256,7 +2292,23 @@ dialog[open]::backdrop {
   }
 
   .plan-head {
-    flex-wrap: wrap
+    align-items: flex-start
+  }
+
+  /* 25.12.2026 Optik-Prüfer: Bei mehreren Krankheiten war der Titel (26 px) neben dem
+     64-px-Kreis auf 390 px Breite neun Zeilen lang. Kleinerer Kreis und Titel. */
+  .plan-head .plan-icon {
+    width: 44px;
+    height: 44px;
+    font-size: 22px
+  }
+
+  .plan-head h3 {
+    font-size: 21px
+  }
+
+  .plan-head-text {
+    flex-basis: 200px
   }
 
   .plan-actions {
