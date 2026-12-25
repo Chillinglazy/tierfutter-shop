@@ -3,14 +3,17 @@ damit der Test auch auf einem langsamen Rechner nicht wackelt. Ergebnis muss gle
 import time
 from hilfe import Api, neues_konto
 from test_shop import BESTELLDATEN
+from test_sicherheit import MAX_CART_LINES
 
-ERFUNDENE_PRODUKTE = 30000  # so viele Produktnummern, die es nicht gibt (früher eine Prozedur pro Nummer: ~1 Min.)
-GRENZE_S = 3                # erlaubte Antwortzeit in Sekunden (gemessen nachher: unter 0,2 s)
+# Seit der Sicherheitsprüfung nimmt der Server höchstens MAX_CART_LINES Zeilen an (mehr → 422/413).
+# Der Test füllt diese Grenze mit Nummern, die es nicht gibt (früher eine Abfrage pro Nummer).
+GRENZE_S = 3  # erlaubte Antwortzeit in Sekunden, grosszügig (gemessen: unter 0,1 s)
 
 
 def erfundene_liste(echte):
-  """{product_id: menge} mit vielen erfundenen Nummern und den echten Einträgen am Schluss."""
-  return {**{str(100000 + i): 1 for i in range(ERFUNDENE_PRODUKTE)}, **echte}
+  """{product_id: menge}: erfundene Nummern bis zur Zeilen-Grenze, die echten Einträge am Schluss."""
+  erfunden = MAX_CART_LINES - len(echte)
+  return {**{str(100000 + i): 1 for i in range(erfunden)}, **echte}
 
 
 def gemessen(api, pfad, daten):
@@ -20,7 +23,7 @@ def gemessen(api, pfad, daten):
 
 
 def test_tempo_gastbestellung_mit_erfundenen_produkten(url, browser):
-  """Gast-Bestellung mit tausenden erfundenen Produktnummern: schnell, nur das echte Produkt wird bestellt."""
+  """Gast-Bestellung mit vielen erfundenen Produktnummern: schnell, nur das echte Produkt wird bestellt."""
   status, antwort, dauer = gemessen(Api(url), 'shop/order.php',
                                     {**BESTELLDATEN, 'items': erfundene_liste({'1': 2})})
   assert status == 201, (status, antwort)
@@ -30,7 +33,7 @@ def test_tempo_gastbestellung_mit_erfundenen_produkten(url, browser):
 
 
 def test_tempo_warenkorb_uebernehmen_mit_erfundenen_produkten(url, browser):
-  """Gast-Warenkorb übernehmen (merge) mit tausenden erfundenen Nummern: schnell, echte Einträge kommen an."""
+  """Gast-Warenkorb übernehmen (merge) mit vielen erfundenen Nummern: schnell, echte Einträge kommen an."""
   api = Api(url)
   neues_konto(api)
   api('shop/cart.php', {'action': 'add', 'product_id': 2, 'quantity': 98})
