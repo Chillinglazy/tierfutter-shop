@@ -1,5 +1,15 @@
 # Tierfutter-Shop – Verlauf
 
+## Nachtrag 25.12.2026 (13) – /alles-pruefen mit Daten-Sicherheit
+Quang: „/alles-pruefen dies mal aber bitte auch nach Daten-Sicherheit kontrollieren. Wenn da ein Gefahr ist bitte dies ansichern“, später: „bitte am schluss noch diese Arbeit in dem entsprechenden Agent ergänzen“. Fünf Prüfer parallel (eigene Worktrees, eigene Test-DBs/Ports auf einer MariaDB), danach Clean Code.
+- **Sicherheit:** 5 Lücken (hoch: unbegrenztes Passwort-Raten → Anmelde-Bremse für Shop- und Admin-Login über HMAC-Dateien im Temp-Ordner; mittel: Wartung mit eigenem Cookie `tf_vorschau=1` umgehbar → geheimer Admin-Schlüssel mit Datei in `includes/wartung-vorschau/`; niedrig: Session-Fixation, riesige Anfragen, fehlende Sperren/Kopfzeilen in `.htaccess`). SQL-Injection, XSS, fremde Daten, CSRF, Fehlerausgaben, Git-Verlauf geprüft und sicher. 11 Angreifer-Tests (`test_sicherheit.py`, 3 davon mit Apache).
+- **Funktion:** 8 Sackgassen (zwei Fenster: bestellt nur Angezeigtes → 409, Endlos-Fehler nach Bestellung im anderen Tab, Gast-Tab bestellte Konto-Warenkorb, Gast-Warenkorb zwischen Tabs verloren, Anmelden/Registrieren löschte Eingaben, Konto-Menü blieb beim Wegtabben offen, Krankheiten nachladen, Antwort auf gelöschte Anfrage). 10 Tests (`test_fenster.py` u. a.).
+- **Optik:** 7 Fehler mit langen Texten (Warenkorb-Name, Beträge, Anfrage-Kopf, Plan 320 px zu breit wegen `nav`-Regel → `header nav`, Plan-Kopf quer, Fokus-Rahmen Handy-Navigation, Abstand Startfoto); Prüfer jetzt 11 Grössen, 646 Fotos, 0 Befunde; 5 Tests (`test_optik.py`).
+- **Tempo Server:** Gast-Bestellung/Warenkorb-Übernahme prüfen Produkte mit einer Abfrage (5000 erfundene Nummern 8 s → 0,03 s); sonst alles unter 50 ms auch mit 100-fachen Daten. Positionen in „Meine Bestellungen“ jetzt fest sortiert (`product_id`, Prozedur geändert).
+- **Tempo Browser:** Handy lädt das ausgeblendete Startfoto nicht mehr (−15 %), `sizes="420px"`, Session parallel zu den Produkten (angemeldet ~0,6 s früher auf Slow 4G); 3 Tests (`test_laden.py`).
+- **Clean Code:** `password_matches()`/`DUMMY_PASSWORD_HASH`, `requested_items()`, kaputter Gast-Warenkorb im Browser-Speicher wird bereinigt (Test), Test-Hilfen entdoppelt. Tempo-Tests an die neue Zeilen-Grenze angepasst.
+- Ergebnis: 110 Tests grün (55 je Modus, inkl. Apache). Cache-Versionen style 25, script 19, admin 12. Neuer Agent `sicherheits-pruefer` (global, im Projekt, im Skill projekt-start, `/alles-pruefen` startet ihn mit). Update-Ordner `2026-12-25-sicherheit`.
+
 ## Nachtrag 25.12.2026 (12) – Update online
 Quang: „ok hochgeladen und getestet, alles funktioniert“. Update `2026-12-25-loeschen-kompakt-animation` (39 Prozeduren, 22 Dateien) läuft online; Ordner nach `3_schon-eingespielt/` verschoben. Offen bleibt nur der spätere Test der abgelaufenen Anmeldung (30 Minuten warten).
 

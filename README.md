@@ -711,7 +711,19 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
 - Technische Fehlermeldungen landen im PHP-Fehlerlog, nicht im Browser
 - **Wartungsmodus:** nur Admins schalten ihn im Browser um (Admin-Login, Rolle
   und CSRF-Token wie überall im Admin-Bereich). Das Vorschau-Cookie
-  `tf_vorschau=1` zeigt nur den Shop während der Wartung; es gibt keine Rechte.
+  `tf_vorschau` enthält einen geheimen Zufallsschlüssel, den nur Admins beim Einschalten
+  bekommen (Datei in `includes/wartung-vorschau/`); ein selbst gesetztes Cookie hilft
+  Fremden nicht. Beim Beenden werden alle Schlüssel gelöscht.
+- **Anmelde-Bremse:** Nach 10 falschen Passwörtern für eine E-Mail oder 100 von einer IP
+  innerhalb von 15 Minuten antworten Shop- und Admin-Login mit „Bitte in N Minuten
+  erneut versuchen“. Ein richtiges Passwort setzt den Zähler der E-Mail zurück.
+- **Grenzen:** höchstens 256 KB pro Anfrage, höchstens 100 Zeilen bei Gast-Bestellung und
+  Warenkorb-Übernahme. Untergeschobene Session-IDs werden ersetzt (`use_strict_mode`).
+- **Sicherheits-Kopfzeilen** in `.htaccess` (CSP, nosniff, X-Frame-Options, Referrer-
+  und Permissions-Policy, HSTS über HTTPS); SQL-, Log-, Sicherungs- und Skriptdateien
+  sowie Ordnerlisten sind gesperrt.
+- **Zwei Fenster:** Bestellt wird nur der Warenkorb, den das Fenster zeigt; weicht er
+  ab, kommt 409 mit Erklärung und der Warenkorb wird neu angezeigt.
 - **Fehlerseiten** verraten nichts über den Server: gesperrte Adressen (403)
   sehen aus wie „nicht gefunden“.
 - **Abgelaufene Anmeldung:** Zeigt der Browser den Kunden noch als angemeldet
