@@ -3,9 +3,19 @@
 let products = [];
 let productById = new Map(); // product_id → Produkt, damit nicht in Schleifen in der Liste gesucht wird
 // WARENKORB: Als Gast auf diesem Gerät (localStorage), nach dem Login in der Datenbank.
+const GUEST_CART_KEY = 'tierfutter-cart';
+// Gast-Warenkorb aus localStorage lesen (kaputter Inhalt = leer)
+function readGuestCart(text) {
+  try {
+    const cart = JSON.parse(text || '{}');
+    return cart && typeof cart === 'object' && !Array.isArray(cart) ? cart : {}
+  } catch {
+    return {}
+  }
+}
 let basket = {};
 try {
-  basket = JSON.parse(localStorage.getItem('tierfutter-cart') || '{}')
+  basket = readGuestCart(localStorage.getItem(GUEST_CART_KEY))
 } catch {}
 let currentUser = null; // {name} wenn eingeloggt
 let authMode = 'login';
@@ -40,7 +50,7 @@ async function api(file, data) {
     throw new Error('Server nicht erreichbar. Bitte Seite neu laden oder später erneut versuchen.')
   }
   if (res.status === 401 && currentUser) throw sessionExpired();
-  if (!res.ok) throw new Error(json.error || 'Unbekannter Fehler.');
+  if (!res.ok) throw Object.assign(new Error(json.error || 'Unbekannter Fehler.'), { status: res.status });
   return json
 }
 
@@ -199,7 +209,7 @@ function resetFilters() {
 // Gast-Warenkorb speichern und Anzahl im Header anzeigen.
 function save() {
   if (!currentUser) try {
-    localStorage.setItem('tierfutter-cart', JSON.stringify(basket))
+    localStorage.setItem(GUEST_CART_KEY, JSON.stringify(basket))
   } catch {}
   const count = document.getElementById('count');
   const items = Object.values(basket).reduce((a, b) => a + b, 0);
@@ -446,7 +456,13 @@ function openAuth(mode) {
 document.getElementById('auth').addEventListener('close', () => {
   if (!currentUser) savePlanAfterLogin = false
 });
-document.getElementById('authSwitch').addEventListener('click', () => openAuth(authMode === 'register' ? 'login' : 'register'));
+// Eingetippte E-Mail und Passwort bleiben beim Wechsel stehen.
+document.getElementById('authSwitch').addEventListener('click', () => {
+  const email = fieldValue('email'), password = fieldValue('password');
+  openAuth(authMode === 'register' ? 'login' : 'register');
+  document.getElementById('email').value = email;
+  document.getElementById('password').value = password
+});
 document.getElementById('authForm').addEventListener('submit', async e => {
   e.preventDefault();
   const reg = authMode === 'register';
@@ -501,9 +517,20 @@ async function loadAccountCart() {
   cartLoadFailed = false;
   guestCartToMerge = {};
   try {
-    localStorage.removeItem('tierfutter-cart')
+    localStorage.removeItem(GUEST_CART_KEY)
   } catch {}
 }
+
+// MEHRERE FENSTER: Ändert ein anderer Tab den Gast-Warenkorb, hier dasselbe anzeigen
+// (sonst überschreibt dieser Tab beim nächsten Klick die Produkte des anderen).
+// Wurde er dort entfernt, hat sich der Kunde dort angemeldet: Anmeldung hier übernehmen.
+window.addEventListener('storage', e => {
+  if (e.key !== GUEST_CART_KEY || currentUser) return;
+  if (e.newValue === null) return restoreSession().catch(() => {});
+  basket = readGuestCart(e.newValue);
+  save();
+  if (document.getElementById('cart').open) renderCart()
+});
 
 // WARENKORB "Neu laden" (nur mit Konto): holt den Warenkorb nochmals vom Server, z. B. wenn er nach
 // dem Login nicht kam (Datenbank kurz weg, Wartung) oder auf einem anderen Gerät geändert wurde.
@@ -615,6 +642,10 @@ function runMenuItem(action) {
 document.addEventListener('click', e => {
   if (!e.target.closest('#account')) closeAccountMenu()
 });
+// Mit der Tabulatortaste aus dem Menü hinaus: Menü schliessen (sonst liegt es offen über der Seite)
+document.addEventListener('focusin', e => {
+  if (!e.target.closest('#account')) closeAccountMenu()
+});
 
 document.addEventListener('keydown', e => {
   const menu = document.getElementById('accountMenu');
@@ -698,11 +729,22 @@ document.getElementById('checkoutForm').addEventListener('submit', async e => {
   try {
     showOrderDone(data.first_name, await api('shop/order.php', data))
   } catch (err) {
-    document.getElementById('checkoutMessage').textContent = err.message
+    document.getElementById('checkoutMessage').textContent = err.message;
+    if (err.status === CART_CHANGED_STATUS) await showCurrentCart()
   } finally {
     button.disabled = false
   }
 });
+
+// WARENKORB GEÄNDERT (z. B. in einem anderen Fenster bestellt oder angemeldet): Der Server bestellt nur,
+// was hier angezeigt wird. Sonst den aktuellen Stand holen und das neue Total zeigen.
+const CART_CHANGED_STATUS = 409;
+async function showCurrentCart() {
+  try {
+    await restoreSession()
+  } catch {}
+  document.getElementById('checkoutTotal').textContent = 'Gesamt: ' + money(cartTotal())
+}
 
 // MEINE BESTELLUNGEN: Liste aus orders.php
 async function openOrders() {
@@ -732,6 +774,7 @@ const stepIcons = {
 };
 let shownPlan = null; // {condition_ids, animal, pet_name} des angezeigten Plans
 
+const CONDITIONS_FAILED = 'Die Krankheiten konnten gerade nicht geladen werden. Tippe auf «Plan anzeigen», um es nochmals zu versuchen.';
 async function loadConditions() {
   const box = document.getElementById('planConditions');
   try {
@@ -740,8 +783,8 @@ async function loadConditions() {
       <input name="planCondition" type="checkbox" value="${c.condition_id}">
       <span><b class="choice-icon">${esc(c.icon)}</b><strong>${esc(c.name)}</strong><small>${esc(c.goal)}</small><em class="choice-check">${ICON_CHECK} gewählt</em></span>
       </label>`).join('')
-  } catch (err) {
-    box.innerHTML = '<p class="demo">' + esc(err.message) + '</p>'
+  } catch {
+    box.innerHTML = '<p class="demo">' + esc(CONDITIONS_FAILED) + '</p>'
   }
 }
 
@@ -750,6 +793,13 @@ document.getElementById('planForm').addEventListener('submit', async e => {
   const animal = document.querySelector('input[name="planAnimal"]:checked')?.value || '';
   const ids = [...document.querySelectorAll('input[name="planCondition"]:checked')].map(c => +c.value);
   const message = document.getElementById('planMessage');
+  if (!document.querySelector('input[name="planCondition"]')) {
+    // Liste kam beim Laden der Seite nicht: jetzt nochmals holen
+    message.textContent = 'Krankheiten werden geladen …';
+    await loadConditions();
+    message.textContent = document.querySelector('input[name="planCondition"]') ? 'Bitte mindestens eine Krankheit auswählen.' : CONDITIONS_FAILED;
+    return
+  }
   if (!ids.length) {
     message.textContent = 'Bitte mindestens eine Krankheit auswählen.';
     return document.getElementById('planConditions').scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -963,7 +1013,8 @@ async function openTickets(data) {
   const list = document.getElementById('ticketsList');
   if (!data) {
     list.textContent = 'Wird geladen …';
-    document.getElementById('tickets').showModal()
+    const dialog = document.getElementById('tickets');
+    if (!dialog.open) dialog.showModal()
   }
   try {
     const { tickets } = await api('support/tickets.php', data);
@@ -983,6 +1034,7 @@ async function openTickets(data) {
   }
 }
 
+const NOT_FOUND_STATUS = 404;
 // Die Antworten sind jetzt sichtbar → als gelesen speichern, Zahl im Header weg.
 async function markTicketsRead() {
   try {
@@ -1000,7 +1052,8 @@ document.getElementById('ticketsList').addEventListener('submit', async e => {
     toast('Nachricht gesendet')
   } catch (err) {
     toast(err.message);
-    button.disabled = false
+    button.disabled = false;
+    if (err.status === NOT_FOUND_STATUS) openTickets() // Anfrage inzwischen gelöscht: aktuelle Liste zeigen
   }
 });
 
@@ -1031,7 +1084,13 @@ reveal(document.querySelectorAll('.perks, .plan, .finder, #sortiment > .section-
 loadConditions();
 loadFaq();
 fillSupportForm();
-loadProducts().then(() => api('konto/session.php')).then(res => res.user && loggedIn(res.user, false)).catch(() => {
+// Besteht auf dem Server eine Anmeldung? Dann Konto und Warenkorb anzeigen.
+async function restoreSession() {
+  const res = await api('konto/session.php');
+  if (res.user) await loggedIn(res.user, false)
+}
+
+loadProducts().then(restoreSession).catch(() => {
   // z. B. User in der Datenbank gelöscht: wieder als Gast anzeigen.
   currentUser = null;
   showUser()
