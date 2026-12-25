@@ -74,4 +74,19 @@ def test_fristen_greifen_auch_ohne_login(url, browser):
     testanfragen_loeschen(api, header)
 
 
+def test_admin_support_liste_leert_alte_ip(url, browser):
+  """Auch die Admin-Liste der Support-Anfragen räumt auf: alte Support-IP leer, frische bleibt."""
+  api, header = admin_api(url)
+  testanfragen_loeschen(api, header)
+  anfrage = {'name': 'Test', 'email': 'frist@example.ch', 'category': 'Sonstiges', 'subject': BETREFF}
+  zeile_anlegen(api, header, 'support_tickets', {**anfrage, 'ip_address': ALTE_TICKET_IP, 'created_at': ALTES_DATUM})
+  zeile_anlegen(api, header, 'support_tickets', {**anfrage, 'ip_address': NEUE_TICKET_IP})
+  try:
+    assert api('admin/support.php')[0] == 200
+    ips = {t['ip_address'] for t in testanfragen(api)}
+    assert ips == {None, NEUE_TICKET_IP}, f'Support-IPs nach Admin-Liste: {ips}'
+  finally:
+    testanfragen_loeschen(api, header)
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]

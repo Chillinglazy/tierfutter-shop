@@ -68,7 +68,6 @@ function support_delete(PDO $pdo, int $ticketId): bool {
 // AUSFALL: Fehlt z. B. die Prozedur, weil procedures.sql noch nicht neu importiert ist, wird nur nicht aufgeräumt –
 // Liste und neue Anfragen funktionieren trotzdem (Fehler steht im PHP-Fehlerlog).
 function support_cleanup(PDO $pdo): int {
-  privacy_cleanup($pdo); // auch alte Support-IPs leeren
   try {
     if (USE_PROCEDURES) {
       return (int) ((db_call($pdo, 'sp_support_aufraeumen(?)', [SUPPORT_AUFBEWAHRUNG_MONATE])[0] ?? [])[0]['geloescht'] ?? 0);

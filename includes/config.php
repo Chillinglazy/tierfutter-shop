@@ -37,6 +37,14 @@ $pdo = new PDO(
 // Fehlt die Einstellung oder steht sie auf false, gelten als Notlösung die SQL-Befehle in PHP.
 define('USE_PROCEDURES', defined('DB_PROCEDURES') && DB_PROCEDURES === true);
 
+// LEERLAUF-ABMELDUNG: Wer so lange nichts macht, ist danach abgemeldet (Shop und Admin-Bereich).
+// config.local.php darf den Wert überschreiben (nur für Tests, z. B. 3 Sekunden), darum erst nach dem require.
+if (!defined('SESSION_IDLE_SECONDS')) define('SESSION_IDLE_SECONDS', 30 * 60);
+
+// START der Anfrage, Reihenfolge oben: JSON-Kopfzeilen → config.local.php → Datenbank → Session.
+// Alles darunter sind nur Konstanten und Funktionen.
+start_session();
+
 // Prozedur aufrufen, z. B. db_call($pdo, 'sp_warenkorb_anzeigen(?)', [$userId]).
 // Gibt alle Ergebnisse (Result Sets) als Liste zurück: [0] = erstes Ergebnis usw.
 function db_call(PDO $pdo, string $call, array $params = []): array {
@@ -60,10 +68,6 @@ function is_https(): bool {
   return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
     || strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
 }
-
-// LEERLAUF-ABMELDUNG: Wer so lange nichts macht, ist danach abgemeldet (Shop und Admin-Bereich).
-// config.local.php darf den Wert überschreiben (nur für Tests, z. B. 3 Sekunden).
-if (!defined('SESSION_IDLE_SECONDS')) define('SESSION_IDLE_SECONDS', 30 * 60);
 
 // SESSION starten: Cookie nur für diese Seite, nicht per JavaScript lesbar, bei HTTPS nur verschlüsselt.
 // strict_mode: Eine vom Browser erfundene Session-ID wird nicht übernommen (Schutz vor Session-Fixation).
@@ -94,8 +98,6 @@ function end_idle_session(): void {
   }
   $_SESSION['last_activity'] = time();
 }
-
-start_session();
 
 // Antwort als JSON senden und Skript beenden.
 function json_response(array $data, int $status = 200): never {
@@ -193,7 +195,8 @@ function only_existing_products(PDO $pdo, array $items): array {
   return array_filter($items, fn($id) => isset($exists[(int) $id]), ARRAY_FILTER_USE_KEY);
 }
 
-// Login durchführen: neue Session-ID, Warenkorb sicherstellen, Login protokollieren.
+// Login durchführen: neue Session-ID, Leerlauf-Uhr starten, Warenkorb sicherstellen, Login protokollieren
+// und dabei alte IP-Adressen entfernen (privacy_cleanup, Datenschutz-Fristen unten).
 function log_in(PDO $pdo, int $userId, string $name, string $email): void {
   session_regenerate_id(true);
   unset($_SESSION['csrf']); // neues Token für die neue Session
@@ -201,12 +204,13 @@ function log_in(PDO $pdo, int $userId, string $name, string $email): void {
   $_SESSION['name'] = $name;
   $_SESSION['email'] = $email; // zum Vorausfüllen des Bestellformulars
   $_SESSION['last_activity'] = time(); // Start für die Leerlauf-Abmeldung
-  record_login($pdo, $userId);
+  ensure_cart_and_log_login($pdo, $userId);
   privacy_cleanup($pdo);
 }
 
-// Login protokollieren; jeder User hat genau einen Warenkorb (falls er noch fehlt, jetzt anlegen).
-function record_login(PDO $pdo, int $userId): void {
+// Jeder User hat genau einen Warenkorb (falls er noch fehlt, jetzt anlegen); Login protokollieren.
+// Beides in einem Schritt, weil sp_login_protokollieren beides macht.
+function ensure_cart_and_log_login(PDO $pdo, int $userId): void {
   $ip = $_SERVER['REMOTE_ADDR'] ?? null;
   if (USE_PROCEDURES) {
     db_call($pdo, 'sp_login_protokollieren(?, ?)', [$userId, $ip]);
@@ -220,8 +224,9 @@ function record_login(PDO $pdo, int $userId): void {
 const LOGIN_LOG_AUFBEWAHRUNG_MONATE = 6; // Login-Protokoll (Zeitpunkt + IP) danach löschen
 const SUPPORT_IP_AUFBEWAHRUNG_TAGE = 1;  // IP einer Support-Anfrage danach leeren (Spam-Grenze braucht nur 1 Stunde)
 
-// Alte Login-Einträge löschen, alte Support-IPs leeren, abgelaufene Zähler der Anmelde-Bremse löschen.
-// Läuft bei jedem Login, beim Support-Aufräumen und einmal pro Besuch (privacy_cleanup_once_per_visit).
+// Alte Login-Einträge löschen, alte Support-IPs leeren, abgelaufene Zähler der Anmelde-Bremse löschen. Aufrufer:
+// log_in(), neue Support-Anfrage (api/support/tickets.php), Admin-Liste der Support-Anfragen (api/admin/support.php)
+// und einmal pro Besuch privacy_cleanup_once_per_visit() (api/konto/session.php).
 // Fehler (z. B. Prozedur online noch nicht eingespielt) landen nur im Log: Login und Support laufen weiter.
 function privacy_cleanup(PDO $pdo): void {
   cleanup_step('Login-Protokoll', fn() => delete_old_logins($pdo));
