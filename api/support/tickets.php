@@ -137,6 +137,9 @@ if ($action === 'create') {
     json_response(['error' => 'Du hast in der letzten Stunde schon mehrere Anfragen gesendet. Bitte warte etwas oder schreib an die E-Mail-Adresse unten auf der Seite.'], 429);
   }
 
+  // DATENSCHUTZ: alte erledigte Anfragen löschen (Frist in includes/support.php)
+  support_cleanup($pdo);
+
   // ANFRAGE UND ERSTE NACHRICHT ZUSAMMEN SPEICHERN
   if (USE_PROCEDURES) {
     db_call($pdo, 'sp_support_anfrage_anlegen(?, ?, ?, ?, ?, ?, ?, ?, @ticket_id)',

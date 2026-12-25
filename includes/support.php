@@ -7,6 +7,7 @@ const SUPPORT_STATUS = ['offen', 'in Bearbeitung', 'erledigt'];                 
 const SUPPORT_MAX_MESSAGE = 2000;  // Zeichen pro Nachricht
 const SUPPORT_MAX_PER_HOUR = 5;    // neue Anfragen pro Stunde (pro Konto bzw. IP-Adresse)
 const SUPPORT_MAX_MESSAGES = 50;   // Nachrichten pro Anfrage
+const SUPPORT_AUFBEWAHRUNG_MONATE = 12; // erledigte Anfragen werden so lange nach der letzten Änderung gelöscht (Datenschutz)
 
 // AUSFALL: Fehlen die Support-Tabellen (1146), eine Spalte (1054, z. B. customer_unread vor
 // update_support_ungelesen.sql) oder -Prozeduren (1305), weil die Updates noch nicht importiert sind,
@@ -45,6 +46,36 @@ function support_message_count(PDO $pdo, int $ticketId): int {
   $stmt = $pdo->prepare('SELECT COUNT(*) FROM support_messages WHERE ticket_id = ?');
   $stmt->execute([$ticketId]);
   return (int) $stmt->fetchColumn();
+}
+
+// LÖSCHEN: eine Anfrage mit allen Nachrichten (support_messages folgt per ON DELETE CASCADE).
+// Gibt false zurück, wenn es die Anfrage nicht gibt.
+function support_delete(PDO $pdo, int $ticketId): bool {
+  if (USE_PROCEDURES) {
+    return (int) ((db_call($pdo, 'sp_support_loeschen(?)', [$ticketId])[0] ?? [])[0]['geloescht'] ?? 0) > 0;
+  }
+  $stmt = $pdo->prepare('DELETE FROM support_tickets WHERE ticket_id = ?');
+  $stmt->execute([$ticketId]);
+  return $stmt->rowCount() > 0;
+}
+
+// AUFRÄUMEN: erledigte Anfragen löschen, die seit SUPPORT_AUFBEWAHRUNG_MONATE nicht mehr geändert wurden.
+// Läuft bei jeder Admin-Liste und jeder neuen Anfrage mit (kurze Abfrage, kein Zeitplan nötig). Gibt die Anzahl zurück.
+// AUSFALL: Fehlt z. B. die Prozedur, weil procedures.sql noch nicht neu importiert ist, wird nur nicht aufgeräumt –
+// Liste und neue Anfragen funktionieren trotzdem (Fehler steht im PHP-Fehlerlog).
+function support_cleanup(PDO $pdo): int {
+  try {
+    if (USE_PROCEDURES) {
+      return (int) ((db_call($pdo, 'sp_support_aufraeumen(?)', [SUPPORT_AUFBEWAHRUNG_MONATE])[0] ?? [])[0]['geloescht'] ?? 0);
+    }
+    $stmt = $pdo->prepare("DELETE FROM support_tickets
+      WHERE status = 'erledigt' AND updated_at < NOW() - INTERVAL ? MONTH");
+    $stmt->execute([SUPPORT_AUFBEWAHRUNG_MONATE]);
+    return $stmt->rowCount();
+  } catch (PDOException $e) {
+    error_log('Support aufräumen fehlgeschlagen: ' . $e->getMessage());
+    return 0;
+  }
 }
 
 // Nachricht speichern (Kunde oder Support). Der Status ändert sich mit:

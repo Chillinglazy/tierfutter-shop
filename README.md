@@ -6,7 +6,7 @@ AGB und Datenschutzerklärung. Bestellen geht mit Konto oder als Gast.
 
 - **Frontend:** HTML, CSS, JavaScript (ohne Framework, ohne Build)
 - **Backend:** PHP 8 mit PDO
-- **Datenbank:** MariaDB bei alwaysdata (lokal zum Üben MySQL 8), mit 35 Stored Procedures
+- **Datenbank:** MariaDB bei alwaysdata (lokal zum Üben MySQL 8), mit 37 Stored Procedures
 
 ---
 
@@ -62,6 +62,7 @@ Warenkorb und bestellt. Auch nach dem Login bleibt man auf dieser Seite.
 | AGB- und Datenschutz-Seite (Mustertexte) | ✅ fertig |
 | Support: häufige Fragen (FAQ aus der Datenbank), Anfrage-Formular auch für Gäste, "Anfragen" mit Verlauf und Antworten für Kunden, Support-Ansicht im Admin-Bereich (`api/support/`, `api/admin/support.php`) | ✅ fertig |
 | Zahl bei "Meine Support-Anfragen", wenn der Support geantwortet hat und der Kunde es noch nicht gesehen hat | ✅ fertig |
+| Support-Anfragen löschen (Admin) und erledigte Anfragen nach 12 Monaten automatisch löschen (Datenschutz) | ✅ fertig |
 | Online bei alwaysdata (https://tierfutter-shop.alwaysdata.net), PHP ruft die Stored Procedures auf | ✅ online |
 | Admin-Rolle und Datenbankverwaltung im Browser (`admin.html`, `api/admin/admin_db.php`), Link *Admin* unten auf der Seite (Admins zusätzlich im Konto-Menü) mit eigenem Admin-Login | ✅ fertig |
 | SQL-Editor im Admin-Bereich: Stored Procedures mit `CALL` aufrufen, Ergebnisse als Tabelle (`api/admin/sql_editor.php`) | ✅ fertig |
@@ -229,7 +230,7 @@ VS-Code-Datei sowie versteckte Dateien und Ordner wie `.git` und
 | `database/update_support.sql` | Nur die Support-Tabellen `support_tickets`, `support_messages`, `faq` und die Beispiel-FAQ (für eine bestehende Datenbank) |
 | `database/update_support_ungelesen.sql` | Nur die Spalte `support_tickets.customer_unread` für die Zahl bei neuen Support-Antworten (für eine bestehende Datenbank) |
 | `database/update_utf8mb4.sql` | Stellt alle Tabellen auf `utf8mb4` um und trägt die Symbole der Krankheiten neu ein (wenn sie als `?` erscheinen) |
-| `database/procedures.sql` | 35 Stored Procedures (Produkte, Registrieren, Login, Warenkorb, Bestellen auch als Gast, Meine Bestellungen, Ernährungsplan, Meine Pläne, Umsatz pro Produkt, Rolle ändern, Support); die Website ruft sie bei alwaysdata auf (`DB_PROCEDURES = true`), in Workbench zum Ausprobieren |
+| `database/procedures.sql` | 37 Stored Procedures (Produkte, Registrieren, Login, Warenkorb, Bestellen auch als Gast, Meine Bestellungen, Ernährungsplan, Meine Pläne, Umsatz pro Produkt, Rolle ändern, Support); die Website ruft sie bei alwaysdata auf (`DB_PROCEDURES = true`), in Workbench zum Ausprobieren |
 | `.gitignore` | Dateien, die nicht in Git gespeichert werden (z. B. `config.local.php`) |
 | `Tierfutter-Shop.code-workspace` | VS-Code-Arbeitsbereich (Einrückung 2 Leerzeichen) |
 
@@ -600,6 +601,16 @@ stellen" mit Kategorie, Betreff und Nachricht.
   offenen Anfragen). Die Liste zeigt offene Anfragen zuerst; ein roter Punkt
   heisst "letzte Nachricht vom Kunden". Ein Klick zeigt den Verlauf, darunter
   "Antwort senden" und "Status speichern".
+- **Löschen:** In der Admin-Ansicht steht unter einer geöffneten Anfrage
+  *Anfrage löschen* (mit Rückfrage). Gelöscht werden die Anfrage und alle
+  Nachrichten (`support_messages` folgt per `ON DELETE CASCADE`), z. B. wenn ein
+  Kunde die Löschung seiner Daten verlangt.
+- **Automatisch aufräumen (Datenschutz):** Erledigte Anfragen, die seit
+  12 Monaten nicht mehr geändert wurden, werden gelöscht
+  (`SUPPORT_AUFBEWAHRUNG_MONATE` in `includes/support.php`,
+  `sp_support_aufraeumen`). Das passiert ohne Zeitplan nebenbei, wenn ein Admin
+  die Liste öffnet oder jemand eine neue Anfrage stellt. Klappt das Aufräumen
+  nicht (z. B. Prozedur fehlt), läuft alles andere normal weiter.
 - Der Status wechselt auch von selbst: Antwortet der Support auf eine offene
   Anfrage, wird sie "in Bearbeitung". Schreibt der Kunde zu einer erledigten
   Anfrage, wird sie wieder "offen".
@@ -763,7 +774,8 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
     hat der Konto-Knopf einen orangen Punkt, im Menü steht bei "Meine
     Support-Anfragen" eine 1. Öffnen: Die Antwort ist mit "Neue Antwort"
     markiert, danach sind Punkt und Zahl weg. Schreibt der Kunde weiter, ist
-    die Anfrage wieder "offen".
+    die Anfrage wieder "offen". Unten *Anfrage löschen* → Rückfrage → die
+    Anfrage verschwindet aus der Liste und beim Kunden.
 18. Kopfbereich: Konto-Menü mit der Maus und mit Tastatur (Pfeiltasten,
     Escape) bedienen; als Kunde ohne Admin-Rolle fehlt "Admin-Bereich". Auf
     dem Handy (390 px) stehen Logo, Konto-Knopf und Warenkorb in einer Zeile.
@@ -777,11 +789,11 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
 
 ## Stored Procedures
 
-`database/procedures.sql` legt 35 gespeicherte Prozeduren an. Sie machen
+`database/procedures.sql` legt 37 gespeicherte Prozeduren an. Sie machen
 dasselbe wie die PHP-Dateien, laufen aber direkt in der Datenbank. Die ersten
 10 sind die wichtigsten Abläufe zum Zeigen, die weiteren 14 braucht die
 Website zusätzlich (bei alwaysdata läuft sie mit `DB_PROCEDURES = true`).
-`sp_rolle_aendern` ist für Admins im SQL-Editor gedacht. Die letzten 10
+`sp_rolle_aendern` ist für Admins im SQL-Editor gedacht. Die letzten 12
 (`sp_faq_liste`, `sp_support_…`) gehören zum Support.
 MySQL Workbench: Datei öffnen, Blitz-Symbol, danach z. B.:
 

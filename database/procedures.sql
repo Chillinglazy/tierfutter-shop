@@ -1,4 +1,4 @@
--- Tierfutter-Shop – Stored Procedures (35 Prozeduren)
+-- Tierfutter-Shop – Stored Procedures (37 Prozeduren)
 -- Die Abläufe des Shops als gespeicherte Prozeduren (Stored Procedures).
 -- Zum Zeigen und Ausprobieren in MySQL Workbench (MySQL 8) bzw. MariaDB.
 -- MySQL Workbench: Datei öffnen → Blitz-Symbol (ganzes Skript ausführen).
@@ -58,6 +58,8 @@ DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_verlauf;
 DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_status;
 DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_ungelesen;
 DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_gelesen;
+DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_loeschen;
+DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_aufraeumen;
 
 DELIMITER $$
 
@@ -571,6 +573,25 @@ END$$
 CREATE PROCEDURE tierfutter_shop.sp_support_gelesen(IN p_user_id INT UNSIGNED)
 BEGIN
   UPDATE support_tickets SET customer_unread = 0 WHERE user_id = p_user_id AND customer_unread = 1;
+END$$
+
+-- SUPPORT (Admin): eine Anfrage mit allen Nachrichten löschen (support_messages per ON DELETE CASCADE).
+-- Gibt die Anzahl gelöschter Anfragen zurück (0 = gab es nicht).
+-- Beispiel: CALL sp_support_loeschen(3);
+CREATE PROCEDURE tierfutter_shop.sp_support_loeschen(IN p_ticket_id INT UNSIGNED)
+BEGIN
+  DELETE FROM support_tickets WHERE ticket_id = p_ticket_id;
+  SELECT ROW_COUNT() AS geloescht;
+END$$
+
+-- SUPPORT (Datenschutz): erledigte Anfragen löschen, die seit p_monate Monaten nicht mehr geändert wurden.
+-- Die Website ruft sie mit 12 auf (SUPPORT_AUFBEWAHRUNG_MONATE in includes/support.php).
+-- Beispiel: CALL sp_support_aufraeumen(12);
+CREATE PROCEDURE tierfutter_shop.sp_support_aufraeumen(IN p_monate INT UNSIGNED)
+BEGIN
+  DELETE FROM support_tickets
+  WHERE status = 'erledigt' AND updated_at < NOW() - INTERVAL p_monate MONTH;
+  SELECT ROW_COUNT() AS geloescht;
 END$$
 
 -- SUPPORT (Admin): Liste der Anfragen mit Anzahl Nachrichten. p_status NULL = alle.

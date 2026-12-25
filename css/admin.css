@@ -515,3 +515,18 @@ textarea {
 .notice.maint-on {
   background: var(--accent)
 }
+
+/* SUPPORT: Löschen-Knopf unter dem Status, mit Hinweis daneben */
+.support-delete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line)
+}
+
+.support-delete small {
+  color: var(--muted)
+}

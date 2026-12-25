@@ -4,6 +4,9 @@
 // GET  ?ticket_id=3                        → {ticket: {...}, messages: [{sender, message, created_at, author}]}
 // POST {action:"reply", ticket_id, message}  mit Header X-CSRF-Token → wie GET ?ticket_id
 // POST {action:"status", ticket_id, status}  mit Header X-CSRF-Token → wie GET ?ticket_id
+// POST {action:"delete", ticket_id}          mit Header X-CSRF-Token → {deleted: ticket_id}
+// Die Liste (GET ohne ticket_id) löscht vorher erledigte Anfragen, die älter als SUPPORT_AUFBEWAHRUNG_MONATE sind;
+// die Anzahl steht in "cleaned", die Frist in "keep_months".
 require __DIR__ . '/../../includes/config.php';
 require __DIR__ . '/../../includes/support.php';
 support_errors('Die Support-Tabellen oder -Prozeduren fehlen: update_support.sql und danach procedures.sql (online: 2_procedures-online.sql) importieren.');
@@ -94,11 +97,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
   if ($status !== '' && !in_array($status, SUPPORT_STATUS, true)) {
     json_response(['error' => 'Unbekannter Status.'], 400);
   }
+  $cleaned = support_cleanup($pdo);
   $all = ticket_list($pdo, null);
   json_response([
     'tickets' => $status === '' ? $all : array_values(array_filter($all, fn($t) => $t['status'] === $status)),
     'open' => count(array_filter($all, fn($t) => $t['status'] === 'offen')),
     'statuses' => SUPPORT_STATUS,
+    'cleaned' => $cleaned,
+    'keep_months' => SUPPORT_AUFBEWAHRUNG_MONATE,
     'csrf' => csrf_token(),
   ]);
 }
@@ -133,6 +139,13 @@ if ($action === 'status') {
     $pdo->prepare('UPDATE support_tickets SET status = ?, updated_at = NOW() WHERE ticket_id = ?')->execute([$status, $ticketId]);
   }
   send_ticket($pdo, $ticketId);
+}
+
+if ($action === 'delete') {
+  if (!support_delete($pdo, $ticketId)) {
+    json_response(['error' => 'Diese Anfrage gibt es nicht (mehr).'], 404);
+  }
+  json_response(['deleted' => $ticketId]);
 }
 
 json_response(['error' => 'Unbekannte Aktion.'], 400);

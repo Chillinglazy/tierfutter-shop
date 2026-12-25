@@ -9,8 +9,8 @@
   </title>
   <link href="assets/logo-96.png" rel="icon" type="image/png"/>
   <link href="css/style.css?v=14" rel="stylesheet"/>
-  <link href="css/admin.css?v=6" rel="stylesheet"/>
-  <script defer="" src="js/admin.js?v=8">
+  <link href="css/admin.css?v=7" rel="stylesheet"/>
+  <script defer="" src="js/admin.js?v=9">
   </script>
  </head>
  <body>
@@ -188,8 +188,11 @@
       </label>
      </div>
      <p>
-      Eine Anfrage anklicken, um den Verlauf zu sehen. Kunden mit Konto lesen deine Antwort im Shop unter
-      «Anfragen». Gästen bitte per E-Mail antworten (Link bei der Anfrage).
+      Eine Anfrage anklicken, um den Verlauf zu sehen. Kunden mit Konto lesen deine Antwort im Shop im Konto-Menü unter
+      «Meine Support-Anfragen». Gästen bitte per E-Mail antworten (Link bei der Anfrage).
+     </p>
+     <p class="demo" id="supportKeep">
+      Datenschutz: Erledigte Anfragen werden 12 Monate nach der letzten Änderung automatisch gelöscht.
      </p>
      <div class="admin-scroll">
       <table class="admin-table support-table" id="supportTable">
@@ -235,6 +238,15 @@
         Status speichern
        </button>
       </form>
+      <!-- LÖSCHEN: z. B. wenn ein Kunde die Löschung seiner Daten verlangt -->
+      <div class="support-delete">
+       <button class="btn danger" id="supportDelete" type="button">
+        Anfrage löschen
+       </button>
+       <small>
+        Löscht die Anfrage mit allen Nachrichten endgültig.
+       </small>
+      </div>
      </div>
     </div>
     <div hidden="" id="tableView">
