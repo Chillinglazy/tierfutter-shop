@@ -233,11 +233,33 @@ header {
 }
 
 .btn {
-  padding: 13px 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 11px 20px;
   border: 1px solid var(--line);
-  border-radius: 30px;
+  border-radius: 10px;
   background: white;
-  color: var(--green)
+  color: var(--green);
+  font-weight: 600;
+  transition: background .15s, border-color .15s
+}
+
+.btn:hover {
+  border-color: #b9cbb2;
+  background: #f6f9f4
+}
+
+.btn.solid:hover {
+  background: #1b3d2f;
+  border-color: #1b3d2f
+}
+
+.btn:disabled {
+  opacity: .6;
+  cursor: default
 }
 
 .solid {
@@ -358,7 +380,8 @@ h1 em {
 
 h2 {
   font: 32px Georgia, serif;
-  margin: 0
+  margin: 0;
+  text-wrap: balance
 }
 
 .section-head span {
@@ -379,8 +402,8 @@ h2 {
   margin-bottom: 20px
 }
 
-.finder-top strong {
-  font-size: 18px
+.finder-top h2 {
+  font: bold 18px Arial, sans-serif
 }
 
 .finder-top span {
@@ -455,6 +478,8 @@ input::placeholder {
 
 .tag {
   position: absolute;
+  /* liegt über der gezeichneten Packung, auch auf schmalen Karten */
+  z-index: 1;
   left: 14px;
   top: 14px;
   background: #ffffffc9;
@@ -539,12 +564,26 @@ input::placeholder {
 }
 
 .add {
-  width: 35px;
-  height: 35px;
-  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
   background: var(--mint);
   color: var(--green);
-  font-size: 23px
+  font-size: 13px;
+  font-weight: 600;
+  transition: background .15s
+}
+
+.add:hover {
+  background: #d6e7d0
+}
+
+.add.added {
+  background: var(--green);
+  color: white
 }
 
 .bottom-banner {
@@ -582,8 +621,12 @@ footer {
   line-height: 1.8
 }
 
-.foot h4 {
-  font-size: 12px
+.foot .foot-title {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  text-transform: uppercase
 }
 
 .copyright {
@@ -611,9 +654,18 @@ dialog::backdrop {
 
 .close {
   float: right;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: -8px -8px 0 0;
+  border-radius: 10px;
   background: transparent;
-  font-size: 24px;
   color: var(--green)
+}
+
+.close:hover {
+  background: var(--mint)
 }
 
 dialog h2 {
@@ -657,9 +709,14 @@ dialog .btn {
   background: var(--green);
   color: white;
   padding: 14px 24px;
-  border-radius: 40px;
+  border-radius: 12px;
   display: none;
-  z-index: 10
+  /* über dem festen Kopf, auf dem Handy nicht breiter als der Bildschirm */
+  z-index: 40;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .18)
 }
 
 .empty {
@@ -1023,7 +1080,17 @@ label.choice {
 }
 
 .step-icon {
-  font-size: 22px
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: white;
+  color: var(--green)
+}
+
+.plan-step.important .step-icon {
+  color: #8a5a12
 }
 
 .plan-step.important {
@@ -1048,6 +1115,8 @@ label.choice {
 
 .choice-check {
   display: none;
+  align-items: center;
+  gap: 4px;
   font-size: 12px;
   font-style: normal;
   font-weight: bold;
@@ -1055,7 +1124,14 @@ label.choice {
 }
 
 .choice input:checked + span .choice-check {
-  display: block
+  display: flex
+}
+
+.choice-check svg,
+.plan-combined strong svg {
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px
 }
 
 .plan-combined {
@@ -1139,6 +1215,137 @@ label.choice {
   margin: 0
 }
 
+/* PRODUKTIONS-SCHLIFF (25.12.2026): fester Kopf, Fokus, Tastatur, Sortieren, Symbole */
+html {
+  scroll-behavior: smooth;
+  /* Abstand für Sprungmarken, damit der feste Kopf nichts verdeckt */
+  scroll-padding-top: 96px
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto
+  }
+
+  * {
+    transition: none !important;
+    animation: none !important
+  }
+}
+
+/* Sichtbarer Rahmen nur bei Tastatur-Bedienung */
+:focus-visible {
+  outline: 3px solid #71956a;
+  outline-offset: 2px
+}
+
+main:focus {
+  outline: none
+}
+
+/* "Zum Inhalt springen": unsichtbar, bis man mit Tab hinkommt */
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 50;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--green);
+  color: white
+}
+
+.skip-link:focus {
+  top: 12px
+}
+
+/* Kopfbereich bleibt beim Scrollen oben */
+.site-head {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(252, 253, 249, .96);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: saturate(1.4) blur(6px)
+}
+
+nav {
+  border-top: 0
+}
+
+nav a {
+  padding: 6px 2px;
+  border-bottom: 2px solid transparent
+}
+
+nav a:hover {
+  border-bottom-color: #b9cbb2
+}
+
+.perks {
+  margin: 0;
+  list-style: none
+}
+
+.perks li {
+  display: flex;
+  align-items: center;
+  gap: 8px
+}
+
+.perks svg {
+  flex: none;
+  color: #73916c
+}
+
+.finder {
+  margin-top: 32px
+}
+
+.sort {
+  flex: none;
+  min-width: 190px;
+  font-size: 12px
+}
+
+.sort select {
+  margin-top: 6px;
+  padding: 10px
+}
+
+.section-head > div > span {
+  display: block;
+  max-width: none;
+  text-align: left;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--muted)
+}
+
+.bottom-banner h2 {
+  margin-top: 10px
+}
+
+.hero-art picture {
+  position: relative
+}
+
+/* Produktkarten gleich hoch: Preis und Knopf immer unten */
+.card {
+  display: flex;
+  flex-direction: column
+}
+
+.card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column
+}
+
+.card-body .price-line {
+  margin-top: auto
+}
+
 @media(max-width:900px) {
   .choice-grid.conditions {
     grid-template-columns: repeat(2, 1fr)
@@ -1176,6 +1383,11 @@ label.choice {
 
 /* Schmale Handys: Untertitel weg, damit Logo und Knöpfe in eine Zeile passen */
 @media(max-width:420px) {
+  /* Zwei schmale Karten nebeneinander: Text im Knopf reicht, Symbol weg */
+  .add svg {
+    display: none
+  }
+
   .brand small {
     display: none
   }
@@ -1205,6 +1417,24 @@ label.choice {
 }
 
 @media(max-width:600px) {
+  /* Hinweisleiste oben: auf dem Handy nur der wichtigste Teil, eine Zeile */
+  .notice-more {
+    display: none
+  }
+
+  /* Produktkarten: Preis oben, Knopf über die ganze Breite */
+  .price-line {
+    flex-wrap: wrap;
+    gap: 8px
+  }
+
+  .add {
+    width: 100%;
+    justify-content: center;
+    padding: 0 8px;
+    white-space: nowrap
+  }
+
   .form-row {
     grid-template-columns: 1fr
   }
@@ -1306,12 +1536,18 @@ label.choice {
 
   .section-head {
     align-items: start;
+    flex-wrap: wrap;
     gap: 12px
   }
 
+  .sort {
+    width: 100%
+  }
+
+  /* Hinweis neben der Überschrift: auf dem Handy darunter, ganze Breite */
   .section-head span {
-    max-width: 100px;
-    text-align: right
+    max-width: none;
+    text-align: left
   }
 
   .bottom-banner,
@@ -1420,9 +1656,34 @@ textarea {
 
 .faq summary {
   cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
   padding: 14px 16px;
   font-weight: bold;
-  list-style-position: inside
+  list-style: none
+}
+
+.faq summary::-webkit-details-marker {
+  display: none
+}
+
+/* Pfeil rechts: zeigt nach unten, offen nach oben */
+.faq summary::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform .15s
+}
+
+.faq[open] summary::after {
+  transform: rotate(-135deg) translateY(-2px)
 }
 
 .faq p {

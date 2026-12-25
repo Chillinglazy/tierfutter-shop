@@ -1,23 +1,46 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de-CH">
  <head>
   <meta charset="utf-8"/>
   <meta content="width=device-width, initial-scale=1" name="viewport"/>
   <title>
-   Tierfutter-Shop · Bargen
+   Tierfutter für Hund und Katze online kaufen | Tierfutter-Shop Bargen
   </title>
-  <meta content="Tierfutter passend zu deinem Liebling. Entdecke den Tierfutter-Shop aus Bargen, Schaffhausen." name="description"/>
-  <link href="css/style.css?v=9" rel="stylesheet"/>
-  <script defer="" src="js/script.js?v=11">
+  <meta content="Trocken-, Nass- und Diätfutter für Hunde und Katzen aus Bargen (SH). Futter nach Tier, Alter und Gewicht filtern, kostenlosen Ernährungsplan erstellen und auch ohne Konto bestellen." name="description"/>
+  <link href="https://tierfutter-shop.alwaysdata.net/" rel="canonical"/>
+  <meta content="#244e3c" name="theme-color"/>
+  <link href="assets/logo-96.png" rel="icon" type="image/png"/>
+  <link href="assets/logo-192.png" rel="apple-touch-icon"/>
+  <!-- VORSCHAU beim Teilen (WhatsApp, Teams, soziale Netzwerke) -->
+  <meta content="website" property="og:type"/>
+  <meta content="de_CH" property="og:locale"/>
+  <meta content="Tierfutter-Shop Bargen" property="og:site_name"/>
+  <meta content="Tierfutter für Hund und Katze | Tierfutter-Shop Bargen" property="og:title"/>
+  <meta content="Futter nach Tier, Alter und Gewicht finden und einen kostenlosen Ernährungsplan erstellen." property="og:description"/>
+  <meta content="https://tierfutter-shop.alwaysdata.net/" property="og:url"/>
+  <meta content="https://tierfutter-shop.alwaysdata.net/assets/og-bild.jpg" property="og:image"/>
+  <link href="css/style.css?v=14" rel="stylesheet"/>
+  <script defer="" src="js/script.js?v=12">
+  </script>
+  <!-- SEO: Angaben zum Geschäft für Suchmaschinen (schema.org). Produkte ergänzt script.js nach dem Laden. -->
+  <script type="application/ld+json">
+   {"@context": "https://schema.org", "@type": "PetStore", "name": "Tierfutter-Shop", "url": "https://tierfutter-shop.alwaysdata.net/", "logo": "https://tierfutter-shop.alwaysdata.net/assets/logo-480.png", "image": "https://tierfutter-shop.alwaysdata.net/assets/og-bild.jpg", "email": "aiyana.leemann@tierfutter-shop.ch", "address": {"@type": "PostalAddress", "addressLocality": "Bargen", "addressRegion": "SH", "addressCountry": "CH"}, "currenciesAccepted": "CHF", "paymentAccepted": "Rechnung, TWINT, Kreditkarte"}
   </script>
  </head>
  <body>
+  <a class="skip-link" href="#inhalt">
+   Zum Inhalt springen
+  </a>
   <div class="notice">
-   Mit Liebe gefüttert. Mit Freude gelebt.
+   Bestellen auch ohne Konto
+   <span class="notice-more">
+    · Persönlicher Ernährungsplan für Hund und Katze
+   </span>
   </div>
+  <div class="site-head">
   <header>
-   <a class="brand" href="#">
-    <img alt="Tierfutter Logo mit Hund und Katze" src="assets/logo.png"/>
+   <a aria-label="Tierfutter-Shop, zur Startseite" class="brand" href="#">
+    <img alt="" height="66" src="assets/logo-192.png" width="66"/>
     <span>
      tierfutter-shop
      <small>
@@ -26,10 +49,10 @@
     </span>
    </a>
    <div class="actions">
-    <button class="text-btn" id="registerBtn" onclick="openAuth('register')">
+    <button class="text-btn" id="registerBtn" onclick="openAuth('register')" type="button">
      Registrieren
     </button>
-    <button class="btn solid" id="loginBtn" onclick="openAuth('login')">
+    <button class="btn solid" id="loginBtn" onclick="openAuth('login')" type="button">
      Anmelden
     </button>
     <!-- KONTO-MENÜ: nur eingeloggt sichtbar, bündelt alle Konto-Funktionen -->
@@ -86,7 +109,8 @@
     </button>
    </div>
   </header>
-  <nav>
+  </div>
+  <nav aria-label="Bereiche der Seite">
    <a href="#ernaehrungsplan">
     Ernährungsplan
    </a>
@@ -103,13 +127,13 @@
     Kontakt
    </a>
   </nav>
-  <main>
-   <section class="hero">
+  <main id="inhalt" tabindex="-1">
+   <section aria-labelledby="hero-title" class="hero">
     <div>
      <div class="eyebrow">
       Für kleine Pfoten &amp; grosse Herzen
      </div>
-     <h1>
+     <h1 id="hero-title">
       Gutes Futter.
       <br/>
       <em>
@@ -121,17 +145,20 @@
      </p>
      <div class="hero-buttons">
       <a class="btn solid" href="#finder">
-       Lieblingsfutter finden ↗
+       Futter finden
       </a>
       <a class="btn" href="#ernaehrungsplan">
-       Ernährungsplan erstellen ♡
+       Ernährungsplan erstellen
       </a>
      </div>
     </div>
     <div class="hero-art">
-     <img alt="Glücklicher Hund und Katze am Futternapf" src="assets/logo.png"/>
+     <picture>
+      <source srcset="assets/logo-480.webp" type="image/webp"/>
+      <img alt="Glücklicher Hund und Katze am Futternapf" fetchpriority="high" height="320" src="assets/logo-480.png" width="320"/>
+     </picture>
      <div class="bubble">
-      ♡ Für deinen besten Freund.
+      Für deinen besten Freund.
       <br/>
       <strong>
        Nur das Gute im Napf.
@@ -139,24 +166,27 @@
      </div>
     </div>
    </section>
-   <div class="perks">
-    <span>
-     ♧ Sorgfältig ausgewähltes Futter
-    </span>
-    <span>
-     ♡ Für jede Lebensphase
-    </span>
-    <span>
-     ⌂ Zuhause in Schaffhausen
-    </span>
-   </div>
-   <section class="plan" id="ernaehrungsplan">
+   <ul class="perks">
+    <li>
+     <svg aria-hidden="true" height="18" viewbox="0 0 24 24" width="18"><path d="M5 19c8 0 14-6 14-14-8 0-14 5-14 13v1zm0 0l7-7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>
+     Sorgfältig ausgewähltes Futter
+    </li>
+    <li>
+     <svg aria-hidden="true" height="18" viewbox="0 0 24 24" width="18"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8"></path></svg>
+     Für jede Lebensphase
+    </li>
+    <li>
+     <svg aria-hidden="true" height="18" viewbox="0 0 24 24" width="18"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8"></path><circle cx="12" cy="10" fill="none" r="2.2" stroke="currentColor" stroke-width="1.8"></circle></svg>
+     Zuhause in Schaffhausen
+    </li>
+   </ul>
+   <section aria-labelledby="plan-title" class="plan" id="ernaehrungsplan">
     <div class="section-head plan-title">
      <div>
       <div class="eyebrow">
        Neu: Ernährungsplan
       </div>
-      <h2>
+      <h2 id="plan-title">
        Der passende Plan für deinen Liebling.
       </h2>
      </div>
@@ -180,14 +210,14 @@
        <label class="choice">
         <input name="planAnimal" required="" type="radio" value="Hund"/>
         <span>
-         <b class="choice-icon">🐕</b>
+         <b aria-hidden="true" class="choice-icon">🐕</b>
          <strong>Hund</strong>
         </span>
        </label>
        <label class="choice">
         <input name="planAnimal" type="radio" value="Katze"/>
         <span>
-         <b class="choice-icon">🐈</b>
+         <b aria-hidden="true" class="choice-icon">🐈</b>
          <strong>Katze</strong>
         </span>
        </label>
@@ -216,7 +246,7 @@
         <input id="planPet" maxlength="40" placeholder="z. B. Bello"/>
        </label>
        <button class="btn solid" id="planSubmit" type="submit">
-        Plan erstellen ↗
+        Plan erstellen
        </button>
       </div>
       <p id="planMessage" role="status">
@@ -226,11 +256,11 @@
     <div hidden="" id="planResult">
     </div>
    </section>
-   <section class="finder" id="finder" style="margin-top:32px">
+   <section aria-labelledby="finder-title" class="finder" id="finder">
     <div class="finder-top">
-     <strong>
+     <h2 id="finder-title">
       Was mag dein Liebling?
-     </strong>
+     </h2>
      <span>
       Finde das passende Futter in wenigen Klicks.
      </span>
@@ -320,30 +350,49 @@
      <span id="filterInfo">
       Dein nächstes Lieblingsfutter wartet schon.
      </span>
-     <button class="reset" onclick="resetFilters()">
-      Filter zurücksetzen ↺
+     <button class="reset" onclick="resetFilters()" type="button">
+      Filter zurücksetzen
      </button>
     </div>
    </section>
-   <section id="sortiment">
+   <section aria-labelledby="sortiment-title" id="sortiment">
     <div class="section-head">
-     <h2>
-      Für jeden Napf das Richtige.
-     </h2>
-     <span id="resultCount">
-     </span>
+     <div>
+      <h2 id="sortiment-title">
+       Für jeden Napf das Richtige.
+      </h2>
+      <span aria-live="polite" id="resultCount">
+      </span>
+     </div>
+     <label class="sort">
+      Sortieren nach
+      <select id="sort">
+       <option value="">
+        Empfehlung
+       </option>
+       <option value="preis-auf">
+        Preis: tief nach hoch
+       </option>
+       <option value="preis-ab">
+        Preis: hoch nach tief
+       </option>
+       <option value="name">
+        Name A–Z
+       </option>
+      </select>
+     </label>
     </div>
     <div class="grid" id="products">
     </div>
    </section>
    <!-- SUPPORT: häufige Fragen (api/support/faq.php) und Anfrage-Formular (api/support/tickets.php) -->
-   <section class="support" id="support">
+   <section aria-labelledby="support-title" class="support" id="support">
     <div class="section-head">
      <div>
       <div class="eyebrow">
        Support
       </div>
-      <h2>
+      <h2 id="support-title">
        Wie können wir helfen?
       </h2>
      </div>
@@ -367,7 +416,7 @@
        Anfrage stellen
       </h3>
       <p class="demo" id="supportNote">
-       Als Gast antworten wir dir per E-Mail. Mit Konto siehst du unsere Antworten oben unter «Anfragen».
+       Als Gast antworten wir dir per E-Mail. Mit Konto findest du unsere Antworten im Konto-Menü unter «Meine Support-Anfragen».
       </p>
       <div class="form-row" id="supportContact">
        <label>
@@ -442,7 +491,7 @@
      <div class="eyebrow">
       Mit Herz in Bargen
      </div>
-     <h2 style="margin-top:10px">
+     <h2>
       Für Tiere. Für dich. Ganz nah.
      </h2>
      <p>
@@ -450,14 +499,14 @@
      </p>
     </div>
     <a class="btn solid" href="#support">
-     Schreib uns ↗
+     Frage stellen
     </a>
    </section>
   </main>
   <footer id="kontakt">
    <div class="foot">
     <div class="brand">
-     <img alt="" src="assets/logo.png"/>
+     <img alt="" height="66" loading="lazy" src="assets/logo-192.png" width="66"/>
      <span>
       tierfutter-shop
       <small>
@@ -466,9 +515,9 @@
      </span>
     </div>
     <div>
-     <h4>
-      ADRESSE
-     </h4>
+     <p class="foot-title">
+      Adresse
+     </p>
      <p>
       Tierfutter-Shop
       <br/>
@@ -478,9 +527,9 @@
      </p>
     </div>
     <div>
-     <h4>
-      KONTAKT
-     </h4>
+     <p class="foot-title">
+      Kontakt
+     </p>
      <a href="mailto:aiyana.leemann@tierfutter-shop.ch">
       aiyana.leemann@tierfutter-shop.ch
      </a>
@@ -506,8 +555,8 @@
    </div>
   </footer>
   <dialog id="cart">
-   <button aria-label="Schliessen" class="close" onclick="this.closest('dialog').close()">
-    ×
+   <button aria-label="Schliessen" class="close" onclick="this.closest('dialog').close()" type="button">
+    <svg aria-hidden="true" height="20" viewbox="0 0 24 24" width="20"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"></path></svg>
    </button>
    <h2>
     Dein Warenkorb
@@ -520,17 +569,17 @@
     Als Gast wird der Warenkorb auf diesem Gerät gespeichert. Du kannst auch ohne Konto bestellen.
    </p>
    <div class="dialog-buttons">
-    <button class="btn solid" id="orderBtn" onclick="openCheckout()">
+    <button class="btn solid" id="orderBtn" onclick="openCheckout()" type="button">
      Jetzt bestellen
     </button>
-    <button class="btn" onclick="document.querySelector('#cart').close()">
+    <button class="btn" onclick="document.querySelector('#cart').close()" type="button">
      Weiter stöbern
     </button>
    </div>
   </dialog>
   <dialog class="wide" id="checkout">
-   <button aria-label="Schliessen" class="close" onclick="this.closest('dialog').close()">
-    ×
+   <button aria-label="Schliessen" class="close" onclick="this.closest('dialog').close()" type="button">
+    <svg aria-hidden="true" height="20" viewbox="0 0 24 24" width="20"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"></path></svg>
    </button>
    <h2>
     Bestellung abschliessen
@@ -637,14 +686,14 @@
    <div hidden="" id="checkoutDone">
     <p id="checkoutDoneText">
     </p>
-    <button class="btn solid" onclick="document.querySelector('#checkout').close()">
+    <button class="btn solid" onclick="document.querySelector('#checkout').close()" type="button">
      Weiter stöbern
     </button>
    </div>
   </dialog>
   <dialog class="wide" id="orders">
-   <button aria-label="Schliessen" class="close" onclick="this.closest('dialog').close()">
-    ×
+   <button aria-label="Schliessen" class="close" onclick="this.closest('dialog').close()" type="button">
+    <svg aria-hidden="true" height="20" viewbox="0 0 24 24" width="20"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"></path></svg>
    </button>
    <h2>
     Meine Bestellungen
@@ -653,8 +702,8 @@
    </div>
   </dialog>
   <dialog class="wide" id="plans">
-   <button aria-label="Schliessen" class="close" onclick="this.closest('dialog').close()">
-    ×
+   <button aria-label="Schliessen" class="close" onclick="this.closest('dialog').close()" type="button">
+    <svg aria-hidden="true" height="20" viewbox="0 0 24 24" width="20"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"></path></svg>
    </button>
    <h2>
     Meine Ernährungspläne
@@ -663,8 +712,8 @@
    </div>
   </dialog>
   <dialog class="wide" id="tickets">
-   <button aria-label="Schliessen" class="close" onclick="this.closest('dialog').close()">
-    ×
+   <button aria-label="Schliessen" class="close" onclick="this.closest('dialog').close()" type="button">
+    <svg aria-hidden="true" height="20" viewbox="0 0 24 24" width="20"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"></path></svg>
    </button>
    <h2>
     Meine Anfragen
@@ -673,8 +722,8 @@
    </div>
   </dialog>
   <dialog id="auth">
-   <button aria-label="Schliessen" class="close" onclick="this.closest('dialog').close()">
-    ×
+   <button aria-label="Schliessen" class="close" onclick="this.closest('dialog').close()" type="button">
+    <svg aria-hidden="true" height="20" viewbox="0 0 24 24" width="20"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"></path></svg>
    </button>
    <h2 id="authTitle">
    </h2>

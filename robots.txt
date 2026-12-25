@@ -1,0 +1,8 @@
+# Suchmaschinen: Shop und Rechtstexte dürfen gelesen werden, Admin-Bereich und Schnittstellen nicht.
+User-agent: *
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /includes/
+Disallow: /database/
+
+Sitemap: https://tierfutter-shop.alwaysdata.net/sitemap.xml

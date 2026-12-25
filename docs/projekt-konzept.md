@@ -16,7 +16,7 @@ So ist das Projekt organisiert, damit jede neue Sitzung sofort weiterarbeiten ka
 | `.claude/agents/optik-pruefer.md` | Agent, der die Optik wie ein Mensch prüft |
 
 ## Ordner
-- Website (wird hochgeladen): `index.html`, `admin.html`, `agb.html`, `datenschutz.html`, `.htaccess`, `css/`, `js/`, `assets/`, `api/`, `includes/`
+- Website (wird hochgeladen): `index.html`, `admin.html`, `agb.html`, `datenschutz.html`, `404.html`, `wartung.html`, `wartung.aus`, `robots.txt`, `sitemap.xml`, `.htaccess`, `css/`, `js/`, `assets/`, `api/`, `includes/`
 - Datenbank: `database/` (schema.sql = kompletter Neuaufbau, update_*.sql = Nachrüsten, procedures.sql = Stored Procedures)
 - Werkzeuge: `tools/optik/` (Optik-Prüfer, nicht hochladen)
 - Nur lokal (gitignored): `Abgabe/`, `online-upload-alwaysdata/`, `includes/config.local.php`

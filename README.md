@@ -48,6 +48,9 @@ Warenkorb und bestellt. Auch nach dem Login bleibt man auf dieser Seite.
 | Warenkorb in der Datenbank (eingeloggt) | ✅ fertig |
 | Gast-Warenkorb im Browser, Übernahme beim Login | ✅ fertig |
 | Kopfbereich: eingeloggt ein Konto-Menü (Bestellungen, Ernährungspläne, Support-Anfragen, Admin-Bereich für Admins, Abmelden), Warenkorb mit Anzahl | ✅ fertig |
+| Fester Kopfbereich, Produkte sortieren, „In den Warenkorb“ mit Bestätigung, ruhige Linien-Symbole statt Zierzeichen | ✅ fertig |
+| Wartungsmodus (Admin-Knopf oder Datei `wartung.an`) und freundliche Fehlerseiten statt „404“ | ✅ fertig |
+| SEO: Titel/Beschreibung, strukturierte Daten, `robots.txt`, `sitemap.xml`, kleine Bilder, Browser-Cache | ✅ fertig |
 | Bestellung mit Kontaktdaten, Lieferadresse und Zahlungsart (auch als Gast) | ✅ fertig |
 | Pflicht-Zustimmung zu AGB und Datenschutz, Newsletter freiwillig | ✅ fertig |
 | "Meine Bestellungen" für eingeloggte User | ✅ fertig |
@@ -100,7 +103,8 @@ Zugangsdaten enthält.
    vorgegeben), dann `2_procedures-online.sql` (= `procedures.sql` ohne den
    festen Datenbanknamen `tierfutter_shop.`).
 4. Dateien mit FileZilla in den Ordner `www/` hochladen: `index.html`,
-   `admin.html`, `agb.html`, `datenschutz.html`, `.htaccess`, `api/`, `css/`,
+   `admin.html`, `agb.html`, `datenschutz.html`, `404.html`, `wartung.html`,
+   `wartung.aus`, `robots.txt`, `sitemap.xml`, `.htaccess`, `api/`, `css/`,
    `js/`, `assets/`, `includes/`. `index.html` muss direkt in `www/` liegen
    (nicht `www/www/`). Nicht hochladen: `.git/`, `database/`, `docs/`,
    `archiv/`, `tools/`, `Abgabe/`, die `.md`-Dateien.
@@ -163,7 +167,11 @@ tierfutter-shop/
 ├── STAND.md            Aktueller Stand und offene Punkte (gesperrt)
 ├── ENTSCHEIDE.md       Entscheide mit Datum und Grund (gesperrt)
 ├── verlauf.md          Was wann gemacht wurde (gesperrt)
-├── .htaccess           Sperrt Dateien, die nicht zur Website gehören
+├── 404.html            Freundliche Seite „nicht gefunden“ (auch für gesperrte Adressen)
+├── wartung.html        Wartungsseite (Wartungsmodus und Serverfehler)
+├── wartung.aus         Schalter Wartungsmodus: in wartung.an umbenennen = eingeschaltet
+├── robots.txt, sitemap.xml  Hinweise für Suchmaschinen
+├── .htaccess           Sperrt Dateien, Fehlerseiten, Wartungsmodus, Browser-Cache
 ├── .gitignore          Dateien, die nicht in Git kommen
 └── Tierfutter-Shop.code-workspace   VS-Code-Arbeitsbereich (gesperrt)
 ```
@@ -183,7 +191,15 @@ VS-Code-Datei sowie versteckte Dateien und Ordner wie `.git` und
 | `agb.html`, `datenschutz.html` | AGB und Datenschutzerklärung (Mustertexte, keine Rechtsberatung) |
 | `css/style.css` | Farben (oben unter `:root`), Schriften, Abstände, Formulare, Smartphone-Ansicht |
 | `js/script.js` | Produkte laden und anzeigen, Filter, Ernährungsplan und "Meine Pläne", Warenkorb, Login-Ablauf, Bestellen, Support (FAQ, Formular, "Anfragen") |
-| `assets/logo.png` | Shop-Logo |
+| `assets/logo.png` | Shop-Logo im Original (1254 px, nur als Vorlage, wird nicht geladen) |
+| `assets/logo-96.png`, `logo-192.png`, `logo-480.webp/.png` | Verkleinerte Logos: Browser-Symbol, Kopf/Fuss, Startbild (WebP, PNG als Ersatz) |
+| `assets/og-bild.jpg` | Vorschaubild beim Teilen des Links (1200 × 630) |
+| `404.html` | Seite „nicht gefunden“ mit Links zurück in den Shop (eigene Gestaltung, Pfade mit `/`) |
+| `wartung.html` | Wartungsseite: „Wir sind gleich wieder für dich da“ (Status 503) |
+| `wartung.aus` / `wartung.an` | Schalter Wartungsmodus: Liegt `wartung.an` im Website-Ordner, sehen Kunden die Wartungsseite |
+| `robots.txt`, `sitemap.xml` | Suchmaschinen: was gelesen werden darf, Liste der öffentlichen Seiten |
+| `api/wartung.php` | Antwort aller Shop-Schnittstellen während der Wartung (JSON, Status 503) |
+| `api/admin/wartung.php` | Nur für Admins: Wartungsmodus anzeigen (GET), ein- und ausschalten (POST mit CSRF-Token) |
 | `api/shop/products.php` | Liefert alle Produkte aus der Datenbank (ohne Login) |
 | `api/konto/register.php` | Registrierung: Eingaben prüfen, Passwort hashen, User + Warenkorb anlegen |
 | `api/konto/login.php` | Login: Passwort prüfen, Session starten, Eintrag in `login_log` |
@@ -204,7 +220,7 @@ VS-Code-Datei sowie versteckte Dateien und Ordner wie `.git` und
 | `includes/support.php` | Gemeinsame Regeln für den Support: Kategorien, Status, Grenzen, Nachricht speichern, verständliche Meldung, wenn Tabellen/Prozeduren fehlen |
 | `includes/config.local.example.php` | Vorlage für die Datenbank-Zugangsdaten |
 | `includes/config.local.php` | Eigene Zugangsdaten (nicht in Git, aus der Vorlage erstellen) |
-| `.htaccess` | Sperrt `.git`, `.gitignore`, `.md`-Dateien und die VS-Code-Datei für den Browser |
+| `.htaccess` | Sperrt `.git`, `.gitignore`, `.md`-Dateien und die VS-Code-Datei; freundliche Fehlerseiten (403/404 → `404.html`, 500/502/503 → `wartung.html`); Wartungsmodus; Browser-Cache 30 Tage für Bilder/CSS/JS; Komprimierung |
 | `includes/.htaccess`, `database/.htaccess` | Sperren den jeweiligen Ordner für den Browser |
 | `database/schema.sql` | Datenbank, alle Tabellen und Produkte (Neuinstallation) |
 | `database/update_orders.sql` | Nur die Bestell- und Newsletter-Tabellen (für eine bestehende Datenbank) |
@@ -580,7 +596,7 @@ stellen" mit Kategorie, Betreff und Nachricht.
   Transaktion. Schutz gegen Spam: ein für Menschen unsichtbares Feld
   (`website`) muss leer sein, und pro Konto bzw. IP-Adresse sind höchstens
   5 neue Anfragen pro Stunde möglich.
-- Admins öffnen in `admin.html` den Knopf "✉ Support" (die Zahl zeigt die
+- Admins öffnen in `admin.html` den Knopf "Support-Anfragen" (die Zahl zeigt die
   offenen Anfragen). Die Liste zeigt offene Anfragen zuerst; ein roter Punkt
   heisst "letzte Nachricht vom Kunden". Ein Klick zeigt den Verlauf, darunter
   "Antwort senden" und "Status speichern".
@@ -606,6 +622,24 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
 
 ---
 
+## Suchmaschinen (SEO) und Tempo
+
+- Seitentitel und Beschreibung nennen, was der Shop anbietet (Tierfutter für
+  Hund und Katze, Bargen SH); jede öffentliche Seite hat `canonical`.
+- `lang="de-CH"`, eine `h1` pro Seite, darunter `h2`/`h3` in richtiger Reihenfolge.
+- Strukturierte Daten (schema.org): `PetStore` im Kopf von `index.html`,
+  die Produkte als `ItemList` mit Preis in CHF ergänzt `script.js` nach dem Laden.
+- Vorschau beim Teilen (Open Graph) mit `assets/og-bild.jpg`.
+- `robots.txt` sperrt `admin.html` und `api/`, `sitemap.xml` listet die
+  öffentlichen Seiten; `admin.html`, `404.html`, `wartung.html` haben `noindex`.
+- Während der Wartung antwortet der Server mit 503 und `Retry-After`, damit
+  Suchmaschinen die Seite nicht als kaputt merken.
+- Tempo: Logo als kleine PNG/WebP-Dateien statt 760 KB, Bilder mit Breite/Höhe
+  (kein Springen beim Laden), Bilder/CSS/JS 30 Tage im Browser-Cache
+  (darum nach CSS/JS-Änderungen `?v=N` erhöhen), Texte komprimiert.
+- Bedienung: „Zum Inhalt springen“ für Tastatur, sichtbarer Fokusrahmen,
+  Knöpfe mindestens 40 px hoch, weniger Bewegung bei „Bewegung reduzieren“.
+
 ## Sicherheit
 
 - Nur Prepared Statements (PDO), kein SQL aus zusammengesetzten Strings
@@ -628,6 +662,11 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
   geprüft und mit Zeitpunkt in `orders` gespeichert (Nachweis).
 - Newsletter nur mit ausdrücklicher Zustimmung (Opt-in), Häkchen nicht vorausgewählt.
 - Technische Fehlermeldungen landen im PHP-Fehlerlog, nicht im Browser
+- **Wartungsmodus:** nur Admins schalten ihn im Browser um (Admin-Login, Rolle
+  und CSRF-Token wie überall im Admin-Bereich). Das Vorschau-Cookie
+  `tf_vorschau=1` zeigt nur den Shop während der Wartung; es gibt keine Rechte.
+- **Fehlerseiten** verraten nichts über den Server: gesperrte Adressen (403)
+  sehen aus wie „nicht gefunden“.
 - **Datenbankverwaltung nur für Admins:** Der Link *Admin* unten auf der Seite ist für alle
   sichtbar (Admins finden ihn auch im Konto-Menü), führt aber zuerst zum Admin-Login (`api/admin/admin_login.php`). Der
   prüft Passwort **und** Rolle `admin` und setzt erst dann den Admin-Zugang in
@@ -681,7 +720,13 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
   bearbeiten (Frage, Antwort), mit *+ Neue Zeile* eine Frage ergänzen,
   `sort_order` bestimmt die Reihenfolge, `visible` = 0 blendet eine Frage aus.
   Die Website zeigt die Änderung nach F5.
-- **Support-Anfragen beantworten:** im Admin-Bereich Knopf *✉ Support*.
+- **Support-Anfragen beantworten:** im Admin-Bereich Knopf *Support-Anfragen*.
+- **Wartungsmodus** (z. B. während eines Uploads): im Admin-Bereich oben links
+  *Wartung einschalten*. Kunden sehen dann eine freundliche Wartungsseite statt
+  Fehlermeldungen; der Admin-Bereich bleibt erreichbar, und dein Browser sieht
+  den Shop weiter als Vorschau (Cookie `tf_vorschau`). Danach *Wartung beenden*.
+  Ohne Admin-Bereich geht es auch in FileZilla: `wartung.aus` in `wartung.an`
+  umbenennen (und zurück).
 - **Farben:** oben in `css/style.css` unter `:root`
 - **Adresse und E-Mail:** im Footer von `index.html`
 - **Einrückung:** HTML, CSS, JavaScript und PHP mit zwei Leerzeichen.
@@ -713,7 +758,7 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
 16. Support eingeloggt: Name und E-Mail sind ausgefüllt und grau, eine eigene
     Bestellung auswählen, senden. Im Konto-Menü "Meine Support-Anfragen" öffnen: Anfrage mit
     Status "offen", weitere Nachricht schreiben.
-17. Im Admin-Bereich "✉ Support": Anfrage anklicken, antworten → Status
+17. Im Admin-Bereich "Support-Anfragen": Anfrage anklicken, antworten → Status
     "in Bearbeitung". Status auf "erledigt" setzen. Im Shop (Seite neu laden)
     hat der Konto-Knopf einen orangen Punkt, im Menü steht bei "Meine
     Support-Anfragen" eine 1. Öffnen: Die Antwort ist mit "Neue Antwort"
@@ -722,6 +767,13 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
 18. Kopfbereich: Konto-Menü mit der Maus und mit Tastatur (Pfeiltasten,
     Escape) bedienen; als Kunde ohne Admin-Rolle fehlt "Admin-Bereich". Auf
     dem Handy (390 px) stehen Logo, Konto-Knopf und Warenkorb in einer Zeile.
+19. Wartungsmodus: im Admin-Bereich einschalten → in einem privaten Fenster
+    erscheint „Wir sind gleich wieder für dich da“, der Admin-Bereich und (im
+    eigenen Browser) der Shop gehen weiter. Ausschalten → Shop wieder für alle.
+20. Eine falsche Adresse (z. B. `/gibts-nicht`) öffnen → „Diese Seite haben wir
+    nicht gefunden“ mit Links zurück in den Shop.
+21. Produkte: "Sortieren nach" Preis und Name; "In den Warenkorb" zeigt kurz
+    "Hinzugefügt", die Zahl am Warenkorb steigt.
 
 ## Stored Procedures
 
@@ -790,7 +842,7 @@ Ob die Website die Prozeduren aufruft, entscheidet `DB_PROCEDURES` in
 
 ### SQL-Editor im Admin-Bereich
 
-In `admin.html` öffnet der Knopf *▶ SQL-Editor (CALL)* ein Eingabefenster und
+In `admin.html` öffnet der Knopf *SQL-Editor (CALL)* ein Eingabefenster und
 ein Ausgabefenster. Dort ruft ein Admin die Prozeduren direkt auf der Website
 auf, ohne phpMyAdmin oder Workbench, z. B. `CALL sp_umsatz_pro_produkt();`.
 Rechts stehen alle Prozeduren mit ihren Parametern; ein Klick fügt eine

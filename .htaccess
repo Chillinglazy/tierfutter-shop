@@ -20,3 +20,55 @@ RedirectMatch 404 ^/(.*/)?(docs|archiv|tools)/
     Header set Cache-Control "no-cache, must-revalidate"
   </FilesMatch>
 </IfModule>
+
+# FREUNDLICHE FEHLERSEITEN statt der nackten Server-Meldung
+ErrorDocument 403 /404.html
+ErrorDocument 404 /404.html
+ErrorDocument 500 /wartung.html
+ErrorDocument 502 /wartung.html
+ErrorDocument 503 /wartung.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Alte Browser fragen immer nach /favicon.ico
+  RewriteRule ^favicon\.ico$ assets/logo-96.png [L]
+
+  # WARTUNGSMODUS: aktiv, solange die Datei wartung.an im Website-Ordner liegt.
+  # Einschalten: im Admin-Bereich "Wartungsmodus" oder in FileZilla wartung.aus in wartung.an umbenennen.
+  # Weiterhin erreichbar: Wartungsseite, Bilder, CSS, robots.txt und der ganze Admin-Bereich.
+  # Wer das Cookie tf_vorschau=1 hat (setzt der Admin-Bereich), sieht den Shop trotzdem (Vorschau).
+  # Shop-API → api/wartung.php (JSON 503), alle Seiten → Status 503 mit wartung.html.
+  RewriteCond %{DOCUMENT_ROOT}/wartung.an -f
+  RewriteCond %{REQUEST_URI} !^/(wartung\.html|404\.html|robots\.txt|sitemap\.xml|assets/|css/|admin\.html|js/admin\.js|api/admin/|api/konto/session\.php|api/wartung\.php)
+  RewriteCond %{HTTP_COOKIE} !(^|;\s*)tf_vorschau=1
+  RewriteRule ^api/ api/wartung.php [L]
+
+  RewriteCond %{DOCUMENT_ROOT}/wartung.an -f
+  RewriteCond %{REQUEST_URI} !^/(wartung\.html|404\.html|robots\.txt|sitemap\.xml|assets/|css/|admin\.html|js/admin\.js|api/)
+  RewriteCond %{HTTP_COOKIE} !(^|;\s*)tf_vorschau=1
+  RewriteRule ^ - [R=503,L]
+</IfModule>
+
+# Suchmaschinen: "nur kurz weg", in 15 Minuten wieder versuchen (nur während der Wartung)
+<IfModule mod_headers.c>
+  <If "-f '%{DOCUMENT_ROOT}/wartung.an'">
+    Header always set Retry-After "900"
+  </If>
+</IfModule>
+
+# TEMPO: Bilder, CSS und JS dürfen lange im Browser bleiben (CSS/JS haben ?v=N im Namen)
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/png "access plus 30 days"
+  ExpiresByType image/webp "access plus 30 days"
+  ExpiresByType image/jpeg "access plus 30 days"
+  ExpiresByType text/css "access plus 30 days"
+  ExpiresByType application/javascript "access plus 30 days"
+  ExpiresByType text/javascript "access plus 30 days"
+</IfModule>
+
+# TEMPO: Texte komprimiert senden
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript text/javascript application/json image/svg+xml text/plain application/xml
+</IfModule>

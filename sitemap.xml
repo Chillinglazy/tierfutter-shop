@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Seiten des Shops für Suchmaschinen. Neue öffentliche Seite → hier eintragen. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://tierfutter-shop.alwaysdata.net/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://tierfutter-shop.alwaysdata.net/agb.html</loc>
+    <lastmod>2026-12-25</lastmod>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://tierfutter-shop.alwaysdata.net/datenschutz.html</loc>
+    <lastmod>2026-12-25</lastmod>
+    <priority>0.3</priority>
+  </url>
+</urlset>
