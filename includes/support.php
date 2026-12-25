@@ -8,12 +8,13 @@ const SUPPORT_MAX_MESSAGE = 2000;  // Zeichen pro Nachricht
 const SUPPORT_MAX_PER_HOUR = 5;    // neue Anfragen pro Stunde (pro Konto bzw. IP-Adresse)
 const SUPPORT_MAX_MESSAGES = 50;   // Nachrichten pro Anfrage
 
-// AUSFALL: Fehlen die Support-Tabellen (1146) oder -Prozeduren (1305), weil update_support.sql
-// bzw. procedures.sql noch nicht importiert sind, kommt eine verständliche Meldung statt "Serverfehler".
+// AUSFALL: Fehlen die Support-Tabellen (1146), eine Spalte (1054, z. B. customer_unread vor
+// update_support_ungelesen.sql) oder -Prozeduren (1305), weil die Updates noch nicht importiert sind,
+// kommt eine verständliche Meldung statt "Serverfehler".
 function support_errors(string $text): void {
   set_exception_handler(function (Throwable $e) use ($text) {
     error_log((string) $e);
-    $missing = $e instanceof PDOException && in_array($e->errorInfo[1] ?? 0, [1146, 1305], true);
+    $missing = $e instanceof PDOException && in_array($e->errorInfo[1] ?? 0, [1054, 1146, 1305], true);
     json_response(['error' => $missing ? $text : 'Serverfehler. Bitte später erneut versuchen.'], 500);
   });
 }
@@ -48,6 +49,7 @@ function support_message_count(PDO $pdo, int $ticketId): int {
 
 // Nachricht speichern (Kunde oder Support). Der Status ändert sich mit:
 // Kunde schreibt zu einer erledigten Anfrage → wieder offen; Support antwortet auf eine offene → in Bearbeitung.
+// customer_unread: Antwort vom Support → 1 (Zahl beim Kunden), Nachricht vom Kunden → 0 (er hat alles gesehen).
 function support_add_message(PDO $pdo, int $ticketId, int $userId, string $sender, string $text): void {
   if (support_message_count($pdo, $ticketId) >= SUPPORT_MAX_MESSAGES) {
     json_response(['error' => 'Diese Anfrage hat schon sehr viele Nachrichten. Bitte eine neue Anfrage stellen.'], 400);
@@ -61,11 +63,12 @@ function support_add_message(PDO $pdo, int $ticketId, int $userId, string $sende
     ->execute([$ticketId, $sender, $userId, $text]);
   $pdo->prepare("UPDATE support_tickets
     SET updated_at = NOW(),
+        customer_unread = (? = 'support'),
         status = CASE
           WHEN ? = 'kunde' AND status = 'erledigt' THEN 'offen'
           WHEN ? = 'support' AND status = 'offen' THEN 'in Bearbeitung'
           ELSE status END
     WHERE ticket_id = ?")
-    ->execute([$sender, $sender, $ticketId]);
+    ->execute([$sender, $sender, $sender, $ticketId]);
   $pdo->commit();
 }

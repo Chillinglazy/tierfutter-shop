@@ -7,8 +7,8 @@
    Tierfutter-Shop · Bargen
   </title>
   <meta content="Tierfutter passend zu deinem Liebling. Entdecke den Tierfutter-Shop aus Bargen, Schaffhausen." name="description"/>
-  <link href="css/style.css?v=8" rel="stylesheet"/>
-  <script defer="" src="js/script.js?v=10">
+  <link href="css/style.css?v=9" rel="stylesheet"/>
+  <script defer="" src="js/script.js?v=11">
   </script>
  </head>
  <body>
@@ -26,34 +26,63 @@
     </span>
    </a>
    <div class="actions">
-    <button class="btn" onclick="openCart()">
-     ♧ Warenkorb
-     <span id="count">
-      (0)
-     </span>
-    </button>
-    <span class="user-info" hidden="" id="userInfo">
-    </span>
-    <button class="btn" id="registerBtn" onclick="openAuth('register')">
+    <button class="text-btn" id="registerBtn" onclick="openAuth('register')">
      Registrieren
     </button>
     <button class="btn solid" id="loginBtn" onclick="openAuth('login')">
-     Login ↗
+     Anmelden
     </button>
-    <button class="btn" hidden="" id="ordersBtn" onclick="openOrders()">
-     Bestellungen
-    </button>
-    <button class="btn" hidden="" id="plansBtn" onclick="openPlans()">
-     Meine Pläne
-    </button>
-    <button class="btn" hidden="" id="ticketsBtn" onclick="openTickets()" title="Meine Support-Anfragen">
-     Anfragen
-    </button>
-    <a class="btn" href="admin.html?v=7" id="adminBtn" title="Nur für Administratoren, Login erforderlich">
-     ⚙ Admin
-    </a>
-    <button class="btn" hidden="" id="logoutBtn" onclick="logout()">
-     Logout
+    <!-- KONTO-MENÜ: nur eingeloggt sichtbar, bündelt alle Konto-Funktionen -->
+    <div class="account" hidden="" id="account">
+     <button aria-controls="accountMenu" aria-expanded="false" aria-haspopup="menu" class="account-btn" id="accountBtn" onclick="toggleAccountMenu()" type="button">
+      <span aria-hidden="true" class="avatar" id="avatar">
+      </span>
+      <span class="unread-dot" hidden="" id="accountDot" title="Neue Antwort vom Support">
+      </span>
+      <span class="account-name" id="userInfo">
+      </span>
+      <svg aria-hidden="true" class="chevron" height="16" viewbox="0 0 24 24" width="16">
+       <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+       </path>
+      </svg>
+     </button>
+     <div class="account-menu" hidden="" id="accountMenu" role="menu">
+      <p class="account-head">
+       Angemeldet als
+       <strong id="accountFull">
+       </strong>
+      </p>
+      <button id="ordersBtn" onclick="runMenuItem(openOrders)" role="menuitem" type="button">
+       Meine Bestellungen
+      </button>
+      <button id="plansBtn" onclick="runMenuItem(openPlans)" role="menuitem" type="button">
+       Meine Ernährungspläne
+      </button>
+      <button id="ticketsBtn" onclick="runMenuItem(openTickets)" role="menuitem" type="button">
+       Meine Support-Anfragen
+       <span class="menu-count" hidden="" id="ticketsCount">
+       </span>
+      </button>
+      <a hidden="" href="admin.html?v=7" id="adminBtn" role="menuitem">
+       Admin-Bereich
+      </a>
+      <hr/>
+      <button id="logoutBtn" onclick="runMenuItem(logout)" role="menuitem" type="button">
+       Abmelden
+      </button>
+     </div>
+    </div>
+    <button aria-label="Warenkorb öffnen" class="cart-btn" onclick="openCart()" type="button">
+     <svg aria-hidden="true" height="20" viewbox="0 0 24 24" width="20">
+      <path d="M5 8h14l-1.2 11.1a2 2 0 0 1-2 1.9H8.2a2 2 0 0 1-2-1.9L5 8zM9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8">
+      </path>
+     </svg>
+     <span class="cart-label">
+      Warenkorb
+     </span>
+     <span class="cart-count is-zero" id="count">
+      0
+     </span>
     </button>
    </div>
   </header>
@@ -470,6 +499,10 @@
     <a href="datenschutz.html">
      Datenschutz
     </a>
+    ·
+    <a href="admin.html?v=7" title="Nur für Administratoren, Login erforderlich">
+     Admin
+    </a>
    </div>
   </footer>
   <dialog id="cart">
@@ -664,6 +697,12 @@
     </button>
    </form>
    <p id="authMessage" role="status">
+   </p>
+   <p class="auth-switch">
+    <span id="authSwitchText">
+    </span>
+    <button class="link" id="authSwitch" type="button">
+    </button>
    </p>
   </dialog>
   <div id="toast" role="status">

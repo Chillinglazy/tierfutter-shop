@@ -10,3 +10,8 @@ status of 404 (Not Found)     # nur auf dem Testserver ohne favicon.ico, kein si
 Wort getrennt | index.html | p | Online-Shop     # Umbruch am Bindestrich (AGB), normal
 Überlappt | admin.html | code / code     # Inline-Code im SQL-Editor-Text bricht über zwei Zeilen, Foto geprüft: nichts überlappt
 Überlappt | admin.html | small / h2 | (p_     # Prozedurliste ist ein Scroll-Bereich, halb sichtbarer Eintrag am unteren Rand
+label.hp | Website     # Spam-Schutz-Feld im Support-Formular, für Menschen absichtlich unsichtbar (abgeschnitten)
+div#accountMenu.account-menu über     # offenes Konto-Menü liegt absichtlich über der Seite (Dropdown)
+| button#logoutBtn /     # Einträge des offenen Konto-Menüs liegen über dem Seiteninhalt (Dropdown, Foto geprüft)
+| button#plansBtn /     # dito
+| strong#accountFull /     # dito (Name oben im offenen Konto-Menü)

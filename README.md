@@ -6,7 +6,7 @@ AGB und Datenschutzerklärung. Bestellen geht mit Konto oder als Gast.
 
 - **Frontend:** HTML, CSS, JavaScript (ohne Framework, ohne Build)
 - **Backend:** PHP 8 mit PDO
-- **Datenbank:** MariaDB bei alwaysdata (lokal zum Üben MySQL 8), mit 33 Stored Procedures
+- **Datenbank:** MariaDB bei alwaysdata (lokal zum Üben MySQL 8), mit 35 Stored Procedures
 
 ---
 
@@ -47,7 +47,7 @@ Warenkorb und bestellt. Auch nach dem Login bleibt man auf dieser Seite.
 | Login / Logout mit Session und Login-Protokoll | ✅ fertig |
 | Warenkorb in der Datenbank (eingeloggt) | ✅ fertig |
 | Gast-Warenkorb im Browser, Übernahme beim Login | ✅ fertig |
-| Anzeige des eingeloggten Users im Header | ✅ fertig |
+| Kopfbereich: eingeloggt ein Konto-Menü (Bestellungen, Ernährungspläne, Support-Anfragen, Admin-Bereich für Admins, Abmelden), Warenkorb mit Anzahl | ✅ fertig |
 | Bestellung mit Kontaktdaten, Lieferadresse und Zahlungsart (auch als Gast) | ✅ fertig |
 | Pflicht-Zustimmung zu AGB und Datenschutz, Newsletter freiwillig | ✅ fertig |
 | "Meine Bestellungen" für eingeloggte User | ✅ fertig |
@@ -58,8 +58,9 @@ Warenkorb und bestellt. Auch nach dem Login bleibt man auf dieser Seite.
 | Mehrere Krankheiten gleichzeitig wählen: kombinierter Plan mit Hinweisen zu Kombinationen | ✅ fertig |
 | AGB- und Datenschutz-Seite (Mustertexte) | ✅ fertig |
 | Support: häufige Fragen (FAQ aus der Datenbank), Anfrage-Formular auch für Gäste, "Anfragen" mit Verlauf und Antworten für Kunden, Support-Ansicht im Admin-Bereich (`api/support/`, `api/admin/support.php`) | ✅ fertig |
+| Zahl bei "Meine Support-Anfragen", wenn der Support geantwortet hat und der Kunde es noch nicht gesehen hat | ✅ fertig |
 | Online bei alwaysdata (https://tierfutter-shop.alwaysdata.net), PHP ruft die Stored Procedures auf | ✅ online |
-| Admin-Rolle und Datenbankverwaltung im Browser (`admin.html`, `api/admin/admin_db.php`), Knopf *⚙ Admin* im Header mit eigenem Admin-Login | ✅ fertig |
+| Admin-Rolle und Datenbankverwaltung im Browser (`admin.html`, `api/admin/admin_db.php`), Link *Admin* unten auf der Seite (Admins zusätzlich im Konto-Menü) mit eigenem Admin-Login | ✅ fertig |
 | SQL-Editor im Admin-Bereich: Stored Procedures mit `CALL` aufrufen, Ergebnisse als Tabelle (`api/admin/sql_editor.php`) | ✅ fertig |
 | Echte Zahlung / Lieferung | ❌ nicht geplant (Schulprojekt) |
 | "Passwort vergessen" | ⏳ optional, falls am Schluss noch Zeit bleibt |
@@ -210,8 +211,9 @@ VS-Code-Datei sowie versteckte Dateien und Ordner wie `.git` und
 | `database/update_ernaehrungsplan.sql` | Nur die Ernährungsplan-Tabellen, gespeicherte Pläne und Diät-Produkte (für eine bestehende Datenbank) |
 | `database/update_admin.sql` | Nur die Spalte `users.role` für die Admin-Rolle (für eine bestehende Datenbank) |
 | `database/update_support.sql` | Nur die Support-Tabellen `support_tickets`, `support_messages`, `faq` und die Beispiel-FAQ (für eine bestehende Datenbank) |
+| `database/update_support_ungelesen.sql` | Nur die Spalte `support_tickets.customer_unread` für die Zahl bei neuen Support-Antworten (für eine bestehende Datenbank) |
 | `database/update_utf8mb4.sql` | Stellt alle Tabellen auf `utf8mb4` um und trägt die Symbole der Krankheiten neu ein (wenn sie als `?` erscheinen) |
-| `database/procedures.sql` | 33 Stored Procedures (Produkte, Registrieren, Login, Warenkorb, Bestellen auch als Gast, Meine Bestellungen, Ernährungsplan, Meine Pläne, Umsatz pro Produkt, Rolle ändern, Support); die Website ruft sie bei alwaysdata auf (`DB_PROCEDURES = true`), in Workbench zum Ausprobieren |
+| `database/procedures.sql` | 35 Stored Procedures (Produkte, Registrieren, Login, Warenkorb, Bestellen auch als Gast, Meine Bestellungen, Ernährungsplan, Meine Pläne, Umsatz pro Produkt, Rolle ändern, Support); die Website ruft sie bei alwaysdata auf (`DB_PROCEDURES = true`), in Workbench zum Ausprobieren |
 | `.gitignore` | Dateien, die nicht in Git gespeichert werden (z. B. `config.local.php`) |
 | `Tierfutter-Shop.code-workspace` | VS-Code-Arbeitsbereich (Einrückung 2 Leerzeichen) |
 
@@ -371,6 +373,7 @@ erDiagram
     varchar category
     varchar subject
     varchar status "offen, in Bearbeitung, erledigt"
+    tinyint customer_unread "neue Antwort ungelesen"
     varchar ip_address "Spamschutz"
     datetime created_at
     datetime updated_at
@@ -410,7 +413,7 @@ erDiagram
 | `combination_notes` | Hinweis, wenn zwei Krankheiten zusammen gewählt werden: PK (`condition_a`, `condition_b`, kleinere ID zuerst), `note` |
 | `saved_plans` | Gespeicherte Pläne der Kunden: `plan_id`, `user_id`, `animal`, `pet_name` (freiwillig), `created_at`. Nur die Auswahl wird gespeichert, der Inhalt kommt immer aktuell aus `plan_steps`. |
 | `saved_plan_conditions` | Krankheiten eines gespeicherten Plans: PK (`plan_id`, `condition_id`) |
-| `support_tickets` | Support-Anfrage: `ticket_id`, `user_id` (leer bei Gästen), `order_id` (optional, betroffene Bestellung), `name`, `email`, `category` (Bestellung, Produkt, Ernährungsplan, Konto, Sonstiges), `subject`, `status` (offen, in Bearbeitung, erledigt), `ip_address` (nur Spamschutz), `created_at`, `updated_at` |
+| `support_tickets` | Support-Anfrage: `ticket_id`, `user_id` (leer bei Gästen), `order_id` (optional, betroffene Bestellung), `name`, `email`, `category` (Bestellung, Produkt, Ernährungsplan, Konto, Sonstiges), `subject`, `status` (offen, in Bearbeitung, erledigt), `customer_unread` (1 = Support hat geantwortet, Kunde hat es noch nicht gesehen), `ip_address` (nur Spamschutz), `created_at`, `updated_at` |
 | `support_messages` | Nachrichten einer Anfrage: `message_id`, `ticket_id`, `sender` (`kunde` oder `support`), `author_id` (wer geschrieben hat), `message`, `created_at` |
 | `faq` | Häufige Fragen im Support-Bereich: `faq_id`, `question`, `answer`, `sort_order`, `visible` (0 = ausgeblendet) |
 
@@ -480,6 +483,7 @@ sich später der Produktpreis, bleibt die alte Bestellung korrekt.
 | `database/update_orders.sql` | Eine **bestehende** Datenbank um `orders`, `order_items` und `newsletter` ergänzen. Andere Daten bleiben erhalten. Zweimal importieren schadet nicht. | Nur einmal pro Datenbank nötig, darf aber bleiben. |
 | `database/update_ernaehrungsplan.sql` | Eine **bestehende** Datenbank um `conditions`, `plan_steps`, `product_conditions`, `combination_notes`, `saved_plans`, `saved_plan_conditions` und die Diät-Produkte 9 bis 22 ergänzen. Andere Daten bleiben erhalten. Zweimal importieren schadet nicht. | Nur einmal pro Datenbank nötig, darf aber bleiben. |
 | `database/update_support.sql` | Eine **bestehende** Datenbank um `support_tickets`, `support_messages` und `faq` (mit 8 Beispiel-Fragen) ergänzen. Andere Daten bleiben erhalten, geänderte FAQ-Texte werden nicht überschrieben. Zweimal importieren schadet nicht. Danach `procedures.sql` neu importieren. | Nur einmal pro Datenbank nötig, darf aber bleiben. |
+| `database/update_support_ungelesen.sql` | Eine **bestehende** Datenbank mit Support-Tabellen um die Spalte `support_tickets.customer_unread` ergänzen (Zahl bei neuen Antworten). Andere Daten bleiben erhalten. Zweimal importieren schadet nicht, läuft mit MariaDB und MySQL 8. Danach `procedures.sql` neu importieren. | Nur einmal pro Datenbank nötig, darf aber bleiben. |
 | `database/update_utf8mb4.sql` | Tabellen einer **bestehenden** Datenbank auf `utf8mb4` umstellen und die Symbole der Krankheiten reparieren (wenn sie als `?` erscheinen). Daten bleiben erhalten. Zweimal ausführen schadet nicht. | Nur nötig, wenn die Symbole fehlen. |
 | `database/update_admin.sql` | Eine **bestehende** Datenbank um die Spalte `users.role` ergänzen (Admin-Rolle). Andere Daten bleiben erhalten. Zweimal importieren schadet nicht. Läuft mit MariaDB und MySQL 8 (prüft die Spalte über `information_schema`, weil MySQL `ADD COLUMN IF NOT EXISTS` nicht kennt). | Nur einmal pro Datenbank nötig, darf aber bleiben. |
 
@@ -536,13 +540,23 @@ die Plan-Schritte für dieses Tier und die IDs der passenden Produkte.
 `script.js` zeigt den Plan und die Produktkarten (mit Warenkorb-Knopf) an.
 "Drucken" druckt nur den Plan. Mit "Plan speichern" legen eingeloggte Kunden
 den Plan in ihrem Konto ab (`saved_plans.php`), Gäste werden zuerst zum Login
-geführt. Im Header öffnet "Meine Pläne" die gespeicherten Pläne zum Anzeigen
+geführt. Im Konto-Menü öffnet "Meine Ernährungspläne" die gespeicherten Pläne zum Anzeigen
 oder Löschen. Der Hinweis, dass der Plan keine
 tierärztliche Beratung ersetzt und man die Tierarztpraxis kontaktieren soll,
 steht immer sichtbar über dem Formular und unter jedem Plan.
 
-**Meine Bestellungen:** Eingeloggte User sehen im Header den Knopf
-"Bestellungen" mit allen früheren Bestellungen (`orders.php`).
+**Kopfbereich:** Gäste sehen "Registrieren", "Anmelden" und den Warenkorb
+(auf dem Handy nur "Anmelden"; im Dialog wechselt "Noch kein Konto?
+Registrieren" zur Registrierung). Eingeloggt erscheint stattdessen ein
+Konto-Knopf mit den Anfangsbuchstaben und dem Vornamen. Er öffnet ein Menü mit
+"Meine Bestellungen", "Meine Ernährungspläne", "Meine Support-Anfragen",
+"Admin-Bereich" (nur für Admins) und "Abmelden". Das Menü schliesst mit
+Escape, mit einem Klick daneben oder nach der Auswahl; die Pfeiltasten
+wandern durch die Einträge. Der Warenkorb zeigt die Anzahl Artikel als Zahl.
+Der Link "Admin" steht für alle unten auf der Seite.
+
+**Meine Bestellungen:** Im Konto-Menü zeigt "Meine Bestellungen" alle
+früheren Bestellungen (`orders.php`).
 
 **Support:** Der Menüpunkt "Support" (und "Schreib uns" unten auf der Seite)
 führt zum Support-Bereich. Links stehen die häufigen Fragen aus der Tabelle
@@ -552,8 +566,16 @@ stellen" mit Kategorie, Betreff und Nachricht.
   Admin schreibt sie über den E-Mail-Link in der Support-Ansicht).
 - Eingeloggt: Name und E-Mail kommen aus dem Konto (der Server nimmt sie aus
   der Session, nicht aus der Anfrage). Optional wählt man eine eigene
-  Bestellung aus. Im Header öffnet "Anfragen" alle eigenen Anfragen mit
-  Status und Verlauf; darunter kann man weiterschreiben.
+  Bestellung aus. Im Konto-Menü öffnet "Meine Support-Anfragen" alle eigenen
+  Anfragen mit Status und Verlauf; darunter kann man weiterschreiben.
+- Neue Antwort: Antwortet der Support, setzt er `customer_unread = 1`. Der
+  Kunde sieht dann einen orangen Punkt am Konto-Knopf und die Anzahl bei
+  "Meine Support-Anfragen" (`GET tickets.php?unread=1`, beim Laden der Seite
+  und wenn man zum Tab zurückkehrt). Die Anfrage ist mit "Neue Antwort"
+  markiert und aufgeklappt. Beim Öffnen gilt alles als gelesen
+  (`POST {"action":"read"}`); schreibt der Kunde selbst, ebenfalls. Es werden
+  keine E-Mails verschickt. Fehlt die Spalte (Update nicht importiert), bleibt
+  die Zahl einfach weg.
 - `api/support/tickets.php` speichert Anfrage und erste Nachricht in einer
   Transaktion. Schutz gegen Spam: ein für Menschen unsichtbares Feld
   (`website`) muss leer sein, und pro Konto bzw. IP-Adresse sind höchstens
@@ -606,8 +628,8 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
   geprüft und mit Zeitpunkt in `orders` gespeichert (Nachweis).
 - Newsletter nur mit ausdrücklicher Zustimmung (Opt-in), Häkchen nicht vorausgewählt.
 - Technische Fehlermeldungen landen im PHP-Fehlerlog, nicht im Browser
-- **Datenbankverwaltung nur für Admins:** Der Knopf *⚙ Admin* ist für alle
-  sichtbar, führt aber zuerst zum Admin-Login (`api/admin/admin_login.php`). Der
+- **Datenbankverwaltung nur für Admins:** Der Link *Admin* unten auf der Seite ist für alle
+  sichtbar (Admins finden ihn auch im Konto-Menü), führt aber zuerst zum Admin-Login (`api/admin/admin_login.php`). Der
   prüft Passwort **und** Rolle `admin` und setzt erst dann den Admin-Zugang in
   der Session. Ein normaler Shop-Login reicht nicht. `api/admin/admin_db.php` prüft bei
   jeder Anfrage den Admin-Zugang und liest die Rolle neu aus `users.role`
@@ -645,7 +667,7 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
   - Änderungen in der Datenbank stehen nicht in `schema.sql`. Wer sie behalten
     will, trägt sie dort auch ein. Ein neuer Import setzt sonst alle
     Produkte auf den Stand von `schema.sql` zurück.
-- **Im Browser (Admin):** Im Header *⚙ Admin* klicken und im Admin-Login mit
+- **Im Browser (Admin):** Unten auf der Seite *Admin* (oder im Konto-Menü *Admin-Bereich*) klicken und im Admin-Login mit
   einem Admin-Konto anmelden.
   Links eine Tabelle anklicken: Zeilen hinzufügen, bearbeiten, löschen;
   Spalten ergänzen; mit *+ Neue Tabelle* eigene Tabellen anlegen (die Spalte
@@ -671,7 +693,7 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
 ## Testen
 
 1. Als Gast zwei Produkte in den Warenkorb legen.
-2. Registrieren: Im Header steht "Hallo, Name", der Warenkorb ist übernommen.
+2. Registrieren: Oben rechts erscheint der Konto-Knopf mit Anfangsbuchstaben und Vorname, der Warenkorb ist übernommen.
 3. Menge im Warenkorb ändern, Seite neu laden: Der Login und der Warenkorb bleiben.
 4. Logout: Warenkorb ist leer. Wieder einloggen: Der Warenkorb ist wieder da.
 5. Mit falschem Passwort einloggen: "E-Mail oder Passwort ist falsch."
@@ -679,29 +701,35 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
 7. Im Admin-Bereich den Preis eines Produkts ändern, Website neu laden: Der neue Preis erscheint.
 8. Als Gast bestellen, ohne AGB-Häkchen: Bestellen ist nicht möglich. Mit
    Häkchen: "Danke … Bestellung Nr. …", der Warenkorb ist leer.
-9. Eingeloggt bestellen, danach "Bestellungen" im Header öffnen: Die Bestellung erscheint.
+9. Eingeloggt bestellen, danach im Konto-Menü "Meine Bestellungen" öffnen: Die Bestellung erscheint.
 10. Im Admin-Bereich oder in phpMyAdmin prüfen: `orders`, `order_items` und (mit Häkchen) `newsletter` sind gefüllt.
 11. Ernährungsplan: Katze + Übergewicht → Plan mit "Katzen niemals hungern lassen" und dem Produkt "Leicht & Fit" (Katze). Hund + Diabetes → Futter-Zeile nur für Hunde. Ein Produkt aus dem Plan in den Warenkorb legen.
 12. Katze + Chronische Nierenerkrankung + Diabetes wählen → Hinweis "Mehrere Krankheiten" mit Text zu Niere + Diabetes, zwei Abschnitte und ein gemeinsamer Bereich "Empfohlene Produkte".
-13. Als Gast "Einloggen und Plan speichern" → Login. Eingeloggt "Plan speichern", dann im Header "Meine Pläne": Plan anzeigen und löschen.
-14. Knopf *⚙ Admin*: Admin-Login erscheint (auch wenn man im Shop schon eingeloggt ist). Mit Kundenkonto: "Dieses Konto hat keine Admin-Rechte." Mit Admin-Konto: Tabelle `lieferanten` mit Spalte `firma` (Text) erstellen, eine Zeile einfügen, bearbeiten, löschen, Tabelle wieder löschen. `products` kann nicht gelöscht werden, die Spalte `price` auch nicht.
+13. Als Gast "Einloggen und Plan speichern" → Login. Eingeloggt "Plan speichern", dann im Konto-Menü "Meine Ernährungspläne": Plan anzeigen und löschen.
+14. Link *Admin* unten auf der Seite: Admin-Login erscheint (auch wenn man im Shop schon eingeloggt ist). Mit Kundenkonto: "Dieses Konto hat keine Admin-Rechte." Mit Admin-Konto: Tabelle `lieferanten` mit Spalte `firma` (Text) erstellen, eine Zeile einfügen, bearbeiten, löschen, Tabelle wieder löschen. `products` kann nicht gelöscht werden, die Spalte `price` auch nicht.
 15. Support als Gast: Menüpunkt "Support", eine Frage aufklappen, Formular
     ausfüllen und senden → "Danke! Deine Anfrage Nr. … ist eingegangen."
     Ohne Kategorie oder Nachricht lässt sich nicht senden.
 16. Support eingeloggt: Name und E-Mail sind ausgefüllt und grau, eine eigene
-    Bestellung auswählen, senden. Im Header "Anfragen" öffnen: Anfrage mit
+    Bestellung auswählen, senden. Im Konto-Menü "Meine Support-Anfragen" öffnen: Anfrage mit
     Status "offen", weitere Nachricht schreiben.
 17. Im Admin-Bereich "✉ Support": Anfrage anklicken, antworten → Status
-    "in Bearbeitung". Status auf "erledigt" setzen. Im Shop unter "Anfragen"
-    erscheint die Antwort; schreibt der Kunde weiter, ist die Anfrage wieder "offen".
+    "in Bearbeitung". Status auf "erledigt" setzen. Im Shop (Seite neu laden)
+    hat der Konto-Knopf einen orangen Punkt, im Menü steht bei "Meine
+    Support-Anfragen" eine 1. Öffnen: Die Antwort ist mit "Neue Antwort"
+    markiert, danach sind Punkt und Zahl weg. Schreibt der Kunde weiter, ist
+    die Anfrage wieder "offen".
+18. Kopfbereich: Konto-Menü mit der Maus und mit Tastatur (Pfeiltasten,
+    Escape) bedienen; als Kunde ohne Admin-Rolle fehlt "Admin-Bereich". Auf
+    dem Handy (390 px) stehen Logo, Konto-Knopf und Warenkorb in einer Zeile.
 
 ## Stored Procedures
 
-`database/procedures.sql` legt 33 gespeicherte Prozeduren an. Sie machen
+`database/procedures.sql` legt 35 gespeicherte Prozeduren an. Sie machen
 dasselbe wie die PHP-Dateien, laufen aber direkt in der Datenbank. Die ersten
 10 sind die wichtigsten Abläufe zum Zeigen, die weiteren 14 braucht die
 Website zusätzlich (bei alwaysdata läuft sie mit `DB_PROCEDURES = true`).
-`sp_rolle_aendern` ist für Admins im SQL-Editor gedacht. Die letzten 8
+`sp_rolle_aendern` ist für Admins im SQL-Editor gedacht. Die letzten 10
 (`sp_faq_liste`, `sp_support_…`) gehören zum Support.
 MySQL Workbench: Datei öffnen, Blitz-Symbol, danach z. B.:
 

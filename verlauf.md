@@ -1,5 +1,8 @@
 # Tierfutter-Shop – Verlauf
 
+## Nachtrag 25.12.2026 – Kopfbereich, Antwort-Zahl, Upload-Paket geordnet
+Wunsch: Kopfbereich sah mit 7 runden Knöpfen überladen aus („nach KI“), Kunden sollen merken, wenn der Support geantwortet hat, Upload-Ordner war unübersichtlich. Neu: Gäste sehen Registrieren/Anmelden + Warenkorb, Eingeloggte einen Konto-Knopf (Initialen, Vorname) mit Menü (Bestellungen, Ernährungspläne, Support-Anfragen, Admin-Bereich nur für Admins, Abmelden; Escape, Klick daneben, Pfeiltasten). Warenkorb mit Zahl statt „(0)“. Link „Admin“ unten auf der Seite. Im Anmelde-Dialog Wechsel „Noch kein Konto? Registrieren“. Neue Spalte `support_tickets.customer_unread` (`update_support_ungelesen.sql`), Prozeduren `sp_support_ungelesen`/`sp_support_gelesen` (jetzt 35), oranger Punkt + Zahl, „Neue Antwort“ an der Anfrage. Getestet mit MariaDB 11.4 + PHP 8.3: API in beiden Modi, Update auf altem Stand (zweimal), Online-Dateien wie phpMyAdmin, Ausfall-Test (Spalte fehlt → verständliche Meldung, Zahl bleibt weg), Klicktest im Browser, Handy 320/390/768 px. Fehler gefunden und behoben: Klasse `.empty` des Shops machte die Warenkorb-Zahl riesig (→ `.is-zero`). Optik-Prüfer (6 Grössen, Gast/Kunde/Admin, 219 Fotos): Fusszeilen-Links waren nur 12 px hoch → jetzt Tippflächen; offenes Konto-Menü und Spam-Schutz-Feld als gewollt in `bekannt.txt`; übrig bleibt nur ein Scheinbefund (Testkonto heisst „Admin P“, Ersatzsuche trifft den versteckten Vornamen), von Hand mit Playwright geprüft. Upload-Paket neu: `1_naechstes-update/`, `2_neuinstallation/` (aktuelle ganze Website + DB), `3_schon-eingespielt/`, `LIESMICH.md`; Altes nach `archiv/online-upload-alwaysdata-alt/`.
+
 ## Nachtrag 12.12.2026 – Support-Funktion
 Neuer Menüpunkt „Support“: FAQ aus der Tabelle `faq` (8 Beispiel-Fragen), Formular „Anfrage stellen“ (auch Gäste, Spamschutz mit verstecktem Feld und höchstens 5 Anfragen pro Stunde), Header-Knopf „Anfragen“ mit Verlauf und Weiterschreiben, Admin-Ansicht „✉ Support“ (antworten, Status, Zähler offener Anfragen). Neue Tabellen `support_tickets`, `support_messages`, `faq` (`schema.sql` + `update_support.sql`), 8 neue Prozeduren (jetzt 33), Datenschutzerklärung ergänzt. Getestet mit portablem PHP 8.3 und MariaDB 11.4: 25 API-Prüfungen in beiden Modi (gleiche Antworten), Klicktest im Browser, Handy 320/390 px, Ausfall-Test (Tabellen/Prozeduren fehlen → verständliche Meldung), Online-Update auf einer Datenbank im alten Stand. Optik-Fehler gefunden und behoben: Support-Bereich auf dem Handy nebeneinander (CSS-Reihenfolge), Navigation auf 320 px zu breit (jetzt Umbruch).
 
@@ -21,3 +24,6 @@ Optik-Prüfer gebaut (`tools/optik/pruefer.py`, Anleitung `docs/optik-pruefer.md
 - 13.11.: Live bei InfinityFree (PR #5/#6), Bericht mit Kapitel „Online-Bereitstellung“.
 - 20.11.: Admin-Datenbankverwaltung (PR #7–#11), MySQL-8-Tauglichkeit, utf8mb4-Reparatur, kein XAMPP mehr.
 - 27.11.: API-Unterordner (PR #12), Stored Procedures + alwaysdata-Schalter (PR #13), SQL-Editor im Admin (PR #14).
+
+## Aus STAND.md verschoben (25.12.2026)
+- ✅ 27.11. API-Dateien nach Thema in Unterordner sortiert (PR #12).

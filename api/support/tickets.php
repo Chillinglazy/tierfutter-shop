@@ -1,10 +1,12 @@
 <?php
 // SUPPORT-ANFRAGEN der Kunden.
 // GET                                                                  → Meine Anfragen (Login nötig)
+// GET ?unread                                                          → {unread: Anzahl Anfragen mit ungelesener Support-Antwort}
+// POST {"action":"read"}                                               → alle eigenen Antworten als gelesen markieren, {unread: 0}
 // POST {"action":"create","name","email","category","subject","message","order_id"?,"website"}
 //      → neue Anfrage, auch als Gast. Antwort 201 {ticket_id}
 // POST {"action":"reply","ticket_id":3,"message":"…"}                  → Antwort des Kunden (Login nötig), Antwort = Liste
-// Liste: {tickets: [{ticket_id, order_id, category, subject, status, created_at, updated_at,
+// Liste: {tickets: [{ticket_id, order_id, category, subject, status, unread, created_at, updated_at,
 //                    messages: [{sender, message, created_at}]}]}
 require __DIR__ . '/../../includes/config.php';
 require __DIR__ . '/../../includes/support.php';
@@ -16,7 +18,7 @@ function ticket_rows(PDO $pdo, int $userId): array {
     return db_call($pdo, 'sp_support_meine(?)', [$userId])[0] ?? [];
   }
   $stmt = $pdo->prepare(
-    'SELECT t.ticket_id, t.order_id, t.category, t.subject, t.status, t.created_at, t.updated_at,
+    'SELECT t.ticket_id, t.order_id, t.category, t.subject, t.status, t.customer_unread, t.created_at, t.updated_at,
             m.message_id, m.sender, m.message, m.created_at AS message_at
      FROM support_tickets t
      JOIN support_messages m ON m.ticket_id = t.ticket_id
@@ -38,6 +40,7 @@ function send_tickets(PDO $pdo, int $userId): never {
       'category' => $row['category'],
       'subject' => $row['subject'],
       'status' => $row['status'],
+      'unread' => (bool) $row['customer_unread'],
       'created_at' => $row['created_at'],
       'updated_at' => $row['updated_at'],
       'messages' => [],
@@ -47,8 +50,32 @@ function send_tickets(PDO $pdo, int $userId): never {
   json_response(['tickets' => array_values($tickets)]);
 }
 
+// UNGELESEN: Anzahl eigener Anfragen mit neuer Support-Antwort (für die Zahl im Header)
+function unread_count(PDO $pdo, int $userId): int {
+  if (USE_PROCEDURES) {
+    return (int) ((db_call($pdo, 'sp_support_ungelesen(?)', [$userId])[0] ?? [])[0]['anzahl'] ?? 0);
+  }
+  $stmt = $pdo->prepare('SELECT COUNT(*) FROM support_tickets WHERE user_id = ? AND customer_unread = 1');
+  $stmt->execute([$userId]);
+  return (int) $stmt->fetchColumn();
+}
+
+// GELESEN: Der Kunde hat "Meine Anfragen" geöffnet und damit alle Antworten gesehen
+function mark_read(PDO $pdo, int $userId): void {
+  if (USE_PROCEDURES) {
+    db_call($pdo, 'sp_support_gelesen(?)', [$userId]);
+    return;
+  }
+  $pdo->prepare('UPDATE support_tickets SET customer_unread = 0 WHERE user_id = ? AND customer_unread = 1')
+    ->execute([$userId]);
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-  send_tickets($pdo, require_login());
+  $userId = require_login();
+  if (isset($_GET['unread'])) {
+    json_response(['unread' => unread_count($pdo, $userId)]);
+  }
+  send_tickets($pdo, $userId);
 }
 
 $data = read_json_post();
@@ -126,6 +153,11 @@ if ($action === 'create') {
     $pdo->commit();
   }
   json_response(['ticket_id' => $ticketId], 201);
+}
+
+if ($action === 'read') {
+  mark_read($pdo, require_login());
+  json_response(['unread' => 0]);
 }
 
 if ($action === 'reply') {
