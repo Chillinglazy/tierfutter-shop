@@ -11,11 +11,11 @@ Stand: 25.12.2026
 - Die .md-Dateien beschreiben nur den aktuellen Stand (Regel seit 12.12.2026).
 
 ## Offene Fragen an mich
-- Soll es im Konto-Menü „Warenkorb neu laden“ geben? Fall: Direkt nach dem Anmelden lädt der Warenkorb nicht (z. B. Wartung beginnt genau dann); der Kopf zeigt „angemeldet“, im Warenkorb steht der Fehler. Sehr selten, Vorschlag des Funktions-Prüfers.
+- (keine)
 
 ## Offen
 ### Als Nächstes
-- [ ] **Nutzer:** Update einspielen nach `online-upload-alwaysdata/1_naechstes-update/2026-12-25-loeschen-kompakt-animation/ANLEITUNG.md` (Support-Anfragen löschen + automatisch nach 12 Monaten, kompaktere Gestaltung, Animationen, Funktions-Reparaturen und Clean Code aus /alles-pruefen). Danach Ordner nach `3_schon-eingespielt/`.
+- [ ] **Nutzer:** Update einspielen nach `online-upload-alwaysdata/1_naechstes-update/2026-12-25-loeschen-kompakt-animation/ANLEITUNG.md` (Support-Anfragen löschen + automatisch nach 12 Monaten, kompaktere Gestaltung, Animationen, Funktions-Reparaturen und Clean Code aus /alles-pruefen, Konto-Menü „Warenkorb neu laden“). Danach Ordner nach `3_schon-eingespielt/`.
 - [ ] **Nach dem Upload (Quang):** einmal als Kunde anmelden, ca. 30 Minuten warten, dann „In den Warenkorb“: Es muss „Deine Anmeldung ist abgelaufen“ mit Knopf „Anmelden“ erscheinen (live nicht von hier prüfbar).
 - [ ] **Nutzer (nach dem Upload):** Website bei der Google Search Console anmelden und `sitemap.xml` einreichen (optional, beschleunigt das Finden).
 - [ ] `database/update_ernaehrungsplan.sql` enthält noch MariaDB-only `ALTER … IF [NOT] EXISTS` → MySQL-8-tauglich machen.
@@ -26,6 +26,7 @@ Stand: 25.12.2026
 - [ ] „Passwort vergessen“ (optional, falls Zeit bleibt).
 
 ## Erledigt zuletzt (max. 10, älteres → verlauf.md)
+- ✅ 25.12. Konto-Menü „Warenkorb neu laden“: Lädt der Warenkorb nach dem Anmelden nicht, bleibt man angemeldet, der Warenkorb sagt das (statt „leer“) und lädt per Knopf neu, Gast-Warenkorb wird dabei übernommen; Test dazu (jetzt 38, grün in beiden Modi).
 - ✅ 25.12. /alles-pruefen (Funktion + Clean Code): 13 Sackgassen/fehlende Rückmeldungen repariert, 36 automatische Tests in `tools/tests/` (grün in beiden Modi), Code aufgeräumt (style.css 2155 → 1990 Zeilen ohne doppelte Regeln, kleine Funktionen, gemeinsame Prüfungen, Admin ohne Zierzeichen), Optik vorher/nachher gleich.
 - ✅ 25.12. Kompaktere Gestaltung (Handy: Startbereich halb so hoch, Navigation eine Zeile) und dezente Animationen, SEO-sicher; Browser- und Optik-Test.
 - ✅ 25.12. Support-Anfragen löschen (Admin-Knopf) und automatisch nach 12 Monaten (erledigt), Datenschutzerklärung ergänzt; getestet in beiden Modi + Ausfall-Test.
