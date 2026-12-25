@@ -220,11 +220,21 @@ function record_login(PDO $pdo, int $userId): void {
 const LOGIN_LOG_AUFBEWAHRUNG_MONATE = 6; // Login-Protokoll (Zeitpunkt + IP) danach löschen
 const SUPPORT_IP_AUFBEWAHRUNG_TAGE = 1;  // IP einer Support-Anfrage danach leeren (Spam-Grenze braucht nur 1 Stunde)
 
-// Alte Login-Einträge löschen und alte Support-IPs leeren. Läuft bei jedem Login und beim Support-Aufräumen.
+// Alte Login-Einträge löschen, alte Support-IPs leeren, abgelaufene Zähler der Anmelde-Bremse löschen.
+// Läuft bei jedem Login, beim Support-Aufräumen und einmal pro Besuch (privacy_cleanup_once_per_visit).
 // Fehler (z. B. Prozedur online noch nicht eingespielt) landen nur im Log: Login und Support laufen weiter.
 function privacy_cleanup(PDO $pdo): void {
   cleanup_step('Login-Protokoll', fn() => delete_old_logins($pdo));
   cleanup_step('Support-IP', fn() => clear_old_support_ips($pdo));
+  login_bremse_aufraeumen(login_bremse_ordner());
+}
+
+// Damit die Fristen auch greifen, wenn wochenlang niemand sich anmeldet (nur Gäste):
+// einmal pro Browser-Sitzung beim Laden der Seite (api/konto/session.php) aufräumen.
+function privacy_cleanup_once_per_visit(PDO $pdo): void {
+  if (!empty($_SESSION['privacy_cleanup_done'])) return;
+  $_SESSION['privacy_cleanup_done'] = true;
+  privacy_cleanup($pdo);
 }
 
 function delete_old_logins(PDO $pdo): void {
@@ -339,13 +349,13 @@ function login_fehler_merken(?string $email): void {
       error_log('Anmelde-Bremse: Datei nicht schreibbar: ' . $datei);
     }
   }
-  login_bremse_aufraeumen(login_bremse_ordner());
+  if (random_int(1, LOGIN_AUFRAEUMEN_JEDES) === 1) login_bremse_aufraeumen(login_bremse_ordner());
 }
 
-// DATENSPARSAMKEIT: abgelaufene Zähler-Dateien löschen (bei etwa jedem LOGIN_AUFRAEUMEN_JEDES-ten Fehlversuch).
+// DATENSPARSAMKEIT: abgelaufene Zähler-Dateien löschen (bei etwa jedem LOGIN_AUFRAEUMEN_JEDES-ten Fehlversuch
+// und bei privacy_cleanup(), damit sie auch ohne weitere Fehlversuche verschwinden).
 const LOGIN_AUFRAEUMEN_JEDES = 20;
 function login_bremse_aufraeumen(string $ordner): void {
-  if (random_int(1, LOGIN_AUFRAEUMEN_JEDES) !== 1) return;
   foreach (glob($ordner . '/*') ?: [] as $datei) {
     if (@filemtime($datei) < time() - LOGIN_SPERRE_SEKUNDEN) @unlink($datei);
   }
