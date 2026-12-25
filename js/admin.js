@@ -52,7 +52,7 @@ async function callAdmin(file, params, data) {
     throw new Error('Server nicht erreichbar. Bitte Seite neu laden.')
   }
   if (res.status === 401) return denied(json.error);
-  if (!res.ok) throw Object.assign(new Error(json.error || 'Unbekannter Fehler.'), { sql: json.sql });
+  if (!res.ok) throw Object.assign(new Error(json.error || 'Unbekannter Fehler.'), { sql: json.sql, status: res.status });
   return json
 }
 
@@ -412,6 +412,7 @@ function showSqlError(text, sql) {
 
 // SUPPORT: Anfragen der Kunden. Spricht nur mit api/admin/support.php.
 let ticketId = null; // aktuell geöffnete Anfrage
+const NOT_FOUND_STATUS = 404;
 
 const supportApi = (params, data) => callAdmin('support.php', params, data);
 
@@ -467,8 +468,17 @@ async function openTicket(id, data) {
     return true
   } catch (err) {
     toast(err.message);
+    if (err.status === NOT_FOUND_STATUS) closeTicket() // inzwischen gelöscht (z. B. von einem anderen Admin)
     return false
   }
+}
+
+// Anfrage zuklappen und die aktuelle Liste zeigen
+function closeTicket() {
+  ticketId = null;
+  $('supportDetail').hidden = true;
+  $('supportReply').value = '';
+  return loadSupport()
 }
 
 $('supportFilter').addEventListener('change', loadSupport);
@@ -495,13 +505,11 @@ $('supportDelete').addEventListener('click', async () => {
   if (!id || !confirm(`Anfrage Nr. ${id} mit allen Nachrichten endgültig löschen? Das lässt sich nicht rückgängig machen.`)) return;
   try {
     await supportApi(null, { action: 'delete', ticket_id: id });
-    ticketId = null;
-    $('supportDetail').hidden = true;
-    $('supportReply').value = '';
-    await loadSupport();
+    await closeTicket();
     toast('Anfrage Nr. ' + id + ' gelöscht')
   } catch (err) {
-    toast(err.message)
+    toast(err.message);
+    if (err.status === NOT_FOUND_STATUS) closeTicket()
   }
 });
 

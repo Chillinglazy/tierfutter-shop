@@ -105,4 +105,17 @@ def test_admin_datenbank_weg_bleibt_meldung(url, browser):
     'Admin-Bereich bleibt leer, keine Meldung sichtbar'
 
 
+def test_admin_antwort_auf_geloeschte_anfrage(url, browser):
+  """Anfrage offen, ein anderer Admin hat sie gelöscht: Antwort senden → Meldung, Anfrage zu, Liste neu."""
+  seite = admin_seite(url, browser)
+  seite.click('#supportOpen')
+  seite.wait_for_timeout(WARTE_MS)
+  seite.evaluate("ticketId = 999999; $('supportDetail').hidden = false")  # so offen, wie vor dem Löschen
+  seite.fill('#supportReply', 'Antwort')
+  seite.click('#supportReplyForm button[type=submit]')
+  seite.wait_for_timeout(WARTE_MS)
+  assert 'gibt es nicht' in seite.text_content('#toast'), seite.text_content('#toast')
+  assert seite.is_hidden('#supportDetail'), 'gelöschte Anfrage bleibt offen, jede Antwort scheitert wieder'
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
