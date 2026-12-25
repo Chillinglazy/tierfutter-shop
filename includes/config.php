@@ -178,6 +178,7 @@ function log_in(PDO $pdo, int $userId, string $name, string $email): void {
 
   if (USE_PROCEDURES) {
     db_call($pdo, 'sp_login_protokollieren(?, ?)', [$userId, $_SERVER['REMOTE_ADDR'] ?? null]);
+    privacy_cleanup($pdo);
     return;
   }
 
@@ -186,6 +187,33 @@ function log_in(PDO $pdo, int $userId, string $name, string $email): void {
 
   $pdo->prepare('INSERT INTO login_log (user_id, ip_address) VALUES (?, ?)')
     ->execute([$userId, $_SERVER['REMOTE_ADDR'] ?? null]);
+  privacy_cleanup($pdo);
+}
+
+// DATENSCHUTZ-FRISTEN (stehen auch in datenschutz.html): IP-Adressen nur so lange wie nötig.
+const LOGIN_LOG_AUFBEWAHRUNG_MONATE = 6; // Login-Protokoll (Zeitpunkt + IP) danach löschen
+const SUPPORT_IP_AUFBEWAHRUNG_TAGE = 1;  // IP einer Support-Anfrage danach leeren (Spam-Grenze braucht nur 1 Stunde)
+
+// Alte Login-Einträge löschen und alte Support-IPs leeren. Läuft bei jedem Login und beim Support-Aufräumen.
+// Fehler (z. B. Prozedur online noch nicht eingespielt) landen nur im Log: Login und Support laufen weiter.
+function privacy_cleanup(PDO $pdo): void {
+  cleanup_step('Login-Protokoll', fn() => USE_PROCEDURES
+    ? db_call($pdo, 'sp_login_log_aufraeumen(?)', [LOGIN_LOG_AUFBEWAHRUNG_MONATE])
+    : $pdo->prepare('DELETE FROM login_log WHERE login_at < NOW() - INTERVAL ? MONTH')
+        ->execute([LOGIN_LOG_AUFBEWAHRUNG_MONATE]));
+  cleanup_step('Support-IP', fn() => USE_PROCEDURES
+    ? db_call($pdo, 'sp_support_ip_leeren(?)', [SUPPORT_IP_AUFBEWAHRUNG_TAGE])
+    : $pdo->prepare('UPDATE support_tickets SET ip_address = NULL
+        WHERE ip_address IS NOT NULL AND created_at < NOW() - INTERVAL ? DAY')
+        ->execute([SUPPORT_IP_AUFBEWAHRUNG_TAGE]));
+}
+
+function cleanup_step(string $label, callable $step): void {
+  try {
+    $step();
+  } catch (PDOException $e) {
+    error_log("Datenschutz-Aufräumen ($label) fehlgeschlagen: " . $e->getMessage());
+  }
 }
 
 // USER zur E-Mail suchen (Login, Admin-Login, Registrierung). false = nicht gefunden.

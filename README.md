@@ -6,7 +6,7 @@ AGB und Datenschutzerklärung. Bestellen geht mit Konto oder als Gast.
 
 - **Frontend:** HTML, CSS, JavaScript (ohne Framework, ohne Build)
 - **Backend:** PHP 8 mit PDO
-- **Datenbank:** MariaDB bei alwaysdata (lokal zum Üben MySQL 8), mit 39 Stored Procedures
+- **Datenbank:** MariaDB bei alwaysdata (lokal zum Üben MySQL 8), mit 41 Stored Procedures
 
 ---
 
@@ -233,7 +233,7 @@ VS-Code-Datei sowie versteckte Dateien und Ordner wie `.git` und
 | `database/update_support.sql` | Nur die Support-Tabellen `support_tickets`, `support_messages`, `faq` und die Beispiel-FAQ (für eine bestehende Datenbank) |
 | `database/update_support_ungelesen.sql` | Nur die Spalte `support_tickets.customer_unread` für die Zahl bei neuen Support-Antworten (für eine bestehende Datenbank) |
 | `database/update_utf8mb4.sql` | Stellt alle Tabellen auf `utf8mb4` um und trägt die Symbole der Krankheiten neu ein (wenn sie als `?` erscheinen) |
-| `database/procedures.sql` | 39 Stored Procedures (Produkte, Registrieren, Login, Warenkorb, Bestellen auch als Gast, Meine Bestellungen, Ernährungsplan, Meine Pläne, Umsatz pro Produkt, Rolle ändern, Support); die Website ruft sie bei alwaysdata auf (`DB_PROCEDURES = true`), in Workbench zum Ausprobieren |
+| `database/procedures.sql` | 41 Stored Procedures (Produkte, Registrieren, Login, Warenkorb, Bestellen auch als Gast, Meine Bestellungen, Ernährungsplan, Meine Pläne, Umsatz pro Produkt, Rolle ändern, Support); die Website ruft sie bei alwaysdata auf (`DB_PROCEDURES = true`), in Workbench zum Ausprobieren |
 | `.gitignore` | Dateien, die nicht in Git gespeichert werden (z. B. `config.local.php`) |
 | `Tierfutter-Shop.code-workspace` | VS-Code-Arbeitsbereich (Einrückung 2 Leerzeichen) |
 
@@ -420,7 +420,7 @@ erDiagram
 | Tabelle | Zweck |
 |---|---|
 | `users` | `user_id`, `name`, `email` (UNIQUE), `password_hash`, `role` (`kunde` oder `admin`, Standard `kunde`), `registered_at` |
-| `login_log` | Erfolgreiche Logins: `user_id`, `login_at`, `ip_address` |
+| `login_log` | Erfolgreiche Logins: `user_id`, `login_at`, `ip_address` (Einträge älter als 6 Monate löscht der Shop automatisch) |
 | `products` | `product_id`, `name`, `description`, `price`, `image_path` sowie Filter- und Anzeigedaten: `animal`, `food_type`, `special`, `taste`, `size`, `tag`, `color`, `tint`, `age_min`, `age_max`, `weight_min`, `weight_max` |
 | `carts` | Ein Warenkorb pro User: `cart_id`, `user_id` (UNIQUE), `created_at` |
 | `cart_items` | Positionen: PK (`cart_id`, `product_id`), `quantity` (1 bis 99) |
@@ -636,6 +636,13 @@ stellen" mit Kategorie, Betreff und Nachricht.
   `sp_support_aufraeumen`). Das passiert ohne Zeitplan nebenbei, wenn ein Admin
   die Liste öffnet oder jemand eine neue Anfrage stellt. Klappt das Aufräumen
   nicht (z. B. Prozedur fehlt), läuft alles andere normal weiter.
+- **IP-Adressen nur so lange wie nötig:** Die IP einer Anfrage braucht es nur für
+  die Spam-Grenze (5 pro Stunde); nach 1 Tag wird sie geleert
+  (`SUPPORT_IP_AUFBEWAHRUNG_TAGE`, `sp_support_ip_leeren`). Login-Einträge
+  (`login_log`) werden nach 6 Monaten gelöscht (`LOGIN_LOG_AUFBEWAHRUNG_MONATE`,
+  `sp_login_log_aufraeumen`). Beides macht `privacy_cleanup()` in
+  `includes/config.php` bei jedem Login und beim Support-Aufräumen; Fehler
+  landen nur im Log.
 - Der Status wechselt auch von selbst: Antwortet der Support auf eine offene
   Anfrage, wird sie "in Bearbeitung". Schreibt der Kunde zu einer erledigten
   Anfrage, wird sie wieder "offen".
@@ -851,7 +858,7 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
 
 ## Stored Procedures
 
-`database/procedures.sql` legt 39 gespeicherte Prozeduren an. Sie machen
+`database/procedures.sql` legt 41 gespeicherte Prozeduren an. Sie machen
 dasselbe wie die PHP-Dateien, laufen aber direkt in der Datenbank. Die ersten
 10 sind die wichtigsten Abläufe zum Zeigen, die weiteren 16 braucht die
 Website zusätzlich (bei alwaysdata läuft sie mit `DB_PROCEDURES = true`).
@@ -877,6 +884,8 @@ CALL sp_support_verlauf(1);
 | `sp_produkte_filtern(tier, futterart)` | Produkte filtern, `NULL` = alle |
 | `sp_benutzer_registrieren(name, email, hash, OUT id)` | User und Warenkorb in einer Transaktion anlegen |
 | `sp_login_protokollieren(user_id, ip)` | Eintrag in `login_log` |
+| `sp_login_log_aufraeumen(monate)` | Datenschutz: Login-Einträge älter als `monate` löschen (Website: 6, bei jedem Login) |
+| `sp_support_ip_leeren(tage)` | Datenschutz: IP-Adresse von Support-Anfragen älter als `tage` leeren (Website: 1) |
 | `sp_warenkorb_anzeigen(user_id)` | Positionen mit Zwischensumme |
 | `sp_warenkorb_hinzufuegen(user_id, product_id, menge)` | Hinzufügen oder Menge erhöhen (höchstens 99) |
 | `sp_warenkorb_entfernen(user_id, product_id)` | Position löschen |
