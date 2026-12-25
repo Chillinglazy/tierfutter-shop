@@ -60,3 +60,6 @@ wartung.an
 
 # Arbeitskopien der Prüf-Agenten (/alles-pruefen)
 .claude/worktrees/
+
+# Original-Fotos (gross), eingebaut sind nur die verkleinerten Fassungen in assets/
+archiv/foto-originale/
