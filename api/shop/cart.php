@@ -85,7 +85,7 @@ $data = read_json_post();
 $action = $data['action'] ?? '';
 
 if ($action === 'merge') {
-  $items = is_array($data['items'] ?? null) ? $data['items'] : [];
+  $items = cart_lines($data['items'] ?? null);
   $exists = $pdo->prepare('SELECT 1 FROM products WHERE product_id = ?');
   foreach ($items as $id => $qty) {
     $productId = to_int($id, 1, PHP_INT_MAX);

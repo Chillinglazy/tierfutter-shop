@@ -6,6 +6,8 @@ const MAX_QUANTITY = 99; // gleich wie CHECK in schema.sql
 
 // Alle Antworten sind JSON. Fehlerdetails nie an den Browser senden.
 header('Content-Type: application/json; charset=utf-8');
+header('X-Content-Type-Options: nosniff'); // Browser darf JSON nicht als HTML/Skript deuten
+header_remove('X-Powered-By');             // PHP-Version nicht verraten
 ini_set('display_errors', '0');
 set_exception_handler(function (Throwable $e) {
   error_log((string) $e);
@@ -53,11 +55,20 @@ function db_var(PDO $pdo, string $name): mixed {
   return $pdo->query('SELECT ' . $name)->fetchColumn();
 }
 
-// SESSION: Cookie nur für diese Seite, nicht per JavaScript lesbar.
+// HTTPS erkannt? alwaysdata meldet es über HTTPS bzw. den Proxy-Header X-Forwarded-Proto.
+function is_https(): bool {
+  return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+}
+
+// SESSION: Cookie nur für diese Seite, nicht per JavaScript lesbar, bei HTTPS nur verschlüsselt.
+// strict_mode: Eine vom Browser erfundene Session-ID wird nicht übernommen (Schutz vor Session-Fixation).
+ini_set('session.use_strict_mode', '1');
+ini_set('session.use_only_cookies', '1');
 session_set_cookie_params([
   'httponly' => true,
   'samesite' => 'Strict',
-  'secure' => !empty($_SERVER['HTTPS']),
+  'secure' => is_https(),
 ]);
 session_start();
 
@@ -69,6 +80,9 @@ function json_response(array $data, int $status = 200): never {
 }
 
 // Nur POST mit JSON-Inhalt annehmen (schützt zusätzlich vor fremden Formularen).
+// Höchstgrösse: Die grösste echte Anfrage (Admin speichert eine TEXT-Spalte mit 64 KB) passt gut hinein,
+// riesige Anfragen (Server lahmlegen) werden gar nicht erst gelesen.
+const MAX_JSON_BYTES = 256 * 1024;
 function read_json_post(): array {
   if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     json_response(['error' => 'Nur POST erlaubt.'], 405);
@@ -76,8 +90,26 @@ function read_json_post(): array {
   if (!str_starts_with($_SERVER['CONTENT_TYPE'] ?? '', 'application/json')) {
     json_response(['error' => 'JSON erwartet.'], 415);
   }
-  $data = json_decode(file_get_contents('php://input'), true);
+  $body = file_get_contents('php://input', false, null, 0, MAX_JSON_BYTES + 1);
+  if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > MAX_JSON_BYTES || strlen((string) $body) > MAX_JSON_BYTES) {
+    json_response(['error' => 'Die Anfrage ist zu gross.'], 413);
+  }
+  $data = json_decode((string) $body, true);
   return is_array($data) ? $data : [];
+}
+
+// WARENKORB-ZEILEN: So viele verschiedene Produkte nimmt der Server in einer Anfrage höchstens an
+// (Gast-Bestellung, Warenkorb übernehmen). Schützt vor Anfragen mit Tausenden Zeilen.
+const MAX_CART_LINES = 100;
+const TOO_MANY_LINES = 'Zu viele verschiedene Produkte auf einmal (höchstens ' . MAX_CART_LINES . ').';
+
+// Positionen {product_id: menge} aus der Anfrage: Liste oder leer; mehr als MAX_CART_LINES → 422
+function cart_lines(mixed $items): array {
+  $items = is_array($items) ? $items : [];
+  if (count($items) > MAX_CART_LINES) {
+    json_response(['error' => TOO_MANY_LINES], 422);
+  }
+  return $items;
 }
 
 // NAME UND E-MAIL PRÜFEN (Registrierung, Support-Anfrage): Höchstlängen wie in schema.sql.
@@ -152,6 +184,86 @@ function find_user(PDO $pdo, string $email): array|false {
   $stmt = $pdo->prepare('SELECT user_id, name, password_hash FROM users WHERE email = ?');
   $stmt->execute([$email]);
   return $stmt->fetch();
+}
+
+// ANMELDE-BREMSE (Schutz vor Passwort-Raten): Nach zu vielen falschen Passwörtern ist die Anmeldung
+// für eine Weile gesperrt – pro E-Mail-Adresse (Raten eines Kontos) und pro IP-Adresse (viele Konten).
+// Gilt für Shop-Login und Admin-Login; die Registrierung prüft nur die IP-Sperre (E-Mail-Suche).
+// Gespeichert werden nur Zeitpunkte, in Dateien im Temp-Ordner des Servers; der Dateiname ist ein
+// HMAC aus IP bzw. E-Mail (nicht zurückrechenbar). Nach LOGIN_SPERRE_SEKUNDEN zählen die Versuche nicht mehr.
+// AUSFALL: Kann der Server nicht schreiben, wird nur nicht gebremst (Fehler im Log), die Anmeldung geht.
+const LOGIN_MAX_FEHLER_EMAIL = 10; // falsche Passwörter pro E-Mail-Adresse im Zeitfenster
+const LOGIN_MAX_FEHLER_IP = 100;   // falsche Passwörter pro IP-Adresse (hoch: in einer Schule teilen sich viele Geräte eine IP)
+const LOGIN_SPERRE_SEKUNDEN = 900; // Zeitfenster und Sperrdauer: 15 Minuten
+
+// Ordner für die Zähler (eigener Name pro Website-Ordner, nur für den Besitzer lesbar).
+// Temp-Ordner des Servers, sonst der Ordner der Sessions.
+function login_bremse_ordner(): string {
+  $name = '/tierfutter-anmeldung-' . substr(hash('sha256', __DIR__), 0, 12);
+  foreach ([sys_get_temp_dir(), session_save_path()] as $basis) {
+    $ordner = rtrim((string) $basis, '/\\') . $name;
+    if ($basis !== '' && (is_dir($ordner) || @mkdir($ordner, 0700, true))) return $ordner;
+  }
+  error_log('Anmelde-Bremse: kein beschreibbarer Ordner gefunden');
+  return sys_get_temp_dir() . $name;
+}
+
+function login_bremse_datei(string $art, string $wert): string {
+  return login_bremse_ordner() . '/' . hash_hmac('sha256', $art . '|' . $wert, DB_NAME . '|' . DB_PASS);
+}
+
+// Zeitpunkte der Fehlversuche im Zeitfenster (ältere fallen weg)
+function login_fehler_lesen(string $datei): array {
+  $text = is_file($datei) ? @file_get_contents($datei) : '';
+  $grenze = time() - LOGIN_SPERRE_SEKUNDEN;
+  return array_values(array_filter(array_map('intval', explode(',', (string) $text)), fn($t) => $t > $grenze));
+}
+
+// Zähler-Dateien mit ihrer Grenze: IP-Adresse und (wenn angegeben) E-Mail-Adresse
+function login_bremse_dateien(?string $email): array {
+  $dateien = [[login_bremse_datei('ip', $_SERVER['REMOTE_ADDR'] ?? ''), LOGIN_MAX_FEHLER_IP]];
+  if ($email !== null) $dateien[] = [login_bremse_datei('email', $email), LOGIN_MAX_FEHLER_EMAIL];
+  return $dateien;
+}
+
+// Gesperrt? Dann 429 mit Wartezeit senden. $email = null prüft nur die IP-Adresse (Registrierung).
+function login_bremse_pruefen(?string $email): void {
+  foreach (login_bremse_dateien($email) as [$datei, $max]) {
+    $fehler = login_fehler_lesen($datei);
+    if (count($fehler) >= $max) {
+      sort($fehler);
+      $frei = $fehler[count($fehler) - $max] + LOGIN_SPERRE_SEKUNDEN; // dann ist wieder ein Versuch frei
+      $minuten = max(1, (int) ceil(($frei - time()) / 60));
+      json_response(['error' => "Zu viele falsche Anmeldeversuche. Bitte in $minuten Minuten erneut versuchen."], 429);
+    }
+  }
+}
+
+// Fehlversuch zählen. $email = null zählt nur für die IP-Adresse (Registrierung mit vergebener E-Mail).
+function login_fehler_merken(?string $email): void {
+  foreach (login_bremse_dateien($email) as [$datei]) {
+    $fehler = login_fehler_lesen($datei);
+    $fehler[] = time();
+    if (@file_put_contents($datei, implode(',', $fehler), LOCK_EX) === false) {
+      error_log('Anmelde-Bremse: Datei nicht schreibbar: ' . $datei);
+    }
+  }
+  login_bremse_aufraeumen(login_bremse_ordner());
+}
+
+// DATENSPARSAMKEIT: abgelaufene Zähler-Dateien löschen (bei etwa jedem LOGIN_AUFRAEUMEN_JEDES-ten Fehlversuch).
+const LOGIN_AUFRAEUMEN_JEDES = 20;
+function login_bremse_aufraeumen(string $ordner): void {
+  if (random_int(1, LOGIN_AUFRAEUMEN_JEDES) !== 1) return;
+  foreach (glob($ordner . '/*') ?: [] as $datei) {
+    if (@filemtime($datei) < time() - LOGIN_SPERRE_SEKUNDEN) @unlink($datei);
+  }
+}
+
+// Richtiges Passwort: Fehlversuche dieser E-Mail-Adresse vergessen (die IP-Zählung bleibt).
+function login_fehler_vergessen(string $email): void {
+  $datei = login_bremse_datei('email', $email);
+  if (is_file($datei)) @unlink($datei);
 }
 
 // ADMIN: Rolle bei jeder Anfrage frisch aus der Datenbank lesen (Änderungen gelten sofort).

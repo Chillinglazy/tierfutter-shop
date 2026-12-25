@@ -28,7 +28,7 @@ function text_field(array $data, string $key): string {
 // Gast-Positionen aus der Anfrage: {product_id: menge}, ungültige Einträge weglassen
 function guest_items(array $data): array {
   $items = [];
-  foreach (is_array($data['items'] ?? null) ? $data['items'] : [] as $id => $qty) {
+  foreach (cart_lines($data['items'] ?? null) as $id => $qty) {
     $productId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     $quantity = filter_var($qty, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => MAX_QUANTITY]]);
     if ($productId !== false && $quantity !== false) $items[$productId] = $quantity;
