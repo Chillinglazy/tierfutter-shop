@@ -14,6 +14,8 @@ So startet man sie (Ablauf wie in CLAUDE.md, „Running and checking“):
        python tools/tests/run.py --url http://127.0.0.1:8101 [--url http://127.0.0.1:8102] [--nur plan]
      Chrome: --chrome "C:/Program Files/Google/Chrome/Application/chrome.exe" (oder Umgebungsvariable TEST_CHROME).
 Ohne Admin-Konto werden die Admin-Tests übersprungen. Exit-Code 0 = alles grün.
+Sicherheits-Tests für .htaccess (Sperren, Kopfzeilen, Wartungs-Vorschau) laufen nur mit
+TEST_APACHE_URL=http://127.0.0.1:<port> (Apache-Kopie auf derselben Test-DB, siehe test_sicherheit.py).
 Hinweis: Support erlaubt 5 neue Anfragen pro Stunde und IP; nach mehreren Läufen Test-DB neu aufsetzen.
 """
 import argparse, os, sys, time, traceback
