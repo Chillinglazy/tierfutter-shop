@@ -63,6 +63,7 @@ Warenkorb und bestellt. Auch nach dem Login bleibt man auf dieser Seite.
 | Support: häufige Fragen (FAQ aus der Datenbank), Anfrage-Formular auch für Gäste, "Anfragen" mit Verlauf und Antworten für Kunden, Support-Ansicht im Admin-Bereich (`api/support/`, `api/admin/support.php`) | ✅ fertig |
 | Zahl bei "Meine Support-Anfragen", wenn der Support geantwortet hat und der Kunde es noch nicht gesehen hat | ✅ fertig |
 | Support-Anfragen löschen (Admin) und erledigte Anfragen nach 12 Monaten automatisch löschen (Datenschutz) | ✅ fertig |
+| Kompaktere Gestaltung und dezente Animationen (ohne Nachteile für SEO und Bedienung) | ✅ fertig |
 | Online bei alwaysdata (https://tierfutter-shop.alwaysdata.net), PHP ruft die Stored Procedures auf | ✅ online |
 | Admin-Rolle und Datenbankverwaltung im Browser (`admin.html`, `api/admin/admin_db.php`), Link *Admin* unten auf der Seite (Admins zusätzlich im Konto-Menü) mit eigenem Admin-Login | ✅ fertig |
 | SQL-Editor im Admin-Bereich: Stored Procedures mit `CALL` aufrufen, Ergebnisse als Tabelle (`api/admin/sql_editor.php`) | ✅ fertig |
@@ -650,6 +651,15 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
   (darum nach CSS/JS-Änderungen `?v=N` erhöhen), Texte komprimiert.
 - Bedienung: „Zum Inhalt springen“ für Tastatur, sichtbarer Fokusrahmen,
   Knöpfe mindestens 40 px hoch, weniger Bewegung bei „Bewegung reduzieren“.
+- Kompakt: wenig Leerraum; auf dem Handy Navigation als eine Zeile zum Wischen,
+  Startbereich ohne grosses Bild (das Logo steht im Kopf).
+- Animationen: Bereiche und Produktkarten blenden beim Scrollen ein
+  (`reveal()` mit IntersectionObserver, nur was ins Bild kommt), Karten heben
+  sich beim Überfahren an, der Warenkorb hüpft beim Hinzufügen, Menü, Dialoge,
+  Meldungen und FAQ-Antworten gleiten auf. Nur `opacity`/`transform` (flüssig).
+  SEO bleibt sicher: Ohne JavaScript, beim Drucken und bei „Bewegung
+  reduzieren“ ist alles sofort sichtbar; der Startbereich wird nicht animiert,
+  damit er sofort steht (Ladezeit-Wertung bei Google).
 
 ## Sicherheit
 

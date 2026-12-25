@@ -716,6 +716,8 @@ dialog .btn {
   width: max-content;
   max-width: calc(100vw - 32px);
   text-align: center;
+  /* reine Meldung: Klicks gehen durch zu Links darunter */
+  pointer-events: none;
   box-shadow: 0 8px 24px rgba(0, 0, 0, .18)
 }
 
@@ -1346,6 +1348,245 @@ nav a:hover {
   margin-top: auto
 }
 
+/* KOMPAKT (25.12.2026): weniger Leerraum, gleiche Lesbarkeit. Handy-Regeln weiter unten gelten zusätzlich. */
+.notice {
+  padding: 7px 10px
+}
+
+header {
+  padding-top: 10px;
+  padding-bottom: 10px
+}
+
+header .brand img {
+  width: 52px;
+  height: 52px
+}
+
+nav {
+  gap: 28px;
+  padding: 8px 16px
+}
+
+.hero {
+  min-height: 0;
+  padding: 30px 48px
+}
+
+h1 {
+  font-size: 48px;
+  margin: 12px 0
+}
+
+.hero-art {
+  padding-bottom: 56px
+}
+
+.hero-art img {
+  width: 240px;
+  height: 240px
+}
+
+.hero-art:before {
+  width: 250px;
+  height: 250px
+}
+
+.perks {
+  padding: 14px 0
+}
+
+.section-head {
+  margin: 28px 0 14px
+}
+
+h2 {
+  font-size: 28px
+}
+
+.plan {
+  margin-top: 24px
+}
+
+.plan-warning {
+  margin-bottom: 14px;
+  padding: 10px 14px
+}
+
+.plan-box {
+  margin-bottom: 12px;
+  padding: 16px 18px
+}
+
+.plan-box legend {
+  margin-bottom: 10px;
+  font-size: 16px
+}
+
+.choice-grid {
+  gap: 10px
+}
+
+.choice span {
+  gap: 4px;
+  padding: 10px 12px
+}
+
+.choice-icon {
+  font-size: 22px
+}
+
+.finder {
+  margin-top: 24px;
+  padding: 20px
+}
+
+.finder-top {
+  margin-bottom: 14px
+}
+
+.fields {
+  gap: 10px
+}
+
+select,
+input {
+  padding: 10px
+}
+
+.grid {
+  gap: 16px
+}
+
+.product-art {
+  height: 190px
+}
+
+.bag {
+  transform: rotate(-6deg) scale(.86)
+}
+
+.card-body {
+  padding: 14px 16px
+}
+
+.desc {
+  margin-bottom: 14px
+}
+
+.support-faq,
+.support-form {
+  padding: 20px
+}
+
+.bottom-banner {
+  margin: 28px 0;
+  padding: 22px 28px
+}
+
+footer {
+  margin-top: 32px;
+  padding: 28px 32px 16px
+}
+
+/* BEWEGUNG (25.12.2026): nur opacity/transform (flüssig, kein Neuaufbau der Seite).
+   Ohne JavaScript, beim Drucken und bei "Bewegung reduzieren" ist alles sofort sichtbar.
+   Der Startbereich (Hero) bleibt unbewegt, damit er sofort steht (Ladezeit-Wertung bei Google). */
+.js-reveal .reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity .5s ease, transform .5s ease;
+  transition-delay: var(--reveal-delay, 0ms)
+}
+
+.js-reveal .reveal.is-visible {
+  opacity: 1;
+  transform: none
+}
+
+@keyframes aufklappen {
+  from {
+    opacity: 0;
+    transform: translateY(-6px)
+  }
+}
+
+@keyframes auftauchen {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(.98)
+  }
+}
+
+@keyframes einblenden {
+  from {
+    opacity: 0
+  }
+}
+
+@keyframes huepfen {
+  40% {
+    transform: scale(1.12)
+  }
+}
+
+.account-menu:not([hidden]) {
+  animation: aufklappen .16s ease-out
+}
+
+dialog[open] {
+  animation: auftauchen .22s ease-out
+}
+
+dialog[open]::backdrop {
+  animation: einblenden .22s ease-out
+}
+
+#toast {
+  animation: auftauchen .25s ease-out
+}
+
+.faq[open] p {
+  animation: aufklappen .2s ease-out
+}
+
+.cart-btn.bump {
+  animation: huepfen .35s ease-out
+}
+
+.btn:active,
+.add:active,
+.cart-btn:active {
+  transform: scale(.97)
+}
+
+/* Produktkarten heben sich beim Überfahren leicht an (nur mit Maus) */
+.card {
+  transition: transform .2s ease, box-shadow .2s ease
+}
+
+.bag {
+  transition: transform .3s ease
+}
+
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgba(36, 78, 60, .1)
+  }
+
+  .card:hover .bag {
+    transform: rotate(-2deg) scale(.9)
+  }
+}
+
+@media print, (prefers-reduced-motion: reduce) {
+  .js-reveal .reveal {
+    opacity: 1;
+    transform: none
+  }
+}
+
 @media(max-width:900px) {
   .choice-grid.conditions {
     grid-template-columns: repeat(2, 1fr)
@@ -1382,6 +1623,13 @@ nav a:hover {
 }
 
 /* Schmale Handys: Untertitel weg, damit Logo und Knöpfe in eine Zeile passen */
+/* Sehr kleine Handys: nur das Logo (der Name steht als Bild im Logo und im aria-label) */
+@media(max-width:360px) {
+  header .brand > span {
+    display: none
+  }
+}
+
 @media(max-width:420px) {
   /* Zwei schmale Karten nebeneinander: Text im Knopf reicht, Symbol weg */
   .add svg {
@@ -1475,10 +1723,36 @@ nav a:hover {
     padding: 10px 14px
   }
 
+  /* Navigation: eine Zeile zum Wischen statt zwei Zeilen (kompakt) */
   nav {
-    /* 12.12.2026: mit dem Link "Support" passen 5 Links auf 320 px nur mit Umbruch */
+    justify-content: flex-start;
+    gap: 22px;
+    padding: 8px 16px;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+    /* weicher Rand rechts zeigt: hier geht es weiter */
+    mask-image: linear-gradient(90deg, #000 85%, transparent)
+  }
+
+  nav::-webkit-scrollbar {
+    display: none
+  }
+
+  /* Startbereich: Logo steht schon im Kopf, darum hier ohne Bild */
+  .hero-art {
+    display: none
+  }
+
+  h1 {
+    font-size: 36px;
+    letter-spacing: -1px
+  }
+
+  .hero-buttons {
+    display: flex;
     flex-wrap: wrap;
-    gap: 10px 20px
+    gap: 8px
   }
 
   main {

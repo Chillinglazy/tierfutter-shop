@@ -1,5 +1,8 @@
 # Tierfutter-Shop – Verlauf
 
+## Nachtrag 25.12.2026 (5) – Kompakter und Animationen
+Wunsch: UX/UI kompakter, Animationen dazu, SEO und Benutzerfreundlichkeit bleiben gewährleistet. Kompakt: kleinere Abstände überall, Hero/Karten/Formulare dichter; Handy: Navigation als eine Wischzeile mit weichem Rand, Startbereich ohne Bild (390 px: 696 → 357 px hoch), auf 320 px nur Logo im Kopf. Bewegung: Scroll-Einblenden von Bereichen und Karten (IntersectionObserver, gestaffelt pro Reihe, Klassen danach wieder entfernt), Karten-Hover, Warenkorb hüpft, Menü/Dialog/Meldung/FAQ gleiten auf. Nur opacity/transform; ohne JS, beim Drucken und bei „Bewegung reduzieren“ alles sofort sichtbar; Hero bewusst ohne Animation (LCP). Gleiches Update wie „Support-Anfragen löschen“.
+
 ## Nachtrag 25.12.2026 (4) – Support-Anfragen löschen
 Frage von Quang: Sollte man Anfragen löschen können? Ja (Datenschutz, Übersicht). Entscheid A + B: Knopf „Anfrage löschen“ in der Admin-Ansicht (mit Rückfrage, Nachrichten werden mitgelöscht) und automatisches Löschen erledigter Anfragen 12 Monate nach der letzten Änderung (läuft beim Öffnen der Admin-Liste und bei jeder neuen Anfrage mit, ohne Zeitplan). Neue Prozeduren `sp_support_loeschen`, `sp_support_aufraeumen` (jetzt 37). Datenschutzerklärung nennt die Frist. Getestet in beiden Modi (gleiche Antworten), Schutz (CSRF, nur Admin), Ausfall-Test (Prozedur fehlt → Shop läuft weiter), Klicktest im Browser.
 
@@ -39,3 +42,4 @@ Optik-Prüfer gebaut (`tools/optik/pruefer.py`, Anleitung `docs/optik-pruefer.md
 - ✅ 27.11. PHP ruft Stored Procedures mit `CALL` auf, Schalter `DB_PROCEDURES` (PR #13).
 - ✅ 27.11. SQL-Editor im Admin: Klartext-Passwort wird gehasht, Prozedur `sp_rolle_aendern` (PR #14).
 - ✅ 11.12. Optik-Prüfer erster Lauf: 3 Fehler repariert (AGB-Titel auf 320 px, Admin „Neue Tabelle“ auf dem Handy, Sprechblase über dem Logo), danach 0 Befunde.
+- ✅ 11.12. Projekt-Grundordnung angelegt (STAND, ENTSCHEIDE, verlauf, archiv, AGENTS, docs/projekt-konzept.md, Optik-Prüfer).
