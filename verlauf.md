@@ -1,5 +1,8 @@
 # Tierfutter-Shop – Verlauf
 
+## Nachtrag 25.12.2026 (15) – Sicherheits-Update online
+Quang: „ok hochgeladen und getestet, alles funktioniert“. Update `2026-12-25-sicherheit` (41 Prozeduren, 18 Dateien inkl. `.htaccess`) läuft online; kein Fehler 500, `Options -Indexes` funktioniert bei alwaysdata. Wartungs-Vorschau nach dem Hochladen einmal aus/ein nötig (neuer Schlüssel). Ordner nach `3_schon-eingespielt/` verschoben. Offen: HTTPS im Panel erzwingen.
+
 ## Nachtrag 25.12.2026 (14) – Löschfristen für IP-Adressen
 Quang: „ja bau die Löschfristen so ein“ (Vorschlag: Login-IPs nach 6 Monaten, Support-IPs nach 1 Tag). `privacy_cleanup()` in `includes/config.php` löscht `login_log`-Einträge älter als 6 Monate und leert `support_tickets.ip_address` älter als 1 Tag; läuft bei jedem Login und in `support_cleanup()`. Neue Prozeduren `sp_login_log_aufraeumen`, `sp_support_ip_leeren` (jetzt 41). Fehlen sie online, laufen Login und Support weiter (geprüft, Fehler nur im Log). `datenschutz.html` nennt beide Fristen. Test `test_alte_ip_adressen_werden_entfernt` (mit altem Code rot), volle Sammlung 112 grün. Im noch nicht eingespielten Update `2026-12-25-sicherheit` ergänzt.
 

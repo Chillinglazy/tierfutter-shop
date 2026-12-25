@@ -6,7 +6,7 @@ Stand: 25.12.2026
 - Support: Menüpunkt „Support“ mit FAQ und Anfrage-Formular (auch Gäste), „Support-Anfragen“ im Admin-Bereich. Online seit 25.12.
 - Online seit 25.12. (von Quang eingespielt, SQL importiert, Wartung danach beendet): ganze Seite auf Produktions-Niveau (fester Kopf, Sortieren, „In den Warenkorb“ mit Bestätigung, Linien-Symbole statt Zierzeichen, SEO mit strukturierten Daten/robots/sitemap, Logo 760 KB → wenige KB), Wartungsmodus (Admin-Knopf oder `wartung.an`) mit freundlicher Wartungsseite, Seite „nicht gefunden“ statt 404. Dazu Kopfbereich mit Konto-Menü (Bestellungen, Ernährungspläne, Support-Anfragen, Admin-Bereich, Abmelden), Warenkorb mit Zahl, oranger Punkt + Zahl bei neuer Support-Antwort (Spalte `support_tickets.customer_unread`, 2 neue Prozeduren), Wechsel Anmelden/Registrieren im Dialog, Link „Admin“ unten auf der Seite.
 - Online seit 25.12. (zweites Update, von Quang eingespielt und getestet, 39 Prozeduren): Support-Anfragen löschen + automatisch nach 12 Monaten, kompaktere Gestaltung mit Animationen, Reparaturen aus /alles-pruefen, Warenkorb mit Menge eintippen, „Warenkorb leeren“ und „Neu laden“, neues Design mit Kategorie-Kacheln und Foto im Startbereich. Kein Update ausstehend.
-- **Bereit zum Hochladen:** `online-upload-alwaysdata/1_naechstes-update/2026-12-25-sicherheit/` (Sicherheit, Reparaturen, Optik, Tempo aus /alles-pruefen).
+- Online seit 25.12. (drittes Update, von Quang eingespielt und getestet, 41 Prozeduren): Sicherheit aus /alles-pruefen (Anmelde-Bremse, sichere Wartungs-Vorschau, Sicherheits-Kopfzeilen, gesperrte Dateien, Grenzen), Löschfristen für IP-Adressen, Reparaturen aus Funktion/Optik/Tempo. `.htaccess` mit `Options -Indexes` läuft bei alwaysdata ohne Fehler. Kein Update ausstehend.
 - Admin-Bereich (`admin.html`) mit Datenbankverwaltung, SQL-Editor (nur `CALL sp_…`) und Support. Admins: Quang, Aiyana, Dmitri.
 - Lokale Testwerkzeuge: PHP 8.3 portable in `C:\Users\qhuyn\tools\php83` (Details in CLAUDE.md).
 - Lokal: MySQL 8 + Workbench für die Datenbank; die Website läuft nur online.
@@ -17,7 +17,6 @@ Stand: 25.12.2026
 
 ## Offen
 ### Als Nächstes
-- [ ] **Nutzer:** Update `2026-12-25-sicherheit` einspielen (`ANLEITUNG.md` im Ordner), danach Ordner nach `3_schon-eingespielt/`.
 - [ ] **Quang:** HTTPS im alwaysdata-Panel erzwingen (Sites → Site bearbeiten → SSL; Schritt 7 der Anleitung).
 - [ ] **Quang (später):** einmal als Kunde anmelden, ca. 30 Minuten warten, dann „In den Warenkorb“: Es muss „Deine Anmeldung ist abgelaufen“ mit Knopf „Anmelden“ erscheinen (live nicht von hier prüfbar).
 - [ ] **Nutzer (optional):** Website bei der Google Search Console anmelden und `sitemap.xml` einreichen (optional, beschleunigt das Finden).
