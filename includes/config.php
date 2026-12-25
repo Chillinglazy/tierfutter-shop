@@ -88,6 +88,16 @@ function require_login(): int {
   return (int) $_SESSION['user_id'];
 }
 
+// ANMELDUNG ABGELAUFEN: Der Browser schickt account = true, wenn er den Kunden als angemeldet anzeigt.
+// Fehlt die Session inzwischen (z. B. nach langer Pause gelöscht), nicht still als Gast weitermachen
+// (Bestellung wäre nicht im Konto, Warenkorb bliebe voll), sondern zum erneuten Anmelden auffordern.
+const SESSION_EXPIRED_MESSAGE = 'Deine Anmeldung ist abgelaufen. Bitte melde dich wieder an, dein Warenkorb ist im Konto gespeichert.';
+function require_session_if_account(array $data): void {
+  if (($data['account'] ?? false) === true && empty($_SESSION['user_id'])) {
+    json_response(['error' => SESSION_EXPIRED_MESSAGE], 401);
+  }
+}
+
 // Login durchführen: neue Session-ID, Warenkorb sicherstellen, Login protokollieren.
 function log_in(PDO $pdo, int $userId, string $name, string $email): void {
   session_regenerate_id(true);

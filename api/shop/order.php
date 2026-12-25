@@ -4,12 +4,14 @@
 //       terms, privacy, newsletter, items: {product_id: menge}}
 // Eingeloggt: Positionen kommen aus dem Warenkorb in der Datenbank, items wird ignoriert.
 // Gast: Positionen aus items. Preise kommen immer aus der Datenbank, nie aus der Anfrage.
+// account: true schickt der Browser, solange er den Kunden als angemeldet anzeigt (Session abgelaufen → 401).
 // Antwort: {order_id, total}
 require __DIR__ . '/../../includes/config.php';
 
 const PAYMENT_METHODS = ['Rechnung', 'TWINT', 'Kreditkarte']; // gleich wie CHECK in schema.sql
 
 $data = read_json_post();
+require_session_if_account($data);
 $userId = empty($_SESSION['user_id']) ? null : (int) $_SESSION['user_id'];
 
 // Text aus der Anfrage lesen und kürzen

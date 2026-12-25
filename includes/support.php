@@ -24,7 +24,9 @@ function support_errors(string $text): void {
 function support_message(mixed $value): string {
   $text = trim(str_replace("\r\n", "\n", (string) $value));
   if ($text === '' || mb_strlen($text) > SUPPORT_MAX_MESSAGE) {
-    json_response(['error' => 'Bitte eine Nachricht mit höchstens ' . SUPPORT_MAX_MESSAGE . ' Zeichen eingeben.'], 422);
+    json_response(['error' => $text === ''
+      ? 'Bitte eine Nachricht eingeben.'
+      : 'Die Nachricht ist zu lang (höchstens ' . SUPPORT_MAX_MESSAGE . ' Zeichen).'], 422);
   }
   return $text;
 }

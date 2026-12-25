@@ -1,0 +1,212 @@
+"""Funktions-Tests für den Shop (index.html und die Kunden-API).
+Jeder Test spielt eine Situation durch, in der ein Mensch früher allein gelassen wurde."""
+import io
+from PIL import Image
+from hilfe import (Api, PASSWORT, WARTE_MS, anfragen_verzoegern, im_browser_registrieren,
+                   neues_konto, toast_text)
+
+BESTELLDATEN = {
+  'first_name': 'Test', 'last_name': 'Kundin', 'email': 'bestellung@example.ch', 'phone': '079 123 45 67',
+  'street': 'Testweg 1', 'zip': '8225', 'city': 'Siblingen', 'payment_method': 'Rechnung',
+  'terms': True, 'privacy': True, 'items': {'1': 1},
+}
+MAX_FARBABWEICHUNG = 12  # erlaubte Farbabweichung (0–255); verdeckt liegt dort das weisse Formular
+FORMULAR = {'#coFirst': 'Test', '#coLast': 'Kundin', '#coEmail': 'bestellung@example.ch',
+            '#coPhone': '079 123 45 67', '#coStreet': 'Testweg 1', '#coZip': '8225', '#coCity': 'Siblingen'}
+
+
+def bestellformular_ausfuellen(seite):
+  for feld, wert in FORMULAR.items():
+    seite.fill(feld, wert)
+  seite.check('#coTerms')
+  seite.check('#coPrivacy')
+
+
+def gespeicherte_plaene(seite):
+  return seite.evaluate("fetch('api/ernaehrungsplan/saved_plans.php').then(r => r.json()).then(r => r.plans.length)")
+
+
+def plan_anzeigen(seite):
+  """Katze + erste Krankheit wählen und Plan erstellen."""
+  seite.check('input[name=planAnimal][value=Katze]', force=True)
+  seite.locator('input[name=planCondition]').first.check(force=True)
+  seite.click('#planSubmit')
+  seite.wait_for_selector('#planSave')
+
+
+# ---------------------------------------------------------------------------
+
+def test_anmeldung_abgelaufen_zeigt_anmelden(url, browser):
+  """Session weg (lange Pause): Klick auf 'In den Warenkorb' → Hinweis und Knopf 'Anmelden' statt Sackgasse."""
+  seite = browser.seite(url)
+  im_browser_registrieren(seite)
+  assert seite.is_visible('#account'), 'Konto-Knopf fehlt nach dem Registrieren'
+  seite.context.clear_cookies()  # so sieht es aus, wenn der Server die Session gelöscht hat
+  seite.locator('#products .add').first.click()
+  seite.wait_for_timeout(WARTE_MS)
+  assert seite.is_visible('#loginBtn'), 'Knopf "Anmelden" fehlt: Kunde kann sich nicht wieder anmelden'
+  assert 'abgelaufen' in toast_text(seite), f'keine verständliche Meldung, Toast: {toast_text(seite)!r}'
+
+
+def test_bestellung_abgelaufen_nicht_als_gast(url, browser):
+  """Bestellung mit abgelaufener Session darf nicht still als Gastbestellung gespeichert werden."""
+  status, antwort = Api(url)('shop/order.php', {**BESTELLDATEN, 'account': True})
+  assert status == 401, f'erwartet 401, bekommen {status} {antwort}'
+  assert 'abgelaufen' in antwort.get('error', '')
+
+
+def test_support_abgelaufen_nicht_als_gast(url, browser):
+  """Support-Anfrage mit abgelaufener Session: Hinweis statt Anfrage ohne Konto."""
+  status, antwort = Api(url)('support/tickets.php', {
+    'action': 'create', 'name': 'Test', 'email': 'a@example.ch', 'category': 'Konto',
+    'subject': 'Abgelaufen', 'message': 'Test', 'website': '', 'account': True})
+  assert status == 401, f'erwartet 401, bekommen {status} {antwort}'
+
+
+def test_leere_support_nachricht_sagt_was_fehlt(url, browser):
+  """Nur Leerzeichen als Nachricht: Meldung soll 'eingeben' sagen, nicht 'höchstens 2000 Zeichen'."""
+  status, antwort = Api(url)('support/tickets.php', {
+    'action': 'create', 'name': 'Test', 'email': 'a@example.ch', 'category': 'Konto',
+    'subject': 'Leer', 'message': '   ', 'website': ''})
+  assert status == 422 and antwort['error'] == 'Bitte eine Nachricht eingeben.', antwort
+
+
+def test_hoechstmenge_meldet_sich(url, browser):
+  """Bei 99 Stück: '+' und 'In den Warenkorb' sagen, warum nichts passiert (Gast und angemeldet)."""
+  for angemeldet in (False, True):
+    seite = browser.seite(url)
+    if angemeldet:
+      im_browser_registrieren(seite)
+      seite.evaluate("cartRequest({action: 'add', product_id: 1, quantity: 99})")
+      seite.wait_for_timeout(WARTE_MS)
+    else:
+      seite.evaluate("basket = {1: 99}; save()")
+    seite.click('.cart-btn')
+    seite.click('#cartItems button[aria-label="Menge erhöhen"]')
+    seite.wait_for_timeout(300)
+    wer = 'angemeldet' if angemeldet else 'Gast'
+    assert '99 Stück' in toast_text(seite), f'{wer}: "+" bei 99 ohne Rückmeldung'
+    assert '99' in seite.text_content('#cartItems'), f'{wer}: Menge hat sich verändert'
+    seite.keyboard.press('Escape')
+    seite.evaluate("document.getElementById('toast').style.display = 'none'")
+    seite.locator('#products [data-product-id="1"] .add').click()
+    seite.wait_for_timeout(300)
+    assert '99 Stück' in toast_text(seite), f'{wer}: "In den Warenkorb" bei 99 meldet fälschlich "liegt im Warenkorb"'
+
+
+def test_meldung_ueber_offenem_dialog(url, browser):
+  """Meldungen (Toast) müssen über einem offenen Dialog liegen. Auf dem Handy füllt das Bestellformular
+  den Bildschirm und verdeckte die Meldung ganz. Geprüft wird die sichtbare Farbe am Rand der Meldung."""
+  seite = browser.seite(url, 390, 700)
+  seite.locator('#products .add').first.click()
+  seite.click('.cart-btn')
+  seite.click('#orderBtn')
+  seite.evaluate("toast('Probe')")
+  seite.wait_for_timeout(400)  # Einblend-Animation abwarten
+  box = seite.locator('#toast').bounding_box()
+  soll = seite.evaluate("getComputedStyle(document.getElementById('toast')).backgroundColor")
+  soll = [int(x) for x in soll[soll.index('(') + 1:soll.index(')')].split(',')[:3]]
+  bild = Image.open(io.BytesIO(seite.screenshot(clip={'x': box['x'] + 4, 'y': box['y'] + box['height'] / 2, 'width': 1, 'height': 1})))
+  ist = list(bild.convert('RGB').getpixel((0, 0)))
+  abweichung = max(abs(a - b) for a, b in zip(soll, ist))
+  assert abweichung <= MAX_FARBABWEICHUNG, f'Meldung verdeckt: Farbe {ist} statt {soll}'
+
+
+def test_plan_wird_nach_anmelden_gespeichert(url, browser):
+  """'Anmelden und Plan speichern' → nach dem Anmelden ist der Plan wirklich gespeichert."""
+  seite = browser.seite(url)
+  plan_anzeigen(seite)
+  assert seite.text_content('#planSave') == 'Anmelden und Plan speichern'
+  email = neues_konto(Api(url))  # Konto existiert schon, Anmelden geht im Dialog
+  seite.click('#planSave')
+  seite.fill('#email', email)
+  seite.fill('#password', PASSWORT)
+  seite.click('#authSubmit')
+  seite.wait_for_timeout(2 * WARTE_MS)
+  assert gespeicherte_plaene(seite) == 1, 'Plan wurde nach dem Anmelden nicht gespeichert'
+
+
+def test_plan_doppelklick_speichert_einmal(url, browser):
+  """Doppelklick auf 'Plan speichern' legt nur einen Plan an."""
+  seite = browser.seite(url)
+  im_browser_registrieren(seite)
+  plan_anzeigen(seite)
+  anfragen_verzoegern(seite, 'saved_plans.php', 400)
+  seite.dblclick('#planSave')
+  seite.wait_for_timeout(2 * WARTE_MS)
+  assert gespeicherte_plaene(seite) == 1, 'Doppelklick hat den Plan zweimal gespeichert'
+
+
+def test_bestaetigung_trotz_geschlossenem_dialog(url, browser):
+  """Bestelldialog während des Sendens geschlossen: Danach erscheint die Bestätigung trotzdem."""
+  seite = browser.seite(url)
+  seite.locator('#products .add').first.click()
+  seite.click('.cart-btn')
+  seite.click('#orderBtn')
+  bestellformular_ausfuellen(seite)
+  anfragen_verzoegern(seite, 'order.php', 1200)
+  seite.click('#checkoutSubmit')
+  seite.keyboard.press('Escape')
+  assert not seite.evaluate('checkout.open'), 'Dialog liess sich nicht schliessen'
+  seite.wait_for_timeout(1200 + 2 * WARTE_MS)
+  assert seite.evaluate('checkout.open') and seite.is_visible('#checkoutDone'), 'Bestellung ging ohne Bestätigung durch'
+  assert 'Bestellung Nr.' in seite.text_content('#checkoutDoneText')
+
+
+def test_neue_bestellung_im_supportformular(url, browser):
+  """Nach einer Bestellung (angemeldet) lässt sie sich im Support-Formular gleich auswählen."""
+  seite = browser.seite(url)
+  im_browser_registrieren(seite)
+  assert not seite.is_visible('#spOrder'), 'neues Konto sollte noch keine Bestellung haben'
+  seite.locator('#products .add').first.click()
+  seite.wait_for_timeout(WARTE_MS)
+  seite.click('.cart-btn')
+  seite.click('#orderBtn')
+  bestellformular_ausfuellen(seite)
+  seite.click('#checkoutSubmit')
+  seite.wait_for_selector('#checkoutDone:not([hidden])')
+  seite.wait_for_timeout(WARTE_MS)
+  assert seite.locator('#spOrder option').count() == 2, 'neue Bestellung fehlt im Support-Formular'
+
+
+def test_warenkorb_ohne_produkte_nicht_leer(url, browser):
+  """Produkte laden nicht (Datenbank weg): Warenkorb sagt das, statt 'noch leer'."""
+  seite = browser.seite(url)
+  seite.evaluate("localStorage.setItem('tierfutter-cart', JSON.stringify({1: 2}))")
+  seite.route('**/api/shop/products.php', lambda r: r.fulfill(status=500, content_type='application/json',
+                                                              body='{"error":"Serverfehler. Bitte später erneut versuchen."}'))
+  seite.reload()
+  seite.wait_for_load_state('networkidle')
+  assert 'nicht geladen' in seite.text_content('#products')
+  seite.click('.cart-btn')
+  text = seite.text_content('#cartItems')
+  assert 'noch leer' not in text and 'gespeichert' in text, f'Warenkorb behauptet leer: {text!r}'
+
+
+def test_unmoegliches_gewicht_erklaert(url, browser):
+  """Gewicht -5 im Filter: Hinweis auf die Zahl statt 'kein Beispielprodukt'."""
+  seite = browser.seite(url)
+  seite.fill('#weight', '-5')
+  assert 'Gewicht über 0' in seite.text_content('#products')
+  seite.fill('#weight', '')
+  seite.fill('#age', '-1')
+  assert 'Alter ab 0' in seite.text_content('#products')
+
+
+def test_keine_js_fehler_bei_rundgang(url, browser):
+  """Rundgang als Gast und angemeldet auf Handy-Breite: keine JavaScript-Fehler."""
+  seite = browser.seite(url, 390, 844)
+  seite.locator('#products .add').first.click()
+  seite.click('.cart-btn')
+  seite.keyboard.press('Escape')
+  plan_anzeigen(seite)
+  im_browser_registrieren(seite)
+  for knopf in ('#ordersBtn', '#plansBtn', '#ticketsBtn'):
+    seite.click('#accountBtn')
+    seite.click(knopf)
+    seite.wait_for_timeout(WARTE_MS)
+    seite.keyboard.press('Escape')
+  assert not seite.js_fehler, seite.js_fehler
+
+
+TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]

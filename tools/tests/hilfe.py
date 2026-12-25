@@ -1,0 +1,87 @@
+"""Gemeinsame Bausteine für die Funktions-Tests (siehe run.py)."""
+import itertools, json, os, time, urllib.error, urllib.request, http.cookiejar
+
+PASSWORT = 'geheim123'          # Passwort der Wegwerf-Testkonten (nur Test-DB)
+WARTE_MS = 900                  # so lange auf eine Server-Antwort im Browser warten
+_nummer = itertools.count(1)
+
+
+class Api:
+  """API-Aufrufe wie der Browser: JSON per POST, Session-Cookie bleibt erhalten."""
+
+  def __init__(self, url):
+    self.url = url.rstrip('/')
+    self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+
+  def __call__(self, pfad, daten=None, header=None):
+    req = urllib.request.Request(
+      self.url + '/api/' + pfad,
+      data=None if daten is None else json.dumps(daten).encode(),
+      headers={'Content-Type': 'application/json', **(header or {})})
+    try:
+      antwort = self.opener.open(req, timeout=30)
+      return antwort.status, json.loads(antwort.read() or b'{}')
+    except urllib.error.HTTPError as e:
+      text = e.read()
+      try:
+        return e.code, json.loads(text)
+      except ValueError:
+        return e.code, {'error': text[:200].decode('utf-8', 'replace')}
+
+
+def neue_email():
+  """Eindeutige Adresse für ein Wegwerf-Konto (Tests laufen beliebig oft)."""
+  return f'test-{int(time.time() * 1000)}-{next(_nummer)}@example.ch'
+
+
+def neues_konto(api):
+  """Registriert ein frisches Kundenkonto über die API und ist danach eingeloggt."""
+  email = neue_email()
+  status, antwort = api('konto/register.php', {'name': 'Test Kundin', 'email': email, 'password': PASSWORT})
+  assert status == 201, f'Registrieren fehlgeschlagen: {status} {antwort}'
+  return email
+
+
+class Browser:
+  """Chrome über Playwright; sammelt JavaScript-Fehler jeder Seite."""
+
+  def __init__(self, playwright, chrome):
+    self.browser = playwright.chromium.launch(**({'executable_path': chrome} if chrome else {}))
+
+  def seite(self, url, breite=1280, hoehe=800):
+    kontext = self.browser.new_context(viewport={'width': breite, 'height': hoehe})
+    seite = kontext.new_page()
+    seite.js_fehler = []
+    seite.on('pageerror', lambda e: seite.js_fehler.append(str(e)))
+    seite.on('dialog', lambda d: d.accept())  # Rückfragen (confirm) bestätigen
+    seite.goto(url)
+    seite.wait_for_load_state('networkidle')
+    return seite
+
+  def schliessen(self):
+    self.browser.close()
+
+
+def im_browser_registrieren(seite):
+  """Neues Konto im Browser anlegen (Cookie liegt dann im Browser), Seite neu laden."""
+  email = neue_email()
+  seite.evaluate("""([email, pw]) => fetch('api/konto/register.php', {method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({name: 'Test Kundin', email, password: pw})})""", [email, PASSWORT])
+  seite.reload()
+  seite.wait_for_load_state('networkidle')
+  return email
+
+
+def anfragen_verzoegern(seite, teil, ms):
+  """Langsames Netz nachstellen: Anfragen, deren Adresse `teil` enthält, kommen ms später an."""
+  seite.evaluate("""([teil, ms]) => {
+    const original = window.fetch;
+    window.fetch = (url, opt) => String(url).includes(teil)
+      ? new Promise(r => setTimeout(r, ms)).then(() => original(url, opt))
+      : original(url, opt)
+  }""", [teil, ms])
+
+
+def toast_text(seite):
+  return seite.text_content('#toast') if seite.is_visible('#toast') else ''

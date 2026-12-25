@@ -9,6 +9,22 @@ let editKey = null; // Primärschlüssel der Zeile, die bearbeitet wird (null = 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const $ = id => document.getElementById(id);
 
+// FORMULAR ABSENDEN mit Doppelklick-Schutz: Der Absende-Knopf ist gesperrt, bis der Server
+// geantwortet hat (sonst wird z. B. eine Zeile oder eine Antwort zweimal gespeichert).
+function onSubmit(form, handler) {
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const button = form.querySelector('button[type=submit]');
+    if (button.disabled) return;
+    button.disabled = true;
+    try {
+      await handler(e)
+    } finally {
+      button.disabled = false
+    }
+  })
+}
+
 // SERVER: GET mit Parametern oder POST (JSON + CSRF-Token) an eine Datei in api/admin/.
 async function callAdmin(file, params, data) {
   let res, json;
@@ -44,16 +60,16 @@ function showLogin() {
 }
 
 // Anmelden über api/admin/admin_login.php: prüft Passwort UND Rolle admin.
-$('adminLogin').addEventListener('submit', async e => {
-  e.preventDefault();
+onSubmit($('adminLogin'), async e => {
   $('loginMessage').textContent = '';
   try {
     const res = await fetch('api/admin/admin_login.php', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: $('loginEmail').value, password: $('loginPassword').value })
-    });
-    const json = await res.json();
+    }).catch(() => null);
+    const json = res && await res.json().catch(() => null);
+    if (!json) throw new Error('Server nicht erreichbar. Bitte Seite neu laden oder später erneut versuchen.');
     if (!res.ok) throw new Error(json.error || 'Login fehlgeschlagen.');
     e.target.reset();
     $('denied').hidden = true;
@@ -155,8 +171,7 @@ function openRow(index) {
   $('rowDialog').showModal()
 }
 
-$('rowForm').addEventListener('submit', async e => {
-  e.preventDefault();
+onSubmit($('rowForm'), async e => {
   const values = {};
   current.columns.forEach(c => {
     const field = e.target.elements[c.name];
@@ -192,8 +207,7 @@ async function deleteRow(index) {
 }
 
 // SPALTEN ergänzen / löschen
-$('addColumnForm').addEventListener('submit', async e => {
-  e.preventDefault();
+onSubmit($('addColumnForm'), async e => {
   try {
     const res = await adminApi(null, { action: 'add_column', table: current.name, column: { name: $('newColName').value, type: $('newColType').value, nullable: $('newColNull').checked } });
     e.target.reset();
@@ -233,8 +247,7 @@ function openCreateTable() {
   $('createDialog').showModal()
 }
 
-$('createForm').addEventListener('submit', async e => {
-  e.preventDefault();
+onSubmit($('createForm'), async e => {
   // Zeilen ohne Spaltennamen werden ignoriert
   const columns = [...document.querySelectorAll('.create-col')].map(div => ({
     name: div.querySelector('.col-name').value.trim(),
@@ -260,8 +273,7 @@ function openDropTable() {
   $('dropDialog').showModal()
 }
 
-$('dropForm').addEventListener('submit', async e => {
-  e.preventDefault();
+onSubmit($('dropForm'), async e => {
   try {
     const res = await adminApi(null, { action: 'drop_table', table: current.name, confirm: $('dropConfirm').value });
     $('dropDialog').close();
@@ -480,12 +492,10 @@ $('supportTable').addEventListener('click', e => {
 $('supportTable').addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.matches('tr[data-ticket]')) e.target.click()
 });
-$('supportReplyForm').addEventListener('submit', async e => {
-  e.preventDefault();
+onSubmit($('supportReplyForm'), async e => {
   if (await openTicket(ticketId, { action: 'reply', ticket_id: ticketId, message: $('supportReply').value })) toast('Antwort gespeichert')
 });
-$('supportStatusForm').addEventListener('submit', async e => {
-  e.preventDefault();
+onSubmit($('supportStatusForm'), async e => {
   if (await openTicket(ticketId, { action: 'status', ticket_id: ticketId, status: $('supportStatus').value })) toast('Status gespeichert')
 });
 

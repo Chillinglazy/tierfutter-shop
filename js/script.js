@@ -8,11 +8,14 @@ try {
 } catch {};
 let currentUser = null; // {name} wenn eingeloggt
 let authMode = 'login';
+let savePlanAfterLogin = false; // "Anmelden und Plan speichern" geklickt: nach dem Login speichern
 let cartQueue = Promise.resolve(); // Warenkorb-Anfragen nacheinander senden
 const money = n => 'CHF ' + n.toFixed(2);
 // Text aus der Datenbank sicher ins HTML einsetzen (< > & " ' werden unschädlich).
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ids = ['animal', 'type', 'special', 'taste', 'weight', 'age'];
+const MAX_QUANTITY = 99; // gleich wie MAX_QUANTITY in includes/config.php
+const MAX_QUANTITY_TEXT = 'Mehr als ' + MAX_QUANTITY + ' Stück pro Produkt gehen nicht in den Warenkorb.';
 
 // SERVER: PHP-Datei im Ordner api/ aufrufen, z. B. api('shop/cart.php'). Mit data als POST (JSON), sonst GET.
 async function api(file, data) {
@@ -27,8 +30,22 @@ async function api(file, data) {
   } catch {
     throw new Error('Server nicht erreichbar. Bitte Seite neu laden oder später erneut versuchen.')
   }
+  if (res.status === 401 && currentUser) throw sessionExpired();
   if (!res.ok) throw new Error(json.error || 'Unbekannter Fehler.');
   return json
+}
+
+// ANMELDUNG ABGELAUFEN: Der Server kennt die Session nicht mehr (z. B. nach langer Pause).
+// Wieder als Gast anzeigen, damit "Anmelden" sichtbar ist; der Warenkorb liegt weiter im Konto.
+const SESSION_EXPIRED = 'Deine Anmeldung ist abgelaufen. Bitte melde dich wieder an, dein Warenkorb ist im Konto gespeichert.';
+function sessionExpired() {
+  currentUser = null;
+  basket = {};
+  showUser();
+  save();
+  if (document.getElementById('cart').open) renderCart();
+  toast(SESSION_EXPIRED);
+  return new Error(SESSION_EXPIRED)
 }
 
 // PRODUKTKARTE: gleiche Darstellung im Sortiment und im Ernährungsplan.
@@ -100,13 +117,20 @@ function render() {
 
   // alte Karten nicht mehr beobachten, bevor sie ersetzt werden
   if (revealObserver) document.querySelectorAll('#products .card.reveal').forEach(el => revealObserver.unobserve(el));
-  document.getElementById('products').innerHTML = list.map(productCard).join('') || '<div class="empty">Für diese Auswahl gibt es noch kein Beispielprodukt.<br>Probiere andere Filter oder setze die Auswahl zurück.</div>';
+  document.getElementById('products').innerHTML = list.map(productCard).join('') || '<div class="empty">' + emptyFilterText() + '</div>';
   reveal(document.querySelectorAll('#products .card'), true);
 
   document.getElementById('filterInfo').textContent = vals.age || vals.weight ? 'Beispielauswahl nach Alter und Gewicht – keine Fütterungsempfehlung.' : 'Dein nächstes Lieblingsfutter wartet schon.'
 }
 ids.forEach(id => document.getElementById(id).addEventListener('input', render));
 document.getElementById('sort').addEventListener('change', render);
+
+// LEERE AUSWAHL: Bei einer unmöglichen Zahl (z. B. Gewicht -5) sagen, was nicht stimmt.
+function emptyFilterText() {
+  const invalid = ['weight', 'age'].filter(id => !document.getElementById(id).validity.valid);
+  if (invalid.length) return (invalid.includes('weight') ? 'Bitte ein Gewicht über 0 kg eingeben' : 'Bitte ein Alter ab 0 Jahren eingeben') + '.<br>Oder setze die Auswahl zurück.';
+  return 'Für diese Auswahl gibt es noch kein Beispielprodukt.<br>Probiere andere Filter oder setze die Auswahl zurück.'
+}
 
 // SORTIEREN: '' = Reihenfolge aus der Datenbank (Empfehlung)
 function sortProducts(list, by) {
@@ -162,12 +186,22 @@ function bumpCart() {
   button.classList.add('bump')
 }
 
+// MELDUNG unten in der Mitte. Als Popover liegt sie über offenen Dialogen (sonst hinter deren grauem Hintergrund).
+const TOAST_MS = 2200;
 function toast(text) {
   const t = document.getElementById('toast');
   t.textContent = text;
   t.style.display = 'block';
+  if (t.showPopover) {
+    t.popover = 'manual';
+    if (t.matches(':popover-open')) t.hidePopover(); // neu öffnen = wieder zuoberst
+    t.showPopover()
+  }
   clearTimeout(window.toastTimer);
-  window.toastTimer = setTimeout(() => t.style.display = 'none', 2200)
+  window.toastTimer = setTimeout(() => {
+    t.style.display = 'none';
+    if (t.hidePopover && t.matches(':popover-open')) t.hidePopover()
+  }, TOAST_MS)
 }
 
 // Eingeloggt: Änderung an cart.php senden, Antwort ist der neue Warenkorb.
@@ -181,6 +215,7 @@ function cartRequest(data) {
 }
 
 async function add(id, button) {
+  if ((basket[id] || 0) >= MAX_QUANTITY) return toast(MAX_QUANTITY_TEXT);
   if (currentUser) {
     try {
       await cartRequest({ action: 'add', product_id: id })
@@ -188,7 +223,7 @@ async function add(id, button) {
       return toast(err.message)
     }
   } else {
-    basket[id] = Math.min((basket[id] || 0) + 1, 99);
+    basket[id] = (basket[id] || 0) + 1;
     save()
   }
   const product = products.find(p => p.product_id === id);
@@ -212,8 +247,9 @@ function showAdded(button) {
 }
 
 function change(id, n) {
+  if (n > 0 && (basket[id] || 0) >= MAX_QUANTITY) return toast(MAX_QUANTITY_TEXT);
   if (currentUser) return cartRequest({ action: 'change', product_id: id, delta: n }).catch(err => toast(err.message));
-  basket[id] = Math.min((basket[id] || 0) + n, 99);
+  basket[id] = Math.min((basket[id] || 0) + n, MAX_QUANTITY);
   if (basket[id] <= 0) delete basket[id];
   save();
   renderCart()
@@ -222,6 +258,13 @@ function change(id, n) {
 // WARENKORBFENSTER: Mengen und Gesamtpreis anzeigen.
 function renderCart() {
   const items = products.filter(p => basket[p.product_id]);
+  if (!products.length && Object.keys(basket).length) {
+    // Produkte konnten nicht geladen werden: nicht "leer" melden, der Warenkorb ist ja noch da
+    document.getElementById('cartItems').textContent = 'Dein Warenkorb kann gerade nicht angezeigt werden, weil die Produkte nicht geladen wurden. Er bleibt gespeichert. Bitte lade die Seite später neu.';
+    document.getElementById('total').textContent = '';
+    document.getElementById('orderBtn').hidden = true;
+    return
+  }
 
   document.getElementById('cartItems').innerHTML = items.length ? items.map(p => `<div class="cart-row"><div><strong>${esc(p.name)}</strong><br><small>${money(p.price)} · ${esc(p.size)}</small></div><div class="qty"><button onclick="change(${p.product_id},-1)" aria-label="Menge reduzieren">−</button>${basket[p.product_id]}<button onclick="change(${p.product_id},1)" aria-label="Menge erhöhen">+</button></div></div>`).join('') : 'Dein Warenkorb ist noch leer.';
 
@@ -261,6 +304,10 @@ function openAuth(mode) {
 }
 
 // Im Dialog zwischen Anmelden und Registrieren wechseln.
+// Dialog ohne Login geschlossen: nichts mehr nachträglich speichern
+document.getElementById('auth').addEventListener('close', () => {
+  if (!currentUser) savePlanAfterLogin = false
+});
 document.getElementById('authSwitch').addEventListener('click', () => openAuth(authMode === 'register' ? 'login' : 'register'));
 document.getElementById('authForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -276,7 +323,10 @@ document.getElementById('authForm').addEventListener('submit', async e => {
     const res = await api(reg ? 'konto/register.php' : 'konto/login.php', data);
     await loggedIn(res.user, true);
     document.getElementById('auth').close();
-    toast('Hallo ' + res.user.name + ', schön, dass du da bist.')
+    toast('Hallo ' + res.user.name + ', schön, dass du da bist.');
+    // Kam der Login von "Anmelden und Plan speichern": den Plan jetzt wirklich speichern
+    if (savePlanAfterLogin && shownPlan) savePlan();
+    savePlanAfterLogin = false
   } catch (err) {
     document.getElementById('authMessage').textContent = err.message
   } finally {
@@ -446,6 +496,7 @@ document.getElementById('checkoutForm').addEventListener('submit', async e => {
     terms: document.getElementById('coTerms').checked,
     privacy: document.getElementById('coPrivacy').checked,
     newsletter: document.getElementById('coNewsletter').checked,
+    account: !!currentUser, // Server meldet, falls die Anmeldung inzwischen abgelaufen ist
     items: basket // nur für Gäste, Preise rechnet der Server
   };
   button.disabled = true;
@@ -455,7 +506,11 @@ document.getElementById('checkoutForm').addEventListener('submit', async e => {
     save();
     e.target.hidden = true;
     document.getElementById('checkoutDoneText').textContent = 'Danke, ' + data.first_name + '! Deine Bestellung Nr. ' + res.order_id + ' über ' + money(res.total) + ' ist eingegangen.';
-    document.getElementById('checkoutDone').hidden = false
+    document.getElementById('checkoutDone').hidden = false;
+    // Dialog während des Sendens geschlossen? Bestätigung trotzdem zeigen, sonst ist nur der Warenkorb weg.
+    const dialog = document.getElementById('checkout');
+    if (!dialog.open) dialog.showModal();
+    if (currentUser) fillSupportForm() // neue Bestellung im Support-Formular auswählbar
   } catch (err) {
     document.getElementById('checkoutMessage').textContent = err.message
   } finally {
@@ -581,19 +636,26 @@ async function showPlan(ids, animal, pet) {
   }
 }
 
-// Speichern-Knopf: eingeloggt speichern, sonst zuerst einloggen.
+// Speichern-Knopf: eingeloggt speichern, sonst zuerst einloggen und danach gleich speichern.
 function updatePlanSave() {
   const button = document.getElementById('planSave');
   if (button) button.textContent = currentUser ? 'Plan speichern' : 'Anmelden und Plan speichern';
 }
 
 async function savePlan() {
-  if (!currentUser) return openAuth('login');
+  if (!currentUser) {
+    savePlanAfterLogin = true;
+    return openAuth('login')
+  }
+  const button = document.getElementById('planSave');
+  if (button) button.disabled = true; // Doppelklick speichert sonst zweimal
   try {
     await api('ernaehrungsplan/saved_plans.php', { action: 'save', ...shownPlan });
     toast('Plan gespeichert – zu finden im Konto-Menü unter «Meine Ernährungspläne»')
   } catch (err) {
     toast(err.message)
+  } finally {
+    if (button) button.disabled = false
   }
 }
 
@@ -680,7 +742,8 @@ document.getElementById('supportForm').addEventListener('submit', async e => {
       order_id: v('spOrder'),
       subject: v('spSubject'),
       message: v('spMessage'),
-      website: v('spWebsite')
+      website: v('spWebsite'),
+      account: !!currentUser
     });
     ['spCategory', 'spOrder', 'spSubject', 'spMessage'].forEach(id => document.getElementById(id).value = '');
     message.textContent = 'Danke! Deine Anfrage Nr. ' + res.ticket_id + ' ist eingegangen. ' + (currentUser ? 'Unsere Antwort findest du im Konto-Menü unter «Meine Support-Anfragen».' : 'Wir antworten dir per E-Mail.')

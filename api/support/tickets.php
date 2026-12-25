@@ -5,6 +5,7 @@
 // POST {"action":"read"}                                               → alle eigenen Antworten als gelesen markieren, {unread: 0}
 // POST {"action":"create","name","email","category","subject","message","order_id"?,"website"}
 //      → neue Anfrage, auch als Gast. Antwort 201 {ticket_id}
+//      ("account": true = Browser zeigt den Kunden als angemeldet; Session abgelaufen → 401)
 // POST {"action":"reply","ticket_id":3,"message":"…"}                  → Antwort des Kunden (Login nötig), Antwort = Liste
 // Liste: {tickets: [{ticket_id, order_id, category, subject, status, unread, created_at, updated_at,
 //                    messages: [{sender, message, created_at}]}]}
@@ -82,6 +83,7 @@ $data = read_json_post();
 $action = $data['action'] ?? '';
 
 if ($action === 'create') {
+  require_session_if_account($data);
   // SPAM-SCHUTZ: Das Feld "website" ist für Menschen unsichtbar und bleibt leer.
   if (trim((string) ($data['website'] ?? '')) !== '') {
     json_response(['error' => 'Die Anfrage konnte nicht gesendet werden.'], 400);
