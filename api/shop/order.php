@@ -29,8 +29,9 @@ function text_field(array $data, string $key): string {
   return trim((string) ($data[$key] ?? ''));
 }
 
-// Gast-Positionen aus der Anfrage: {product_id: menge}, ungültige Einträge und fehlende Produkte weglassen
-function guest_items(PDO $pdo, array $data): array {
+// Positionen aus der Anfrage: {product_id: menge}, ungültige Einträge und fehlende Produkte weglassen.
+// Gast: das wird bestellt. Eingeloggt: das zeigt der Browser an (Vergleich in cart_as_shown).
+function requested_items(PDO $pdo, array $data): array {
   $items = [];
   foreach (cart_lines($data['items'] ?? null) as $id => $qty) {
     $productId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -46,7 +47,7 @@ function cart_as_shown(PDO $pdo, array $cart, array $data): bool {
   if (!is_array($data['items'] ?? null)) return true;
   $actual = [];
   foreach ($cart as $id => $qty) $actual[(int) $id] = (int) $qty;
-  return $actual == guest_items($pdo, $data);
+  return $actual == requested_items($pdo, $data);
 }
 
 // Antwort 409: Warenkorb neu anzeigen lassen (der Browser holt ihn bei diesem Status neu)
@@ -81,11 +82,7 @@ function order_errors(array $order, array $data): array {
 function place_order_procedures(PDO $pdo, ?int $userId, array $order, array $data): array {
   $orderParams = array_values($order);
   if ($userId) {
-    $cart = [];
-    foreach (db_call($pdo, 'sp_warenkorb_anzeigen(?)', [$userId])[0] ?? [] as $row) {
-      $cart[$row['product_id']] = $row['quantity'];
-    }
-    if (!cart_as_shown($pdo, $cart, $data)) cart_changed_response($data);
+    if (!cart_as_shown($pdo, account_cart_procedures($pdo, $userId), $data)) cart_changed_response($data);
     try {
       db_call($pdo, 'sp_bestellung_aufgeben(?, ?, ?, ?, ?, ?, ?, ?, ?, @order_id)', [$userId, ...$orderParams]);
     } catch (PDOException $e) {
@@ -96,7 +93,7 @@ function place_order_procedures(PDO $pdo, ?int $userId, array $order, array $dat
     return [$orderId, (float) db_call($pdo, 'sp_bestellung_total_berechnen(?)', [$orderId])[0][0]['total']];
   }
 
-  $items = guest_items($pdo, $data);
+  $items = requested_items($pdo, $data);
   if (!$items) json_response(['error' => EMPTY_CART], 422);
   $pdo->beginTransaction();
   try {
@@ -119,12 +116,21 @@ function place_order_procedures(PDO $pdo, ?int $userId, array $order, array $dat
   return [$orderId, (float) $result['total']];
 }
 
+// Warenkorb des Users {product_id: menge} über die Prozedur (zum Vergleich mit der Anzeige)
+function account_cart_procedures(PDO $pdo, int $userId): array {
+  $cart = [];
+  foreach (db_call($pdo, 'sp_warenkorb_anzeigen(?)', [$userId])[0] ?? [] as $row) {
+    $cart[$row['product_id']] = $row['quantity'];
+  }
+  return $cart;
+}
+
 // OHNE STORED PROCEDURES (Notlösung, DB_PROCEDURES = false). Antwort: [order_id, total]
 // Alles in einer Transaktion: Warenkorb lesen, Bestellung speichern, Warenkorb leeren,
 // Newsletter. Geht etwas schief, wird nichts gespeichert.
 function place_order_sql(PDO $pdo, ?int $userId, array $order, array $data): array {
   $pdo->beginTransaction();
-  $items = $userId ? locked_cart_items($pdo, $userId) : guest_items($pdo, $data);
+  $items = $userId ? locked_cart_items($pdo, $userId) : requested_items($pdo, $data);
   if ($userId && !cart_as_shown($pdo, $items, $data)) {
     $pdo->rollBack();
     cart_changed_response($data);
