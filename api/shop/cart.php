@@ -3,7 +3,9 @@
 //   GET                                       Warenkorb laden
 //   POST {action: 'add', product_id, quantity}  Produkt hinzufügen (quantity optional, Standard 1)
 //   POST {action: 'change', product_id, delta}  Menge um delta ändern, bei 0 entfernen
+//   POST {action: 'set', product_id, quantity}  Menge direkt setzen (1–99, eingetippt)
 //   POST {action: 'remove', product_id}         Produkt entfernen
+//   POST {action: 'clear'}                      Warenkorb leeren
 //   POST {action: 'merge', items: {id: menge}}  Gast-Warenkorb nach dem Login übernehmen
 // Antwort immer: {items: {product_id: quantity, ...}}
 require __DIR__ . '/../../includes/config.php';
@@ -35,6 +37,19 @@ function cart_items(PDO $pdo, int $cartId, int $userId): object {
   $stmt = $pdo->prepare('SELECT product_id, quantity FROM cart_items WHERE cart_id = ?');
   $stmt->execute([$cartId]);
   return (object) $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
+}
+
+// Neuere Prozedur aufrufen. Fehlt sie online noch (SQL-Update nicht eingespielt),
+// eine verständliche Meldung statt "Serverfehler".
+const MYSQL_PROCEDURE_MISSING = 1305;
+function cart_call(PDO $pdo, string $call, array $params): void {
+  try {
+    db_call($pdo, $call, $params);
+  } catch (PDOException $e) {
+    if ((int) ($e->errorInfo[1] ?? 0) !== MYSQL_PROCEDURE_MISSING) throw $e;
+    error_log('cart.php: ' . $e->getMessage());
+    json_response(['error' => 'Diese Funktion ist noch nicht bereit: Das Datenbank-Update (Prozeduren) fehlt.'], 503);
+  }
 }
 
 // Ganze Zahl prüfen, sonst null
@@ -87,6 +102,15 @@ if ($action === 'merge') {
   json_response(['items' => cart_items($pdo, $cartId, $userId)]);
 }
 
+if ($action === 'clear') {
+  if (USE_PROCEDURES) {
+    cart_call($pdo, 'sp_warenkorb_leeren(?)', [$userId]);
+  } else {
+    $pdo->prepare('DELETE FROM cart_items WHERE cart_id = ?')->execute([$cartId]);
+  }
+  json_response(['items' => cart_items($pdo, $cartId, $userId)]);
+}
+
 $productId = to_int($data['product_id'] ?? null, 1, PHP_INT_MAX);
 if ($productId === null) {
   json_response(['error' => 'Ungültige Produkt-ID.'], 422);
@@ -129,6 +153,17 @@ switch ($action) {
       }
     }
     $pdo->commit();
+    break;
+
+  case 'set':
+    $quantity = to_int($data['quantity'] ?? null, 1, MAX_QUANTITY);
+    if ($quantity === null) json_response(['error' => 'Bitte eine Menge von 1 bis ' . MAX_QUANTITY . ' eingeben.'], 422);
+    if (USE_PROCEDURES) {
+      cart_call($pdo, 'sp_warenkorb_menge_setzen(?, ?, ?)', [$userId, $productId, $quantity]);
+      break;
+    }
+    $pdo->prepare('UPDATE cart_items SET quantity = ? WHERE cart_id = ? AND product_id = ?')
+      ->execute([$quantity, $cartId, $productId]);
     break;
 
   case 'remove':

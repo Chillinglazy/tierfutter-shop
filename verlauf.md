@@ -1,5 +1,8 @@
 # Tierfutter-Shop – Verlauf
 
+## Nachtrag 25.12.2026 (9) – Warenkorb: Menge eintippen, leeren
+Quang: „hier will ich auch die Anzahl vom Produkt selbst einschreiben und nicht die ganze Zeit klicken, sowie auch einen Knopf zum Warenkorb leeren, beiem Leeren soll es nochmals nachfragen ob der Kunde wirklich leeren will. und das mit dem Warenkorb neu laden will ich auch auf diesem Feld haben und nicht woanders.“ Umgesetzt: Zahlenfeld zwischen − und + (0 entfernt, >99 → 99 mit Hinweis, Unsinn → alte Menge mit Hinweis, Fokus bleibt), Zeile unter der Liste mit „Neu laden“ (nur mit Konto, aus dem Konto-Menü entfernt) und „Warenkorb leeren“ mit Rückfrage im Fenster (kein Browser-Popup). `cart.php` neue Aktionen `set`/`clear`, Prozeduren `sp_warenkorb_menge_setzen`, `sp_warenkorb_leeren` (jetzt 39); fehlen sie online, kommt eine verständliche Meldung (503) und der Warenkorb bleibt unverändert. 3 neue Tests (Gast + Konto, API mit Grenzen und fremdem Warenkorb), 44/44 grün in beiden Modi, Fotos 1280/390/320 px angesehen. Gleiches Update wie (4)–(8).
+
 ## Nachtrag 25.12.2026 (8) – Schritt-Nummer auf dem Handy
 Quang (Foto vom iPhone): „Hier auf dem Handy ist es ein optischer fehler bei der Zahl 2.“ Ursache: Bei „Welche Krankheiten hat dein Tier?“ bricht die Überschrift neben „Mehrfachauswahl möglich“ um, die Flexbox drückte den runden Kreis schmal. `.step-no` bekommt `flex: none`, `style.css?v=21` auf allen vier Seiten. Gemessen bei 320/360/390/430 px: alle Kreise 28×28. Gleiches Update wie (4)–(7).
 

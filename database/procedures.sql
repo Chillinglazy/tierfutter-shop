@@ -1,4 +1,4 @@
--- Tierfutter-Shop – Stored Procedures (37 Prozeduren)
+-- Tierfutter-Shop – Stored Procedures (39 Prozeduren)
 -- Die Abläufe des Shops als gespeicherte Prozeduren (Stored Procedures).
 -- Zum Zeigen und Ausprobieren in MySQL Workbench (MySQL 8) bzw. MariaDB.
 -- MySQL Workbench: Datei öffnen → Blitz-Symbol (ganzes Skript ausführen).
@@ -39,6 +39,8 @@ DROP PROCEDURE IF EXISTS tierfutter_shop.sp_benutzer_rolle;
 DROP PROCEDURE IF EXISTS tierfutter_shop.sp_rolle_aendern;
 DROP PROCEDURE IF EXISTS tierfutter_shop.sp_warenkorb_id;
 DROP PROCEDURE IF EXISTS tierfutter_shop.sp_warenkorb_menge_aendern;
+DROP PROCEDURE IF EXISTS tierfutter_shop.sp_warenkorb_menge_setzen;
+DROP PROCEDURE IF EXISTS tierfutter_shop.sp_warenkorb_leeren;
 DROP PROCEDURE IF EXISTS tierfutter_shop.sp_gastbestellung_anlegen;
 DROP PROCEDURE IF EXISTS tierfutter_shop.sp_bestellposition_hinzufuegen;
 DROP PROCEDURE IF EXISTS tierfutter_shop.sp_bestellung_total_berechnen;
@@ -342,6 +344,31 @@ BEGIN
     END IF;
   END IF;
   COMMIT;
+END$$
+
+-- WARENKORB: Menge direkt setzen (Zahl im Warenkorb eingetippt), 1 bis 99.
+-- Nur für Produkte, die schon im Warenkorb liegen; sonst passiert nichts.
+-- Beispiel: CALL sp_warenkorb_menge_setzen(1, 3, 12);
+CREATE PROCEDURE tierfutter_shop.sp_warenkorb_menge_setzen(
+  IN p_user_id INT UNSIGNED, IN p_product_id INT UNSIGNED, IN p_quantity INT)
+BEGIN
+  IF p_quantity IS NULL OR p_quantity < 1 OR p_quantity > 99 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Die Menge muss zwischen 1 und 99 liegen.';
+  END IF;
+
+  UPDATE cart_items ci
+  JOIN carts c ON c.cart_id = ci.cart_id
+  SET ci.quantity = p_quantity
+  WHERE c.user_id = p_user_id AND ci.product_id = p_product_id;
+END$$
+
+-- WARENKORB: alle Produkte entfernen ("Warenkorb leeren"). Der Warenkorb selbst bleibt.
+-- Beispiel: CALL sp_warenkorb_leeren(1);
+CREATE PROCEDURE tierfutter_shop.sp_warenkorb_leeren(IN p_user_id INT UNSIGNED)
+BEGIN
+  DELETE ci FROM cart_items ci
+  JOIN carts c ON c.cart_id = ci.cart_id
+  WHERE c.user_id = p_user_id;
 END$$
 
 -- GASTBESTELLUNG: Kopf der Bestellung ohne User anlegen. Total ist zuerst 0,
