@@ -1,5 +1,8 @@
 # Tierfutter-Shop – Verlauf
 
+## Nachtrag 25.12.2026 (4) – Support-Anfragen löschen
+Frage von Quang: Sollte man Anfragen löschen können? Ja (Datenschutz, Übersicht). Entscheid A + B: Knopf „Anfrage löschen“ in der Admin-Ansicht (mit Rückfrage, Nachrichten werden mitgelöscht) und automatisches Löschen erledigter Anfragen 12 Monate nach der letzten Änderung (läuft beim Öffnen der Admin-Liste und bei jeder neuen Anfrage mit, ohne Zeitplan). Neue Prozeduren `sp_support_loeschen`, `sp_support_aufraeumen` (jetzt 37). Datenschutzerklärung nennt die Frist. Getestet in beiden Modi (gleiche Antworten), Schutz (CSRF, nur Admin), Ausfall-Test (Prozedur fehlt → Shop läuft weiter), Klicktest im Browser.
+
 ## Nachtrag 25.12.2026 (3) – Update online
 Quang hat das gemeinsame Update eingespielt: Wartung per FileZilla (`wartung.aus` → `wartung.an`), SQL in phpMyAdmin, alle Dateien hochgeladen (66 erfolgreiche Übertragungen), im Admin-Bereich getestet und „Wartung beenden“ geklickt. Der Wartungsmodus läuft damit auch auf alwaysdata. Upload-Ordner nach `3_schon-eingespielt/`.
 
@@ -35,3 +38,4 @@ Optik-Prüfer gebaut (`tools/optik/pruefer.py`, Anleitung `docs/optik-pruefer.md
 - ✅ 27.11. API-Dateien nach Thema in Unterordner sortiert (PR #12).
 - ✅ 27.11. PHP ruft Stored Procedures mit `CALL` auf, Schalter `DB_PROCEDURES` (PR #13).
 - ✅ 27.11. SQL-Editor im Admin: Klartext-Passwort wird gehasht, Prozedur `sp_rolle_aendern` (PR #14).
+- ✅ 11.12. Optik-Prüfer erster Lauf: 3 Fehler repariert (AGB-Titel auf 320 px, Admin „Neue Tabelle“ auf dem Handy, Sprechblase über dem Logo), danach 0 Befunde.

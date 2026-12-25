@@ -432,6 +432,8 @@ async function loadSupport() {
     const res = await supportApi({ status: $('supportFilter').value });
     csrf = res.csrf;
     showOpenCount(res.open);
+    $('supportKeep').textContent = 'Datenschutz: Erledigte Anfragen werden ' + res.keep_months + ' Monate nach der letzten Änderung automatisch gelöscht.';
+    if (res.cleaned) toast(res.cleaned === 1 ? '1 alte erledigte Anfrage wurde gelöscht' : res.cleaned + ' alte erledigte Anfragen wurden gelöscht');
     $('supportTable').innerHTML = '<tr><th>Nr.</th><th>Status</th><th>Betreff</th><th>Von</th><th>Kategorie</th><th>Nachrichten</th><th>Geändert</th></tr>'
       + (res.tickets.map(t => `<tr class="support-row${t.ticket_id === ticketId ? ' active' : ''}" data-ticket="${t.ticket_id}" tabindex="0">
         <td>${t.ticket_id}</td><td><span class="status status-${esc(t.status.replace(' ', '-'))}">${esc(t.status)}</span></td>
@@ -485,6 +487,22 @@ $('supportReplyForm').addEventListener('submit', async e => {
 $('supportStatusForm').addEventListener('submit', async e => {
   e.preventDefault();
   if (await openTicket(ticketId, { action: 'status', ticket_id: ticketId, status: $('supportStatus').value })) toast('Status gespeichert')
+});
+
+// Anfrage endgültig löschen (nach Rückfrage), danach zurück zur Liste
+$('supportDelete').addEventListener('click', async () => {
+  const id = ticketId;
+  if (!id || !confirm(`Anfrage Nr. ${id} mit allen Nachrichten endgültig löschen? Das lässt sich nicht rückgängig machen.`)) return;
+  try {
+    await supportApi(null, { action: 'delete', ticket_id: id });
+    ticketId = null;
+    $('supportDetail').hidden = true;
+    $('supportReply').value = '';
+    await loadSupport();
+    toast('Anfrage Nr. ' + id + ' gelöscht')
+  } catch (err) {
+    toast(err.message)
+  }
 });
 
 // WARTUNGSMODUS: Kunden sehen wartung.html, Admins arbeiten weiter (api/admin/wartung.php).
