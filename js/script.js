@@ -1031,7 +1031,11 @@ reveal(document.querySelectorAll('.perks, .plan, .finder, #sortiment > .section-
 loadConditions();
 loadFaq();
 fillSupportForm();
-loadProducts().then(() => api('konto/session.php')).then(res => res.user && loggedIn(res.user, false)).catch(() => {
+// TEMPO: Session gleich mitfragen statt erst nach den Produkten (spart eine Server-Runde);
+// angemeldet wird erst, wenn die Produkte da sind (der Warenkorb braucht sie).
+const sessionRequest = api('konto/session.php');
+sessionRequest.catch(() => {}); // Fehler behandelt die Kette unten, keine Meldung "unbehandelt"
+loadProducts().then(() => sessionRequest).then(res => res.user && loggedIn(res.user, false)).catch(() => {
   // z. B. User in der Datenbank gelöscht: wieder als Gast anzeigen.
   currentUser = null;
   showUser()
