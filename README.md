@@ -158,13 +158,13 @@ tierfutter-shop/
 │   ├── ernaehrungsplan/ Ernährungsplan und gespeicherte Pläne
 │   ├── support/        Häufige Fragen, Support-Anfragen der Kunden
 │   └── admin/          Admin-Login, Datenbankverwaltung, SQL-Editor, Support
-├── includes/           PHP-Dateien, die nur eingebunden werden (gesperrt)
+├── includes/           PHP-Dateien, die nur eingebunden werden (gesperrt): config, Bausteine, Support
 ├── database/           SQL-Skripte für Workbench und phpMyAdmin (gesperrt)
 ├── tools/optik/        Optik-Prüfer (klickt alles an, findet optische Fehler; nicht hochladen)
 ├── tools/tests/        Automatische Funktions-Tests (nur gegen eine Test-Datenbank; nicht hochladen)
 ├── docs/               Projekt-Konzept, Anleitung Optik-Prüfer (nicht hochladen)
 ├── archiv/             Sicherungen und alte Dateien (nicht hochladen)
-├── .claude/agents/     KI-Agent „Optik-Prüfer“
+├── .claude/agents/     KI-Agenten: Clean Code, Funktion, Optik, Tempo, Sicherheit
 ├── README.md           Projektdokumentation (gesperrt)
 ├── CLAUDE.md, AGENTS.md  Projektregeln für Claude / andere KI-Werkzeuge (gesperrt)
 ├── STAND.md            Aktueller Stand und offene Punkte (gesperrt)
@@ -221,6 +221,9 @@ VS-Code-Datei sowie versteckte Dateien und Ordner wie `.git` und
 | `api/admin/admin_db.php` | Nur für Admins: Tabellen und Zeilen lesen (GET), Zeilen, Tabellen und Spalten ändern (POST mit CSRF-Token) |
 | `api/admin/sql_editor.php` | Nur für Admins: Liste der Prozeduren `sp_…` (GET), genau einen `CALL`-Befehl ausführen und alle Ergebnisse zurückgeben (POST mit CSRF-Token) |
 | `includes/config.php` | PDO-Verbindung, Session-Einstellungen, gemeinsame Hilfsfunktionen (auch die Prüfungen für Name, E-Mail und Passwort, die Registrierung, Bestellung, Support und SQL-Editor teilen; `require_session_if_account()`) |
+| `includes/anmelde_bremse.php` | Schutz vor Passwort-Raten (Zähler pro E-Mail/IP, 15 Minuten) |
+| `includes/datenschutz.php` | Löschfristen: Login-Protokoll nach 6 Monaten, Support-IP nach 1 Tag (`privacy_cleanup()`) |
+| `includes/wartung_vorschau.php` | Vorschau-Schlüssel für Admins während der Wartung (an die Admin-Sitzung gebunden, beim Abmelden entzogen) |
 | `includes/support.php` | Gemeinsame Regeln für den Support: Kategorien, Status, Grenzen, Nachricht speichern, verständliche Meldung, wenn Tabellen/Prozeduren fehlen |
 | `includes/config.local.example.php` | Vorlage für die Datenbank-Zugangsdaten |
 | `includes/config.local.php` | Eigene Zugangsdaten (nicht in Git, aus der Vorlage erstellen) |
@@ -641,7 +644,7 @@ stellen" mit Kategorie, Betreff und Nachricht.
   (`SUPPORT_IP_AUFBEWAHRUNG_TAGE`, `sp_support_ip_leeren`). Login-Einträge
   (`login_log`) werden nach 6 Monaten gelöscht (`LOGIN_LOG_AUFBEWAHRUNG_MONATE`,
   `sp_login_log_aufraeumen`). Beides macht `privacy_cleanup()` in
-  `includes/config.php` bei jedem Login, bei neuen Support-Anfragen, in der
+  `includes/datenschutz.php` bei jedem Login, bei neuen Support-Anfragen, in der
   Admin-Liste und einmal pro Besuch (auch wenn nur Gäste einkaufen); dabei werden
   auch abgelaufene Zähler der Anmelde-Bremse gelöscht. Fehler landen nur im Log.
 - Der Status wechselt auch von selbst: Antwortet der Support auf eine offene
@@ -722,6 +725,8 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
   `tf_vorschau` enthält einen geheimen Zufallsschlüssel, den nur Admins beim Einschalten
   bekommen (Datei in `includes/wartung-vorschau/`); ein selbst gesetztes Cookie hilft
   Fremden nicht. Beim Beenden werden alle Schlüssel gelöscht.
+  Der Schlüssel gilt nur, solange die Admin-Sitzung besteht: Abmelden (im Shop oder im
+  Admin-Bereich), 30 Minuten Leerlauf oder Browser schliessen entziehen ihn.
 - **Abmeldung nach Leerlauf:** Wer 30 Minuten lang nichts im Shop oder im Admin-Bereich
   macht, ist danach abgemeldet (`SESSION_IDLE_SECONDS` in `includes/config.php`). Die Seite
   zeigt „Deine Anmeldung ist abgelaufen“; der Warenkorb bleibt im Konto gespeichert.

@@ -17,7 +17,7 @@ Stand: 25.12.2026
 
 ## Offen
 ### Als Nächstes
-- [ ] **Nutzer:** Update `2026-12-25-leerlauf` einspielen (5 PHP-Dateien, keine SQL), dann als Kunde anmelden, Shop-Tab 31 Minuten in Ruhe lassen, „In den Warenkorb“ → „Deine Anmeldung ist abgelaufen“ + Knopf „Anmelden“. Danach Ordner nach `3_schon-eingespielt/`.
+- [ ] **Nutzer:** Update `2026-12-26-abmeldung-datenschutz` einspielen (13 Dateien, keine SQL), dann als Kunde anmelden, Shop-Tab 31 Minuten in Ruhe lassen, „In den Warenkorb“ → „Deine Anmeldung ist abgelaufen“ + Knopf „Anmelden“. Danach Ordner nach `3_schon-eingespielt/`.
 - [ ] **Nutzer (optional):** Website bei der Google Search Console anmelden und `sitemap.xml` einreichen (optional, beschleunigt das Finden).
 - [ ] `database/update_ernaehrungsplan.sql` enthält noch MariaDB-only `ALTER … IF [NOT] EXISTS` → MySQL-8-tauglich machen.
 - [ ] Admin-Rollen bei alwaysdata setzt der Nutzer selbst im SQL-Editor der Website: `CALL sp_rolle_aendern(<user_id>, 'admin');` (Aiyana und Dmitri müssen sich zuerst im Shop registrieren).
@@ -27,6 +27,7 @@ Stand: 25.12.2026
 - [ ] „Passwort vergessen“ (optional, falls Zeit bleibt).
 
 ## Erledigt zuletzt (max. 10, älteres → verlauf.md)
+- ✅ 26.12. Drei Vorschläge umgesetzt + von clean-code, sicherheits-pruefer, optik-pruefer geprüft: Wartungs-Vorschau an die Admin-Sitzung gebunden (Abmelden im Shop/Admin, Leerlauf, Browser zu → Schlüssel weg), Hosting-Absatz in `datenschutz.html`, `config.php` in Bausteine geteilt (`anmelde_bremse.php`, `datenschutz.php`, `wartung_vorschau.php`); Fokus nach Abmelden auf „Anmelden“; `script.js?v=20`; 134 Tests grün.
 - ✅ 26.12. Agenten-Prüfung der neuen Teile (Quangs Regel): clean-code entwirrt (keine versteckte Nebenwirkung mehr in `support_cleanup()`, Start-Reihenfolge an einer Stelle, `ensure_cart_and_log_login()`); sicherheits-pruefer: Fristen greifen auch, wenn nur Gäste kommen (einmal pro Besuch), Zähler-Dateien der Anmelde-Bremse werden mit gelöscht; Leerlauf-Abmeldung ohne Lücke. 122 Tests grün.
 - ✅ 25.12. Abmeldung nach 30 Minuten ohne Aktivität (Shop und Admin), weil die Server-Aufräumung bei alwaysdata zu selten läuft (Quangs Test: nach 30 Min. noch angemeldet); 3 Tests, 118 grün; Update `2026-12-25-leerlauf` bereit.
 - ✅ 25.12. HTTPS im alwaysdata-Panel erzwungen (Quang): `http://` leitet immer auf `https://` um; HSTS aus `.htaccess` greift damit.
