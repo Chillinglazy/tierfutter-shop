@@ -228,7 +228,8 @@ def test_admin_leerlauf_meldet_ab(url, browser):
 GESPERRT = ['/.git/config', '/.gitignore', '/.htaccess', '/README.md', '/STAND.md', '/includes/config.php',
             '/includes/config.local.php', '/includes/support.php', '/database/schema.sql', '/database/procedures.sql',
             '/tools/tests/run.py', '/archiv/', '/docs/', '/wartung.aus', '/Tierfutter-Shop.code-workspace',
-            '/backup.sql', '/alt.bak', '/fehler.log', '/assets/']
+            '/backup.sql', '/alt.bak', '/fehler.log', '/assets/', '/includes/anmelde_bremse.php',
+            '/includes/datenschutz.php', '/includes/wartung_vorschau.php', '/includes/wartung-vorschau/']
 
 
 def test_apache_geheime_dateien_gesperrt(url, browser):
@@ -284,6 +285,104 @@ def test_apache_wartung_nicht_mit_eigenem_cookie_umgehen(url, browser):
     assert status == 200 and not antwort['aktiv'], f'Wartung ausschalten: {status} {antwort}'
   status, _, _ = roh(APACHE + '/')
   assert status == 200, f'Nach der Wartung nicht erreichbar: {status}'
+
+
+def vorschau_wert(api):
+  """Wert des Vorschau-Cookies im Cookie-Speicher dieser Api (leer = keins)."""
+  speicher = next(h for h in api.opener.handlers if hasattr(h, 'cookiejar')).cookiejar
+  return next((c.value for c in speicher if c.name == 'tf_vorschau'), '')
+
+
+def test_apache_abmelden_entzieht_wartungs_vorschau(url, browser):
+  """Admin meldet sich während der Wartung ab: Sein altes Vorschau-Cookie zeigt den Shop nicht mehr
+  (geteiltes Gerät: die nächste Person soll nicht hineinkommen)."""
+  if not APACHE or not ADMIN_EMAIL:
+    return
+  admin, _ = admin_api(APACHE)
+  csrf = admin('admin/wartung.php')[1]['csrf']
+  assert admin('admin/wartung.php', {'action': 'an'}, {'X-CSRF-Token': csrf})[1]['aktiv']
+  try:
+    alt = vorschau_wert(admin)
+    assert len(alt) == 64, 'Admin hat kein Vorschau-Cookie'
+    assert roh(APACHE + '/', header={'Cookie': 'tf_vorschau=' + alt})[0] == 200
+    assert admin('konto/logout.php', {})[0] == 200
+    status, _, _ = roh(APACHE + '/', header={'Cookie': 'tf_vorschau=' + alt})
+    assert status == 503, f'altes Vorschau-Cookie zeigt den Shop nach dem Abmelden noch: {status}'
+  finally:
+    admin, _ = admin_api(APACHE)
+    csrf = admin('admin/wartung.php')[1]['csrf']
+    assert not admin('admin/wartung.php', {'action': 'aus'}, {'X-CSRF-Token': csrf})[1]['aktiv']
+
+
+def test_leerlauf_entzieht_wartungs_vorschau(url, browser):
+  """Admin mit Wartungs-Vorschau macht länger als die Leerlauf-Grenze nichts: Die nächste Anfrage meldet ab
+  und löscht dabei auch das Vorschau-Cookie (wie der Abmelde-Knopf). Läuft mit php -S, die .htaccess braucht es nicht."""
+  if not LEERLAUF or not ADMIN_EMAIL:
+    return
+  admin, header = admin_api(LEERLAUF)
+  assert admin('admin/wartung.php', {'action': 'an'}, header)[1]['aktiv']
+  try:
+    assert len(vorschau_wert(admin)) == 64, 'Admin hat kein Vorschau-Cookie'
+    time.sleep(LEERLAUF_S + 1.5)
+    assert admin('konto/session.php')[1].get('user') is None, 'nach Leerlauf noch angemeldet'
+    assert vorschau_wert(admin) == '', 'Vorschau-Cookie nach der Leerlauf-Abmeldung noch da'
+  finally:
+    admin, header = admin_api(LEERLAUF)
+    assert not admin('admin/wartung.php', {'action': 'aus'}, header)[1]['aktiv']
+
+
+def wartung_mit_vorschau(fn):
+  """Wartung an, fn(admin, schluessel) ausführen, Wartung wieder aus (auch bei Fehlern)."""
+  admin, _ = admin_api(APACHE)
+  csrf = admin('admin/wartung.php')[1]['csrf']
+  assert admin('admin/wartung.php', {'action': 'an'}, {'X-CSRF-Token': csrf})[1]['aktiv']
+  try:
+    schluessel = vorschau_wert(admin)
+    assert len(schluessel) == 64, 'Admin hat kein Vorschau-Cookie'
+    assert roh(APACHE + '/', header={'Cookie': 'tf_vorschau=' + schluessel})[0] == 200
+    fn(admin, schluessel)
+  finally:
+    admin, _ = admin_api(APACHE)
+    csrf = admin('admin/wartung.php')[1]['csrf']
+    assert not admin('admin/wartung.php', {'action': 'aus'}, {'X-CSRF-Token': csrf})[1]['aktiv']
+
+
+def test_apache_admin_abmelden_entzieht_wartungs_vorschau(url, browser):
+  """Admin klickt in admin.html auf Abmelden (admin_login.php logout): Der Vorschau-Schlüssel gilt nicht mehr."""
+  if not APACHE or not ADMIN_EMAIL:
+    return
+  def ablauf(admin, schluessel):
+    assert admin('admin/admin_login.php', {'action': 'logout'})[0] == 200
+    status = roh(APACHE + '/', header={'Cookie': 'tf_vorschau=' + schluessel})[0]
+    assert status == 503, f'Vorschau gilt nach dem Admin-Abmelden noch: {status}'
+  wartung_mit_vorschau(ablauf)
+
+
+def test_apache_vorschau_nur_mit_admin_sitzung(url, browser):
+  """Geteiltes Gerät, Browser geschlossen (Sitzung weg, Vorschau-Cookie noch da): Beim nächsten Laden
+  der Seite (api/konto/session.php) verliert der Schlüssel seine Gültigkeit. Das Cookie selbst endet
+  mit dem Browser (kein Ablaufdatum)."""
+  if not APACHE or not ADMIN_EMAIL:
+    return
+  def ablauf(admin, schluessel):
+    speicher = next(h for h in admin.opener.handlers if hasattr(h, 'cookiejar')).cookiejar
+    cookie = next(c for c in speicher if c.name == 'tf_vorschau')
+    assert cookie.expires is None, 'Vorschau-Cookie überlebt das Schliessen des Browsers'
+    assert roh(APACHE + '/api/konto/session.php', header={'Cookie': 'tf_vorschau=' + schluessel})[0] == 200
+    status = roh(APACHE + '/', header={'Cookie': 'tf_vorschau=' + schluessel})[0]
+    assert status == 503, f'Vorschau gilt ohne Admin-Sitzung noch: {status}'
+  wartung_mit_vorschau(ablauf)
+
+
+def test_abmelden_mit_falschem_vorschau_cookie_loescht_nichts(url, browser):
+  """Ein Fremder schickt beim Abmelden einen erfundenen Cookie-Wert mit Pfad-Tricks: Es wird keine
+  Datei ausserhalb der Schlüssel gelöscht (Seite und config.php laufen weiter)."""
+  for wert in ('../../index.html', '../config.php', '..%2F..%2Findex.html', '/etc/passwd', '*'):
+    status, _, _ = roh(url + '/api/konto/logout.php', b'{}',
+                       {'Content-Type': 'application/json', 'Cookie': 'tf_vorschau=' + wert})
+    assert status == 200, f'Abmelden mit Cookie {wert!r}: {status}'
+  assert roh(url + '/index.html')[0] == 200
+  assert roh(url + '/api/konto/session.php')[0] == 200
 
 
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
