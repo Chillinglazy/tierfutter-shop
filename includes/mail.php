@@ -16,7 +16,12 @@ function mail_ready(): bool {
 
 // Nur-Text-E-Mail senden. false = konnte nicht gesendet werden (Grund im Log).
 // $to muss vorher mit is_valid_email() geprüft sein (keine Zeilenumbrüche → keine fremden Kopfzeilen).
+// Zweite Sicherung, falls ein späterer Aufrufer das vergisst: Steuerzeichen in Empfänger/Betreff → nicht senden.
 function send_mail(string $to, string $subject, string $text): bool {
+  if (preg_match('/[\x00-\x1F\x7F]/', $to . $subject)) {
+    error_log('E-Mail nicht gesendet: Steuerzeichen in Empfänger oder Betreff.');
+    return false;
+  }
   if (defined('MAIL_TEST_DIR')) return write_test_mail($to, $subject, $text);
   $headers = [
     'From' => MAIL_FROM,
