@@ -1,5 +1,8 @@
 # Tierfutter-Shop – Verlauf
 
+## Nachtrag 26.12.2026 (4) – update_ernaehrungsplan.sql für MySQL 8
+Quang: „ja, bau update_ernaehrungsplan.sql um“. `ADD COLUMN IF NOT EXISTS` und `DROP FOREIGN KEY/INDEX/COLUMN IF EXISTS` durch information_schema-Abfrage + PREPARE ersetzt (Muster wie update_admin.sql). clean-code: neue Spalte `icon` ausdrücklich utf8mb4 (sonst `???????` bei alter latin1-Tabelle), DROP INDEX entfällt (geht mit der Spalte weg), Kopf mit Anleitung Workbench/alwaysdata (online ohne `USE`). Getestet auf MariaDB: frisch zweimal, alte Fassung, ohne Tabellen, latin1. Andere update_*.sql ohne MariaDB-only-Befehle. Live-DB braucht nichts (Ernährungsplan ist dort schon eingespielt).
+
 ## Nachtrag 26.12.2026 (3) – Update online
 Quang: „ok hochgeladen und getestet, alles funktioniert“. Update `2026-12-26-abmeldung-datenschutz` (14 Dateien, 3 neue in `includes/`, keine SQL) läuft online. Ordner nach `3_schon-eingespielt/`. Skill projekt-start mit Spaghetti-Teil von Quang auf claude.ai hochgeladen.
 
