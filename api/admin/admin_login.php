@@ -11,6 +11,7 @@ $data = read_json_post();
 
 if (($data['action'] ?? '') === 'logout') {
   unset($_SESSION['admin_ok']);
+  vorschau_entziehen(); // Wartungs-Vorschau gehört zum Admin-Zugang
   json_response(['ok' => true]);
 }
 

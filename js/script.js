@@ -566,6 +566,9 @@ async function logout() {
   basket = {};
   showUser();
   save();
+  // Optik-Prüfer 26.12.2026: Der fokussierte Menüknopf verschwindet beim Abmelden, der Fokus fiel
+  // auf den Seitenanfang. Darum auf „Anmelden“ setzen (Tastatur bleibt an derselben Stelle im Kopf).
+  document.getElementById('loginBtn').focus();
   toast('Bis bald!')
 }
 
