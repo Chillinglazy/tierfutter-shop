@@ -14,3 +14,9 @@ const DB_PASS = 'PASSWORT_EINTRAGEN';
 // Dafür muss procedures.sql (online: 2_procedures-online.sql) importiert sein.
 // false = Notlösung ohne Prozeduren (Prepared Statements direkt in PHP).
 const DB_PROCEDURES = true;
+
+// PASSWORT VERGESSEN: Absender der E-Mails. Bei alwaysdata eine Adresse der eigenen Domain
+// (Panel → Emails). Fehlt die Zeile, ist „Passwort vergessen“ ausgeschaltet (Hinweis auf den Support).
+const MAIL_FROM = 'Tierfutter-Shop <shop@KONTO.alwaysdata.net>';
+// Adresse des Shops für den Link in der E-Mail (nur ändern, wenn die Website woanders liegt).
+// const SITE_URL = 'https://tierfutter-shop.alwaysdata.net';

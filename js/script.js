@@ -452,6 +452,7 @@ function openAuth(mode) {
   document.getElementById('authSubmit').textContent = reg ? 'Registrieren' : 'Anmelden';
   document.getElementById('authSwitchText').textContent = reg ? 'Schon ein Konto?' : 'Noch kein Konto?';
   document.getElementById('authSwitch').textContent = reg ? 'Anmelden' : 'Registrieren';
+  document.getElementById('forgotBtn').hidden = reg;
   const auth = document.getElementById('auth');
   if (!auth.open) auth.showModal()
 }
@@ -488,6 +489,116 @@ document.getElementById('authForm').addEventListener('submit', async e => {
     savePlanAfterLogin = false
   } catch (err) {
     document.getElementById('authMessage').textContent = err.message
+  } finally {
+    button.disabled = false
+  }
+});
+
+// PASSWORT VERGESSEN (api/konto/passwort.php): ohne Schlüssel einen Link per E-Mail anfordern,
+// mit dem Schlüssel aus dem Link (#passwort-neu=…) ein neues Passwort setzen.
+const RESET_HASH = '#passwort-neu=';
+const RESET_LINK_INVALID = 400;   // passwort.php: Link ungültig, abgelaufen oder schon benutzt
+const RESET_UNAVAILABLE = 503;    // passwort.php: E-Mail-Versand aus oder kaputt → Weg zum Support zeigen
+let resetToken = '';
+
+// Feld zeigen und Pflicht machen, oder ausblenden
+function showResetField(labelId, visible) {
+  const label = document.getElementById(labelId);
+  label.hidden = !visible;
+  label.querySelector('input').required = visible
+}
+
+function openReset(token = '') {
+  resetToken = token;
+  const setzen = token !== '';
+  document.getElementById('resetForm').reset();
+  document.getElementById('resetMessage').textContent = '';
+  document.getElementById('resetTitle').textContent = setzen ? 'Neues Passwort setzen' : 'Passwort vergessen?';
+  document.getElementById('resetNote').textContent = setzen
+    ? 'Wähle ein neues Passwort mit mindestens 8 Zeichen.'
+    : 'Gib die E-Mail-Adresse deines Kontos ein. Wir schicken dir einen Link, mit dem du ein neues Passwort setzen kannst.';
+  showResetField('resetEmailLabel', !setzen);
+  showResetField('resetPasswordLabel', setzen);
+  showResetField('resetPassword2Label', setzen);
+  document.getElementById('resetSubmit').textContent = setzen ? 'Passwort speichern' : 'Link schicken';
+  document.getElementById('resetSupport').hidden = true;
+  const dialog = document.getElementById('reset');
+  if (!dialog.open) dialog.showModal()
+}
+
+// Link aus der E-Mail geöffnet: Schlüssel sofort aus der Adresszeile entfernen (nicht im Verlauf lassen)
+function openResetFromLink() {
+  if (!location.hash.startsWith(RESET_HASH)) return;
+  const token = location.hash.slice(RESET_HASH.length);
+  history.replaceState(null, '', location.pathname + location.search);
+  openReset(token)
+}
+
+async function requestResetLink() {
+  const res = await api('konto/passwort.php', { action: 'anfordern', email: fieldValue('resetEmail') });
+  document.getElementById('resetMessage').textContent = res.message
+}
+
+// Neues Passwort gespeichert: zum Anmelden mit vorausgefüllter E-Mail (wer schon angemeldet ist, bleibt es)
+async function setNewPassword() {
+  const res = await api('konto/passwort.php', { action: 'setzen', token: resetToken, password: fieldValue('resetPassword') });
+  document.getElementById('reset').close();
+  if (currentUser) return toast('Dein Passwort ist geändert.');
+  openAuth('login');
+  document.getElementById('email').value = res.email;
+  document.getElementById('authMessage').textContent = 'Dein Passwort ist geändert. Melde dich jetzt mit dem neuen Passwort an.';
+  document.getElementById('password').focus()
+}
+
+// Auch wenn der Link in einen schon offenen Shop-Tab eingefügt wird (Seite lädt dann nicht neu)
+window.addEventListener('hashchange', openResetFromLink);
+document.getElementById('forgotBtn').addEventListener('click', () => {
+  const email = fieldValue('email');
+  document.getElementById('auth').close();
+  openReset();
+  document.getElementById('resetEmail').value = email
+});
+// Zurück zum Anmelden: eine schon getippte E-Mail mitnehmen
+document.getElementById('resetBack').addEventListener('click', () => {
+  const email = fieldValue('resetEmail');
+  document.getElementById('reset').close();
+  openAuth('login');
+  document.getElementById('email').value = email
+});
+
+// Kein E-Mail-Versand möglich: Support-Formular öffnen, Kategorie Konto und E-Mail schon ausgefüllt
+document.getElementById('resetSupport').addEventListener('click', () => {
+  const email = fieldValue('resetEmail');
+  document.getElementById('reset').close();
+  document.getElementById('spCategory').value = 'Konto';
+  document.getElementById('spSubject').value ||= 'Passwort vergessen';
+  if (!currentUser) document.getElementById('spEmail').value ||= email;
+  document.getElementById('supportForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.getElementById('spMessage').focus({ preventScroll: true })
+});
+
+// Link ungültig/abgelaufen/schon benutzt: gleich auf „Neuen Link anfordern“ umschalten (statt eines
+// „Passwort speichern“, das nie mehr wirkt) und erklären, was passiert ist.
+function showResetError(err) {
+  if (resetToken && err.status === RESET_LINK_INVALID) openReset();
+  document.getElementById('resetMessage').textContent = err.message;
+  document.getElementById('resetSupport').hidden = err.status !== RESET_UNAVAILABLE
+}
+document.getElementById('resetForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const message = document.getElementById('resetMessage');
+  if (resetToken && fieldValue('resetPassword') !== fieldValue('resetPassword2')) {
+    message.textContent = 'Die beiden Passwörter sind nicht gleich.';
+    return
+  }
+  const button = document.getElementById('resetSubmit');
+  button.disabled = true;
+  message.textContent = '';
+  document.getElementById('resetSupport').hidden = true;
+  try {
+    await (resetToken ? setNewPassword() : requestResetLink())
+  } catch (err) {
+    showResetError(err)
   } finally {
     button.disabled = false
   }
@@ -1089,6 +1200,7 @@ save();
 reveal(document.querySelectorAll('.perks, .plan, .finder, #sortiment > .section-head, .support, .bottom-banner, .foot'));
 loadConditions();
 loadFaq();
+openResetFromLink();
 fillSupportForm();
 // Besteht auf dem Server eine Anmeldung? Dann Konto und Warenkorb anzeigen.
 // request: schon gestartete Session-Abfrage (beim Seitenstart) oder eine neue.

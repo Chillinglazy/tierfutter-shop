@@ -10,7 +10,7 @@ $password = (string) ($data['password'] ?? '');
 // EINGABEN PRÜFEN
 require_valid_name_and_email($name, $email);
 if (!is_valid_password($password)) {
-  json_response(['error' => 'Das Passwort muss 8 bis 72 Zeichen lang sein.'], 422);
+  json_response(['error' => PASSWORD_INVALID], 422);
 }
 
 // E-MAIL AUF DUPLIKAT PRÜFEN. Die Meldung verrät, dass es das Konto gibt (nötig, damit Kunden

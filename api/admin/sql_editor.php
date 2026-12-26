@@ -13,6 +13,8 @@
 //   sp_passwort_aendern(id, 'neues Passwort') → der Server macht aus dem Klartext zuerst den
 //     Hash (password_hash), sonst könnte sich der User nicht mehr einloggen.
 //   sp_rolle_aendern(id, 'kunde')              → sich selbst die Admin-Rolle wegnehmen geht nicht.
+//   sp_passwort_reset_einloesen(…)              → gesperrt: nur für „Passwort vergessen“ auf der Website
+//     (würde das Passwort sonst ungehasht speichern); Admins nehmen sp_passwort_aendern.
 require __DIR__ . '/../../includes/config.php';
 
 $adminId = require_admin($pdo);
@@ -21,7 +23,7 @@ const MAX_RESULT_ROWS = 500; // mehr Zeilen pro Ergebnis werden abgeschnitten
 const MAX_SQL_LENGTH = 5000;
 
 // Spalten, deren Inhalt nie angezeigt wird (gleich wie HIDDEN_COLUMNS in admin_db.php).
-const SECRET_COLUMNS = ['password_hash'];
+const SECRET_COLUMNS = ['password_hash', 'token_hash'];
 
 // Alle Prozeduren sp_... der Datenbank mit ihren Parametern, Schlüssel = Name in Kleinbuchstaben.
 function procedures(PDO $pdo): array {
@@ -174,11 +176,15 @@ foreach ($params as $i => $p) {
     $values[] = $arg['value'];
   }
 }
+$procKey = strtolower($proc['name']);
+if ($procKey === 'sp_passwort_reset_einloesen') {
+  sql_error('Diese Prozedur benutzt nur „Passwort vergessen“ auf der Website. Ein Passwort änderst du hier mit CALL sp_passwort_aendern(id, \'neues Passwort\').');
+}
+
 // PASSWORT ÄNDERN: Klartext prüfen (8–72 Zeichen wie bei der Registrierung) und hashen.
 // Ein fertiger bcrypt-Hash ($2y$…) wird unverändert übernommen.
 $message = null;
 $shownValues = $values;
-$procKey = strtolower($proc['name']);
 if ($procKey === 'sp_passwort_aendern' && !isset($args[0]['var']) && !isset($args[1]['var'])) {
   $userId = $args[0]['value'];
   $password = (string) $args[1]['value'];
@@ -188,7 +194,7 @@ if ($procKey === 'sp_passwort_aendern' && !isset($args[0]['var']) && !isset($arg
   if ($userName === false) sql_error("Einen User mit der Nummer $userId gibt es nicht.");
   if (!preg_match('/^\$2[aby]\$\d\d\$[.\/A-Za-z0-9]{53}$/', $password)) {
     if (!is_valid_password($password)) {
-      sql_error('Das neue Passwort muss 8 bis 72 Zeichen lang sein.');
+      sql_error(PASSWORD_INVALID);
     }
     $values[1] = password_hash($password, PASSWORD_DEFAULT);
     $message = "Neues Passwort für $userName (User $userId) gespeichert, als Hash. Der Login klappt sofort mit dem neuen Passwort.";
@@ -233,6 +239,11 @@ try {
   $info = $e->errorInfo;
   $text = $info[2] ?? $e->getMessage();
   json_response(['error' => 'Datenbankfehler' . (isset($info[1]) ? ' ' . $info[1] : '') . ': ' . $text, 'sql' => $call], 400);
+}
+
+// Eigenes Passwort geändert? Diese Sitzung bleibt angemeldet, alle anderen enden (end_session_after_password_change).
+if (str_starts_with($procKey, 'sp_passwort')) {
+  $_SESSION['password_stamp'] = password_stamp($pdo, $adminId, (string) ($_SESSION['email'] ?? ''));
 }
 
 // Geheime Spalten unkenntlich machen, sehr grosse Ergebnisse kürzen.

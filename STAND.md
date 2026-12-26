@@ -18,14 +18,15 @@ Stand: 25.12.2026
 
 ## Offen
 ### Als Nächstes
+- [ ] **Nutzer:** Update `2026-12-26-passwort-vergessen` einspielen (SQL: Tabelle + 45 Prozeduren; Dateien; Absender-Adresse bei alwaysdata anlegen und `MAIL_FROM` in die Server-`config.local.php`), dann „Passwort vergessen“ mit der eigenen E-Mail testen. Danach Ordner nach `3_schon-eingespielt/`.
 - [ ] **Nutzer (optional):** Website bei der Google Search Console anmelden und `sitemap.xml` einreichen (optional, beschleunigt das Finden).
 - [ ] Admin-Rollen bei alwaysdata setzt der Nutzer selbst im SQL-Editor der Website: `CALL sp_rolle_aendern(<user_id>, 'admin');` (Aiyana und Dmitri müssen sich zuerst im Shop registrieren).
 
 
 ### Später / Ideen
-- [ ] „Passwort vergessen“ (optional, falls Zeit bleibt).
 
 ## Erledigt zuletzt (max. 10, älteres → verlauf.md)
+- ✅ 26.12. „Passwort vergessen“ (Link per E-Mail, 60 Min., einmal; Tabelle `password_resets`, 4 Prozeduren → 45), geprüft von funktions-, sicherheits-, optik-pruefer und clean-code (u. a. alte Sitzungen enden nach Passwortwechsel, Grenze pro IP, kein Name in der E-Mail, Sortierung der Prozedur-Parameter, Sackgasse bei benutztem Link, Weg zum Support); 172 Tests grün.
 - ✅ 26.12. `database/update_ernaehrungsplan.sql` läuft auch auf MySQL 8 (information_schema + PREPARE statt `ALTER … IF [NOT] EXISTS`), Spalte `icon` immer utf8mb4; clean-code geprüft; auf MariaDB in 4 Fällen getestet (MySQL 8 selbst nicht installiert → Quang kann es in Workbench bestätigen).
 - ✅ 26.12. Drei Vorschläge umgesetzt + von clean-code, sicherheits-pruefer, optik-pruefer geprüft: Wartungs-Vorschau an die Admin-Sitzung gebunden (Abmelden im Shop/Admin, Leerlauf, Browser zu → Schlüssel weg), Hosting-Absatz in `datenschutz.html`, `config.php` in Bausteine geteilt (`anmelde_bremse.php`, `datenschutz.php`, `wartung_vorschau.php`); Fokus nach Abmelden auf „Anmelden“; `script.js?v=20`; 134 Tests grün.
 - ✅ 26.12. Agenten-Prüfung der neuen Teile (Quangs Regel): clean-code entwirrt (keine versteckte Nebenwirkung mehr in `support_cleanup()`, Start-Reihenfolge an einer Stelle, `ensure_cart_and_log_login()`); sicherheits-pruefer: Fristen greifen auch, wenn nur Gäste kommen (einmal pro Besuch), Zähler-Dateien der Anmelde-Bremse werden mit gelöscht; Leerlauf-Abmeldung ohne Lücke. 122 Tests grün.

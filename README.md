@@ -6,7 +6,7 @@ AGB und Datenschutzerklärung. Bestellen geht mit Konto oder als Gast.
 
 - **Frontend:** HTML, CSS, JavaScript (ohne Framework, ohne Build)
 - **Backend:** PHP 8 mit PDO
-- **Datenbank:** MariaDB bei alwaysdata (lokal zum Üben MySQL 8), mit 41 Stored Procedures
+- **Datenbank:** MariaDB bei alwaysdata (lokal zum Üben MySQL 8), mit 45 Stored Procedures
 
 ---
 
@@ -208,6 +208,7 @@ VS-Code-Datei sowie versteckte Dateien und Ordner wie `.git` und
 | `api/konto/register.php` | Registrierung: Eingaben prüfen, Passwort hashen, User + Warenkorb anlegen |
 | `api/konto/login.php` | Login: Passwort prüfen, Session starten, Eintrag in `login_log` |
 | `api/konto/logout.php` | Session beenden |
+| `api/konto/passwort.php` | Passwort vergessen: Einmal-Link per E-Mail anfordern (`anfordern`) und neues Passwort setzen (`setzen`) |
 | `api/konto/session.php` | Gibt zurück, ob und wer eingeloggt ist (beim Laden der Seite) |
 | `api/shop/cart.php` | Warenkorb laden, Produkt hinzufügen, Menge ändern oder setzen, entfernen, leeren, Gast-Warenkorb übernehmen |
 | `api/shop/order.php` | Bestellung prüfen und speichern (Gast oder eingeloggt), Newsletter-Anmeldung |
@@ -222,6 +223,7 @@ VS-Code-Datei sowie versteckte Dateien und Ordner wie `.git` und
 | `api/admin/sql_editor.php` | Nur für Admins: Liste der Prozeduren `sp_…` (GET), genau einen `CALL`-Befehl ausführen und alle Ergebnisse zurückgeben (POST mit CSRF-Token) |
 | `includes/config.php` | PDO-Verbindung, Session-Einstellungen, gemeinsame Hilfsfunktionen (auch die Prüfungen für Name, E-Mail und Passwort, die Registrierung, Bestellung, Support und SQL-Editor teilen; `require_session_if_account()`) |
 | `includes/anmelde_bremse.php` | Schutz vor Passwort-Raten (Zähler pro E-Mail/IP, 15 Minuten) |
+| `includes/mail.php` | E-Mail senden (nur „Passwort vergessen“; Absender `MAIL_FROM` in `config.local.php`) |
 | `includes/datenschutz.php` | Löschfristen: Login-Protokoll nach 6 Monaten, Support-IP nach 1 Tag (`privacy_cleanup()`) |
 | `includes/wartung_vorschau.php` | Vorschau-Schlüssel für Admins während der Wartung (an die Admin-Sitzung gebunden, beim Abmelden entzogen) |
 | `includes/support.php` | Gemeinsame Regeln für den Support: Kategorien, Status, Grenzen, Nachricht speichern, verständliche Meldung, wenn Tabellen/Prozeduren fehlen |
@@ -236,7 +238,7 @@ VS-Code-Datei sowie versteckte Dateien und Ordner wie `.git` und
 | `database/update_support.sql` | Nur die Support-Tabellen `support_tickets`, `support_messages`, `faq` und die Beispiel-FAQ (für eine bestehende Datenbank) |
 | `database/update_support_ungelesen.sql` | Nur die Spalte `support_tickets.customer_unread` für die Zahl bei neuen Support-Antworten (für eine bestehende Datenbank) |
 | `database/update_utf8mb4.sql` | Stellt alle Tabellen auf `utf8mb4` um und trägt die Symbole der Krankheiten neu ein (wenn sie als `?` erscheinen) |
-| `database/procedures.sql` | 41 Stored Procedures (Produkte, Registrieren, Login, Warenkorb, Bestellen auch als Gast, Meine Bestellungen, Ernährungsplan, Meine Pläne, Umsatz pro Produkt, Rolle ändern, Support); die Website ruft sie bei alwaysdata auf (`DB_PROCEDURES = true`), in Workbench zum Ausprobieren |
+| `database/procedures.sql` | 45 Stored Procedures (Produkte, Registrieren, Login, Warenkorb, Bestellen auch als Gast, Meine Bestellungen, Ernährungsplan, Meine Pläne, Umsatz pro Produkt, Rolle ändern, Support); die Website ruft sie bei alwaysdata auf (`DB_PROCEDURES = true`), in Workbench zum Ausprobieren |
 | `.gitignore` | Dateien, die nicht in Git gespeichert werden (z. B. `config.local.php`) |
 | `Tierfutter-Shop.code-workspace` | VS-Code-Arbeitsbereich (Einrückung 2 Leerzeichen) |
 
@@ -263,6 +265,7 @@ ohne Konto anmelden können. `faq` steht ebenfalls für sich.
 ```mermaid
 erDiagram
   users ||--o{ login_log : "meldet sich an"
+  users ||--o{ password_resets : "fordert Link an"
   users ||--|| carts : "besitzt"
   carts ||--o{ cart_items : "enthält"
   products ||--o{ cart_items : "liegt in"
@@ -294,6 +297,13 @@ erDiagram
     int user_id FK
     datetime login_at
     varchar ip_address
+  }
+  password_resets {
+    int reset_id PK
+    int user_id FK
+    char token_hash "SHA-256, UNIQUE"
+    datetime expires_at
+    datetime created_at
   }
   products {
     int product_id PK
@@ -424,6 +434,7 @@ erDiagram
 |---|---|
 | `users` | `user_id`, `name`, `email` (UNIQUE), `password_hash`, `role` (`kunde` oder `admin`, Standard `kunde`), `registered_at` |
 | `login_log` | Erfolgreiche Logins: `user_id`, `login_at`, `ip_address` (Einträge älter als 6 Monate löscht der Shop automatisch) |
+| `password_resets` | Einmal-Links von „Passwort vergessen“: `user_id`, `token_hash` (nur SHA-256 des Schlüssels), `expires_at` (60 Minuten); nach Gebrauch und nach Ablauf gelöscht |
 | `products` | `product_id`, `name`, `description`, `price`, `image_path` sowie Filter- und Anzeigedaten: `animal`, `food_type`, `special`, `taste`, `size`, `tag`, `color`, `tint`, `age_min`, `age_max`, `weight_min`, `weight_max` |
 | `carts` | Ein Warenkorb pro User: `cart_id`, `user_id` (UNIQUE), `created_at` |
 | `cart_items` | Positionen: PK (`cart_id`, `product_id`), `quantity` (1 bis 99) |
@@ -442,6 +453,7 @@ erDiagram
 
 Kardinalitäten:
 - `users` → `login_log`: **1 : N**
+- `users` → `password_resets`: **1 : N**
 - `users` → `carts`: **1 : 1** (UNIQUE auf `carts.user_id`)
 - `carts` ↔ `products`: **N : M**, aufgelöst über `cart_items`
 - `users` → `orders`: **1 : N**, optional (Gastbestellungen haben keinen User)
@@ -468,7 +480,7 @@ gelöscht, und auch die Website löscht weder Benutzer noch Produkte.
 
 | Fremdschlüssel | Regel | Bedeutung |
 |---|---|---|
-| `login_log.user_id`, `carts.user_id` | `CASCADE` | User gelöscht → Login-Protokoll und Warenkorb werden mitgelöscht |
+| `login_log.user_id`, `carts.user_id`, `password_resets.user_id` | `CASCADE` | User gelöscht → Login-Protokoll, Warenkorb und offene Passwort-Links werden mitgelöscht |
 | `cart_items.cart_id`, `cart_items.product_id` | `CASCADE` | Warenkorb oder Produkt gelöscht → Positionen im Warenkorb werden mitgelöscht |
 | `order_items.order_id` | `CASCADE` | Bestellung gelöscht → ihre Positionen werden mitgelöscht |
 | `plan_steps.condition_id` | `CASCADE` | Kategorie gelöscht → ihre Plan-Schritte werden mitgelöscht |
@@ -502,7 +514,7 @@ sich später der Produktpreis, bleibt die alte Bestellung korrekt.
 
 | Datei | Wofür | Behalten? |
 |---|---|---|
-| `database/schema.sql` | Datenbank **komplett neu** aufsetzen (anderer PC, Lehrperson, alles zurücksetzen). Enthält alle 17 Tabellen, die Produkte, die Ernährungspläne und die Beispiel-FAQ. **Löscht vorhandene Daten.** | **Ja, unbedingt.** Ohne sie lässt sich die Datenbank nicht neu aufbauen. |
+| `database/schema.sql` | Datenbank **komplett neu** aufsetzen (anderer PC, Lehrperson, alles zurücksetzen). Enthält alle 18 Tabellen, die Produkte, die Ernährungspläne und die Beispiel-FAQ. **Löscht vorhandene Daten.** | **Ja, unbedingt.** Ohne sie lässt sich die Datenbank nicht neu aufbauen. |
 | `database/update_orders.sql` | Eine **bestehende** Datenbank um `orders`, `order_items` und `newsletter` ergänzen. Andere Daten bleiben erhalten. Zweimal importieren schadet nicht. | Nur einmal pro Datenbank nötig, darf aber bleiben. |
 | `database/update_ernaehrungsplan.sql` | Eine **bestehende** Datenbank um `conditions`, `plan_steps`, `product_conditions`, `combination_notes`, `saved_plans`, `saved_plan_conditions` und die Diät-Produkte 9 bis 22 ergänzen. Andere Daten bleiben erhalten. Zweimal importieren schadet nicht. | Nur einmal pro Datenbank nötig, darf aber bleiben. |
 | `database/update_support.sql` | Eine **bestehende** Datenbank um `support_tickets`, `support_messages` und `faq` (mit 8 Beispiel-Fragen) ergänzen. Andere Daten bleiben erhalten, geänderte FAQ-Texte werden nicht überschrieben. Zweimal importieren schadet nicht. Danach `procedures.sql` neu importieren. | Nur einmal pro Datenbank nötig, darf aber bleiben. |
@@ -700,6 +712,12 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
 
 ## Sicherheit
 
+- **Passwort vergessen:** Link per E-Mail mit 64 zufälligen Zeichen, in der Datenbank nur als
+  SHA-256 (`password_resets`), 60 Minuten gültig, nur einmal nutzbar. Die Antwort verrät nicht,
+  ob es ein Konto gibt; höchstens 3 Links pro Konto und Stunde, 20 pro IP in 15 Minuten. Der Link
+  zeigt immer auf die eingestellte Shop-Adresse (`SITE_URL`), nie auf die Adresse aus der Anfrage,
+  und die E-Mail enthält keinen Kontonamen (kein fremder Text). Nach einem neuen Passwort enden
+  alle anderen Anmeldungen dieses Kontos.
 - Nur Prepared Statements (PDO), kein SQL aus zusammengesetzten Strings
 - Passwörter nur als Hash (`password_hash` / `password_verify`), 8 bis 72 Zeichen
 - Der Passwort-Hash wird nie an den Browser gesendet
@@ -765,7 +783,7 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
   höchstens 2000 Zeichen, 50 Nachrichten pro Anfrage. Spamschutz: verstecktes
   Feld und höchstens 5 Anfragen pro Stunde. Die Support-Ansicht im Admin-Bereich
   braucht den Admin-Login und für Änderungen das CSRF-Token.
-- Die 17 Tabellen des Shops und ihre Spalten können dort nicht gelöscht
+- Die 18 Tabellen des Shops und ihre Spalten können dort nicht gelöscht
   werden. Der Passwort-Hash wird nicht angezeigt, neue Benutzer entstehen nur
   über die Registrierung. Ein Admin kann sich nicht selbst die Rolle
   wegnehmen oder das eigene Konto löschen (sonst wäre niemand mehr Admin).
@@ -867,7 +885,7 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
 
 ## Stored Procedures
 
-`database/procedures.sql` legt 41 gespeicherte Prozeduren an. Sie machen
+`database/procedures.sql` legt 45 gespeicherte Prozeduren an. Sie machen
 dasselbe wie die PHP-Dateien, laufen aber direkt in der Datenbank. Die ersten
 10 sind die wichtigsten Abläufe zum Zeigen, die weiteren 16 braucht die
 Website zusätzlich (bei alwaysdata läuft sie mit `DB_PROCEDURES = true`).

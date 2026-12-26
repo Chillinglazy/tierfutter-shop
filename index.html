@@ -19,8 +19,8 @@
   <meta content="Futter nach Tier, Alter und Gewicht finden und einen kostenlosen Ernährungsplan erstellen." property="og:description"/>
   <meta content="https://tierfutter-shop.alwaysdata.net/" property="og:url"/>
   <meta content="https://tierfutter-shop.alwaysdata.net/assets/og-bild.jpg" property="og:image"/>
-  <link href="css/style.css?v=25" rel="stylesheet"/>
-  <script defer="" src="js/script.js?v=20">
+  <link href="css/style.css?v=26" rel="stylesheet"/>
+  <script defer="" src="js/script.js?v=21">
   </script>
   <!-- SEO: Angaben zum Geschäft für Suchmaschinen (schema.org). Produkte ergänzt script.js nach dem Laden. -->
   <script type="application/ld+json">
@@ -784,6 +784,9 @@
      Passwort
      <input id="password" maxlength="72" minlength="8" placeholder="Mindestens 8 Zeichen" required="" type="password"/>
     </label>
+    <button class="link forgot-link" id="forgotBtn" type="button">
+     Passwort vergessen?
+    </button>
     <button class="btn solid" id="authSubmit" type="submit">
     </button>
    </form>
@@ -793,6 +796,42 @@
     <span id="authSwitchText">
     </span>
     <button class="link" id="authSwitch" type="button">
+    </button>
+   </p>
+  </dialog>
+  <!-- PASSWORT VERGESSEN: 1. Link per E-Mail anfordern, 2. mit dem Link (#passwort-neu=…) neues Passwort setzen -->
+  <dialog id="reset">
+   <button aria-label="Schliessen" class="close" onclick="this.closest('dialog').close()" type="button">
+    <svg aria-hidden="true" height="20" viewbox="0 0 24 24" width="20"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"></path></svg>
+   </button>
+   <h2 id="resetTitle">
+   </h2>
+   <p class="demo" id="resetNote">
+   </p>
+   <form id="resetForm">
+    <label id="resetEmailLabel">
+     E-Mail
+     <input autocomplete="email" id="resetEmail" maxlength="255" type="email"/>
+    </label>
+    <label id="resetPasswordLabel">
+     Neues Passwort
+     <input autocomplete="new-password" id="resetPassword" maxlength="72" minlength="8" placeholder="Mindestens 8 Zeichen" type="password"/>
+    </label>
+    <label id="resetPassword2Label">
+     Neues Passwort wiederholen
+     <input autocomplete="new-password" id="resetPassword2" maxlength="72" minlength="8" type="password"/>
+    </label>
+    <button class="btn solid" id="resetSubmit" type="submit">
+    </button>
+   </form>
+   <p id="resetMessage" role="status">
+   </p>
+   <button class="btn" hidden="" id="resetSupport" type="button">
+    Zum Support-Formular
+   </button>
+   <p class="auth-switch">
+    <button class="link" id="resetBack" type="button">
+     Zurück zum Anmelden
     </button>
    </p>
   </dialog>

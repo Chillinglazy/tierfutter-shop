@@ -1,4 +1,4 @@
--- Tierfutter-Shop – Stored Procedures (41 Prozeduren)
+-- Tierfutter-Shop – Stored Procedures (45 Prozeduren)
 -- Die Abläufe des Shops als gespeicherte Prozeduren (Stored Procedures).
 -- Zum Zeigen und Ausprobieren in MySQL Workbench (MySQL 8) bzw. MariaDB.
 -- MySQL Workbench: Datei öffnen → Blitz-Symbol (ganzes Skript ausführen).
@@ -64,6 +64,10 @@ DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_loeschen;
 DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_aufraeumen;
 DROP PROCEDURE IF EXISTS tierfutter_shop.sp_login_log_aufraeumen;
 DROP PROCEDURE IF EXISTS tierfutter_shop.sp_support_ip_leeren;
+DROP PROCEDURE IF EXISTS tierfutter_shop.sp_passwort_reset_anlegen;
+DROP PROCEDURE IF EXISTS tierfutter_shop.sp_passwort_reset_anzahl;
+DROP PROCEDURE IF EXISTS tierfutter_shop.sp_passwort_reset_einloesen;
+DROP PROCEDURE IF EXISTS tierfutter_shop.sp_passwort_reset_aufraeumen;
 
 DELIMITER $$
 
@@ -641,6 +645,58 @@ BEGIN
   UPDATE support_tickets SET ip_address = NULL
   WHERE ip_address IS NOT NULL AND created_at < NOW() - INTERVAL p_tage DAY;
   SELECT ROW_COUNT() AS geleert;
+END$$
+
+-- PASSWORT VERGESSEN: Einmal-Link anlegen. p_token_hash = SHA-256 des Schlüssels aus der E-Mail.
+-- Abgelaufene Links dieses Users werden dabei gelöscht. Gültig p_minuten (Website: 60).
+-- Beispiel: CALL sp_passwort_reset_anlegen(1, SHA2('test', 256), 60);
+CREATE PROCEDURE tierfutter_shop.sp_passwort_reset_anlegen(IN p_user_id INT UNSIGNED, IN p_token_hash CHAR(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci, IN p_minuten INT UNSIGNED)
+BEGIN
+  DELETE FROM password_resets WHERE user_id = p_user_id AND expires_at < NOW();
+  INSERT INTO password_resets (user_id, token_hash, expires_at)
+  VALUES (p_user_id, p_token_hash, NOW() + INTERVAL p_minuten MINUTE);
+END$$
+
+-- PASSWORT VERGESSEN: Wie viele Links hat dieser User in der letzten Stunde angefordert? (Spam-Grenze)
+-- Beispiel: CALL sp_passwort_reset_anzahl(1);
+CREATE PROCEDURE tierfutter_shop.sp_passwort_reset_anzahl(IN p_user_id INT UNSIGNED)
+BEGIN
+  SELECT COUNT(*) AS anzahl FROM password_resets
+  WHERE user_id = p_user_id AND created_at > NOW() - INTERVAL 1 HOUR;
+END$$
+
+-- PASSWORT VERGESSEN: Link einlösen. Ist der Schlüssel gültig und nicht abgelaufen, wird das Passwort
+-- gesetzt (p_hash = password_hash aus PHP) und alle Links des Users werden gelöscht (nur einmal nutzbar).
+-- Ergebnis: user_id und email, oder keine Zeile, wenn der Link ungültig/abgelaufen ist.
+-- Beispiel: CALL sp_passwort_reset_einloesen(SHA2('test', 256), '$2y$10$...');
+CREATE PROCEDURE tierfutter_shop.sp_passwort_reset_einloesen(IN p_token_hash CHAR(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci, IN p_hash VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci)
+BEGIN
+  DECLARE v_user_id INT UNSIGNED DEFAULT NULL;
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
+
+  START TRANSACTION;
+  -- MAX(): immer genau eine Zeile (NULL = kein gültiger Link), keine Warnung „No data“
+  SELECT MAX(user_id) INTO v_user_id FROM password_resets
+  WHERE token_hash = p_token_hash AND expires_at > NOW()
+  FOR UPDATE;
+  IF v_user_id IS NOT NULL THEN
+    UPDATE users SET password_hash = p_hash WHERE user_id = v_user_id;
+    DELETE FROM password_resets WHERE user_id = v_user_id;
+  END IF;
+  COMMIT;
+  SELECT user_id, email FROM users WHERE user_id = v_user_id;
+END$$
+
+-- DATENSCHUTZ: abgelaufene Passwort-Links löschen (läuft mit privacy_cleanup()).
+-- Beispiel: CALL sp_passwort_reset_aufraeumen();
+CREATE PROCEDURE tierfutter_shop.sp_passwort_reset_aufraeumen()
+BEGIN
+  DELETE FROM password_resets WHERE expires_at < NOW();
+  SELECT ROW_COUNT() AS geloescht;
 END$$
 
 -- SUPPORT (Admin): Liste der Anfragen mit Anzahl Nachrichten. p_status NULL = alle.

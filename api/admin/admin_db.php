@@ -22,6 +22,7 @@ const MAX_NEW_COLUMNS = 20;
 const CORE_TABLES = [
   'users' => ['user_id', 'name', 'email', 'password_hash', 'role', 'registered_at'],
   'login_log' => ['log_id', 'user_id', 'login_at', 'ip_address'],
+  'password_resets' => ['reset_id', 'user_id', 'token_hash', 'expires_at', 'created_at'],
   'products' => ['product_id', 'name', 'description', 'price', 'image_path', 'animal', 'food_type', 'special', 'taste', 'size', 'tag', 'color', 'tint', 'age_min', 'age_max', 'weight_min', 'weight_max'],
   'carts' => ['cart_id', 'user_id', 'created_at'],
   'cart_items' => ['cart_id', 'product_id', 'quantity'],
@@ -40,7 +41,7 @@ const CORE_TABLES = [
 ];
 
 // Spalten, die nie angezeigt oder geändert werden (Passwort-Hashes).
-const HIDDEN_COLUMNS = ['users' => ['password_hash']];
+const HIDDEN_COLUMNS = ['users' => ['password_hash'], 'password_resets' => ['token_hash']];
 
 // ERLAUBTE DATENTYPEN für neue Spalten: Auswahl im Formular → SQL-Typ.
 const COLUMN_TYPES = [

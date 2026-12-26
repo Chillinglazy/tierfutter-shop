@@ -27,6 +27,7 @@ DROP TABLE IF EXISTS orders;
 DROP TABLE IF EXISTS newsletter;
 DROP TABLE IF EXISTS cart_items;
 DROP TABLE IF EXISTS carts;
+DROP TABLE IF EXISTS password_resets;
 DROP TABLE IF EXISTS login_log;
 DROP TABLE IF EXISTS products;
 DROP TABLE IF EXISTS users;
@@ -55,6 +56,22 @@ CREATE TABLE login_log (
   PRIMARY KEY (log_id),
   KEY idx_login_log_user (user_id),
   CONSTRAINT fk_login_log_user FOREIGN KEY (user_id)
+    REFERENCES users (user_id) ON DELETE CASCADE
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- PASSWORT VERGESSEN: users 1 : N password_resets
+-- Einmal-Links zum Zurücksetzen. Gespeichert wird nur der SHA-256-Fingerabdruck des Schlüssels
+-- (wer die Datenbank sieht, kann damit kein Passwort ändern). Gilt 60 Minuten, nach Gebrauch gelöscht.
+CREATE TABLE password_resets (
+  reset_id   INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id    INT UNSIGNED NOT NULL,
+  token_hash CHAR(64)     NOT NULL,
+  expires_at DATETIME     NOT NULL,
+  created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (reset_id),
+  UNIQUE KEY uq_password_resets_token (token_hash),
+  KEY idx_password_resets_user (user_id),
+  CONSTRAINT fk_password_resets_user FOREIGN KEY (user_id)
     REFERENCES users (user_id) ON DELETE CASCADE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 

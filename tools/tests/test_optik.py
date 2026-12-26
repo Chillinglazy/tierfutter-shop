@@ -119,4 +119,23 @@ def test_abmelden_zeigt_gastansicht_mit_fokus(url, browser):
   assert not seite.js_fehler, seite.js_fehler
 
 
+def test_passwort_vergessen_fenster_buendig_und_ohne_ueberlauf(url, browser):
+  """320 px, Fenster „Passwort vergessen?“ (Optik-Prüfer 26.12.2026): eine lange Meldung mit E-Mail-Adresse
+  lief 49 px aus dem Fenster, und „Zurück zum Anmelden“ stand 4 px eingerückt statt bündig mit dem Feld."""
+  seite = browser.seite(url, HANDY_KLEIN, 568)
+  seite.evaluate("openAuth('login')")
+  seite.click('#forgotBtn')
+  seite.wait_for_selector('#reset[open]')
+  seite.evaluate("""document.getElementById('resetMessage').textContent =
+    'Bitte schreib uns an vorname.nachname.mit.sehr.langem.namen@beispiel-tierfutter-shop.ch'""")
+  masse = seite.evaluate("""() => {
+    const d = document.getElementById('reset')
+    return {ueber: d.scrollWidth - d.clientWidth,
+      einzug: document.getElementById('resetBack').getBoundingClientRect().left
+        - document.getElementById('resetEmail').getBoundingClientRect().left} }""")
+  assert masse['ueber'] <= SPIEL_PX, f'Meldung ragt {masse["ueber"]} px aus dem Fenster'
+  assert abs(masse['einzug']) <= 0.5, f'„Zurück zum Anmelden“ {masse["einzug"]:.0f} px eingerückt'
+  assert not seite.js_fehler, seite.js_fehler
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]

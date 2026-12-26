@@ -1020,8 +1020,13 @@ dialog .btn {
 }
 
 #authMessage,
+#resetMessage,
 #checkoutMessage {
-  font-size: 13px
+  font-size: 13px;
+  /* 26.12.2026 Optik-Prüfer: mehrzeilige Meldungen (Passwort vergessen: 3 Zeilen) standen
+     sehr gedrängt; eine lange E-Mail-Adresse darin lief auf 320 px 49 px aus dem Fenster. */
+  line-height: 1.5;
+  overflow-wrap: anywhere
 }
 
 /* BESTELLFORMULAR UND BESTELLUNGEN */
@@ -1790,6 +1795,23 @@ textarea {
   padding: 0 0 0 4px;
   color: var(--green);
   font-weight: bold;
+  text-decoration: underline
+}
+
+/* 26.12.2026 Optik-Prüfer: „Zurück zum Anmelden“ steht allein in der Zeile und war durch den
+   Abstand zum (fehlenden) Text davor 4 px eingerückt, nicht bündig mit Feldern und Knopf. */
+.auth-switch .link:first-child {
+  padding-left: 0
+}
+
+/* PASSWORT VERGESSEN: kleiner Link unter dem Passwort, rechtsbündig */
+.forgot-link {
+  display: block;
+  margin: -4px 0 12px auto;
+  background: none;
+  padding: 6px 0;
+  color: var(--green);
+  font-size: 14px;
   text-decoration: underline
 }
 
