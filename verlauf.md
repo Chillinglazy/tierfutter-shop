@@ -1,5 +1,8 @@
 # Tierfutter-Shop – Verlauf
 
+## Nachtrag 26.12.2026 (7) – Passwort vergessen online
+Quang: „ok hochgeladen und getestet, alles funktioniert“. Update `2026-12-26-passwort-vergessen` (Tabelle `password_resets`, 45 Prozeduren, 14 Dateien, `MAIL_FROM` in der Server-config) läuft online, E-Mail kommt an. Ordner nach `3_schon-eingespielt/`. Empfehlung an Quang: DB-Passwort ändern (war auf einem Bildschirmfoto sichtbar).
+
 ## Nachtrag 26.12.2026 (6) – Absender der E-Mails
 Quang zeigte das alwaysdata-Panel (Emails → Addresses): vorhandene Adresse `tierfutter-shop@alwaysdata.net` wird Absender (`MAIL_FROM`), nichts neu anzulegen. Laut alwaysdata-Hilfe muss der Envelope-From zum From passen → `mail()` bekommt `-f` mit der geprüften Adresse (`sender_address()`). sicherheits-pruefer: keine Befehls-Einschleusung möglich; strengere Adress-Prüfung (`SENDER_ADDRESS_PATTERN`), Steuerzeichen im Namen → kein Versand statt 500, Name mit Umlauten kodiert (`from_header()`), Test `test_absender_mail_from_sicher_an_sendmail` (mit altem Code rot). Ungültiges MAIL_FROM steht jetzt im Log.
 
