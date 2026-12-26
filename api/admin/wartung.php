@@ -8,8 +8,9 @@
 // VORSCHAU für Admins: Solange die Wartung an ist, bekommt der Browser des Admins das Cookie
 // tf_vorschau=<zufälliger Schlüssel> (HttpOnly). Die .htaccess lässt nur durch, wer einen Schlüssel hat,
 // zu dem es die Datei includes/wartung-vorschau/<Schlüssel> gibt. Ein selbst gesetztes Cookie
-// (z. B. tf_vorschau=1) hilft darum nicht. Beim Ausschalten werden alle Schlüssel gelöscht.
-// Die Vorschau-Funktionen (vorschau_erlauben/beenden) stehen in includes/wartung_vorschau.php.
+// (z. B. tf_vorschau=1) hilft darum nicht. Beim Ausschalten werden alle Schlüssel gelöscht,
+// beim Abmelden (Knopf oder Leerlauf) der Schlüssel dieses Browsers.
+// Die Vorschau-Funktionen (vorschau_erlauben/beenden/entziehen) stehen in includes/wartung_vorschau.php.
 require __DIR__ . '/../../includes/config.php';
 
 const WARTUNG_DATEI = __DIR__ . '/../../wartung.an';

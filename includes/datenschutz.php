@@ -1,6 +1,7 @@
 <?php
 // Tierfutter-Shop – Datenschutz: Löschfristen für IP-Adressen (Login-Protokoll, Support).
 // Wird von includes/config.php eingebunden (nur Konstanten und Funktionen, kein Ablauf).
+// Braucht aus config.php db_call()/USE_PROCEDURES und aus anmelde_bremse.php login_bremse_aufraeumen().
 
 // DATENSCHUTZ-FRISTEN (stehen auch in datenschutz.html): IP-Adressen nur so lange wie nötig.
 const LOGIN_LOG_AUFBEWAHRUNG_MONATE = 6; // Login-Protokoll (Zeitpunkt + IP) danach löschen
@@ -13,7 +14,7 @@ const SUPPORT_IP_AUFBEWAHRUNG_TAGE = 1;  // IP einer Support-Anfrage danach leer
 function privacy_cleanup(PDO $pdo): void {
   cleanup_step('Login-Protokoll', fn() => delete_old_logins($pdo));
   cleanup_step('Support-IP', fn() => clear_old_support_ips($pdo));
-  login_bremse_aufraeumen(login_bremse_ordner());
+  login_bremse_aufraeumen();
 }
 
 // Damit die Fristen auch greifen, wenn wochenlang niemand sich anmeldet (nur Gäste):

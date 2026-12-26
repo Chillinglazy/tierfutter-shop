@@ -314,6 +314,23 @@ def test_apache_abmelden_entzieht_wartungs_vorschau(url, browser):
     assert not admin('admin/wartung.php', {'action': 'aus'}, {'X-CSRF-Token': csrf})[1]['aktiv']
 
 
+def test_leerlauf_entzieht_wartungs_vorschau(url, browser):
+  """Admin mit Wartungs-Vorschau macht länger als die Leerlauf-Grenze nichts: Die nächste Anfrage meldet ab
+  und löscht dabei auch das Vorschau-Cookie (wie der Abmelde-Knopf). Läuft mit php -S, die .htaccess braucht es nicht."""
+  if not LEERLAUF or not ADMIN_EMAIL:
+    return
+  admin, header = admin_api(LEERLAUF)
+  assert admin('admin/wartung.php', {'action': 'an'}, header)[1]['aktiv']
+  try:
+    assert len(vorschau_wert(admin)) == 64, 'Admin hat kein Vorschau-Cookie'
+    time.sleep(LEERLAUF_S + 1.5)
+    assert admin('konto/session.php')[1].get('user') is None, 'nach Leerlauf noch angemeldet'
+    assert vorschau_wert(admin) == '', 'Vorschau-Cookie nach der Leerlauf-Abmeldung noch da'
+  finally:
+    admin, header = admin_api(LEERLAUF)
+    assert not admin('admin/wartung.php', {'action': 'aus'}, header)[1]['aktiv']
+
+
 def wartung_mit_vorschau(fn):
   """Wartung an, fn(admin, schluessel) ausführen, Wartung wieder aus (auch bei Fehlern)."""
   admin, _ = admin_api(APACHE)

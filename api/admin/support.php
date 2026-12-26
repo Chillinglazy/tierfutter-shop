@@ -97,7 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
   if ($status !== '' && !in_array($status, SUPPORT_STATUS, true)) {
     json_response(['error' => 'Unbekannter Status.'], 400);
   }
-  privacy_cleanup($pdo); // DATENSCHUTZ: alte IP-Adressen entfernen (Fristen in includes/config.php)
+  privacy_cleanup($pdo); // DATENSCHUTZ: alte IP-Adressen entfernen (Fristen in includes/datenschutz.php)
   $cleaned = support_cleanup($pdo);
   $all = ticket_list($pdo, null);
   json_response([

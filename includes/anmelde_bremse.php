@@ -1,6 +1,7 @@
 <?php
 // Tierfutter-Shop – Anmelde-Bremse: Schutz vor Passwort-Raten (Shop-Login, Admin-Login, Registrierung).
 // Wird von includes/config.php eingebunden (nur Konstanten und Funktionen, kein Ablauf).
+// Braucht aus config.php json_response() und DB_NAME/DB_PASS (Schlüssel für die Dateinamen).
 
 // ANMELDE-BREMSE (Schutz vor Passwort-Raten): Nach zu vielen falschen Passwörtern ist die Anmeldung
 // für eine Weile gesperrt – pro E-Mail-Adresse (Raten eines Kontos) und pro IP-Adresse (viele Konten).
@@ -69,14 +70,14 @@ function login_fehler_merken(?string $email): void {
       error_log('Anmelde-Bremse: Datei nicht schreibbar: ' . $datei);
     }
   }
-  if (random_int(1, LOGIN_AUFRAEUMEN_JEDES) === 1) login_bremse_aufraeumen(login_bremse_ordner());
+  if (random_int(1, LOGIN_AUFRAEUMEN_JEDES) === 1) login_bremse_aufraeumen();
 }
 
 // DATENSPARSAMKEIT: abgelaufene Zähler-Dateien löschen (bei etwa jedem LOGIN_AUFRAEUMEN_JEDES-ten Fehlversuch
 // und bei privacy_cleanup(), damit sie auch ohne weitere Fehlversuche verschwinden).
 const LOGIN_AUFRAEUMEN_JEDES = 20;
-function login_bremse_aufraeumen(string $ordner): void {
-  foreach (glob($ordner . '/*') ?: [] as $datei) {
+function login_bremse_aufraeumen(): void {
+  foreach (glob(login_bremse_ordner() . '/*') ?: [] as $datei) {
     if (@filemtime($datei) < time() - LOGIN_SPERRE_SEKUNDEN) @unlink($datei);
   }
 }
