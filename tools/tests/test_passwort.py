@@ -2,7 +2,7 @@
 Die Testserver schreiben E-Mails als Datei statt sie zu senden: in ihrer config.local.php steht
 const MAIL_TEST_DIR = '<ordner>'; denselben Ordner bekommen die Tests über TEST_MAIL_DIR.
 Ohne TEST_MAIL_DIR werden diese Tests übersprungen."""
-import os, re
+import json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from hilfe import Api, PASSWORT, neue_email, neues_konto
 from test_admin import ADMIN_EMAIL, ADMIN_PASSWORT, admin_api
@@ -11,6 +11,9 @@ MAIL_DIR = os.environ.get('TEST_MAIL_DIR', '')
 # Kopie mit eigener Anmelde-Bremse (eigener Zähler-Ordner, siehe test_sicherheit.py): Der Test der IP-Grenze
 # verbraucht dort alle Anforderungen, die anderen Tests auf den --url-Servern bleiben davon unberührt.
 LEERLAUF = os.environ.get('TEST_LEERLAUF_URL', '').rstrip('/')
+# PHP auf der Kommandozeile für den Versand-Test ohne Server (sonst „php“ aus dem PATH); TEST_PHP_INI optional.
+PHP = os.environ.get('TEST_PHP', '') or shutil.which('php') or ''
+PHP_INI = os.environ.get('TEST_PHP_INI', '')
 NEUES_PASSWORT = 'neuesPasswort9'
 RESET_MAX_PRO_STUNDE = 3            # gleich wie in api/konto/passwort.php
 RESET_MAX_PRO_IP = 20               # gleich wie in api/konto/passwort.php (pro 15 Minuten)
@@ -338,6 +341,54 @@ def test_prozeduren_texte_mit_tabellen_sortierung(url, browser):
         if not teil[typ.end():].startswith(SORTIERUNG):
           fehlt.append(f'{name}: {typ.group(0)}')
   assert not fehlt, f'ohne COLLATE utf8mb4_unicode_ci: {fehlt}'
+
+
+# ABSENDER (includes/mail.php): echter Versand über sendmail, ohne Server und ohne echte E-Mail
+
+SENDMAIL_LOGGER = """import json, sys
+with open(sys.argv[1], 'a', encoding='utf-8') as f:
+  f.write(json.dumps({'argv': sys.argv[2:], 'mail': sys.stdin.buffer.read().decode('utf-8', 'replace')}) + '\\n')
+"""
+SENDMAIL_PHP = """<?php
+function is_valid_email(string $e): bool { return filter_var($e, FILTER_VALIDATE_EMAIL) !== false; }
+if ($argv[2] !== '-') define('MAIL_FROM', $argv[2]);
+require $argv[1];
+echo json_encode(['ready' => mail_ready(), 'sent' => send_mail('kunde@example.ch', 'Test', 'Hallo')]);
+"""
+
+
+def versand_mit_absender(ordner, absender):
+  """send_mail() mit diesem MAIL_FROM ('-' = fehlt). sendmail ist ein Python-Skript, das Argumente und
+  E-Mail in log.jsonl schreibt. Ergebnis: (PHP-Antwort oder None bei Absturz, Liste der sendmail-Aufrufe)."""
+  log = Path(ordner) / 'log.jsonl'
+  log.unlink(missing_ok=True)
+  befehl = [PHP] + (['-c', PHP_INI] if PHP_INI else []) + [
+    '-d', f'sendmail_path={sys.executable} {Path(ordner) / "sendmail.py"} {log} -t -i', '-d', 'display_errors=stderr',
+    str(Path(ordner) / 'versand.php'), str(Path(__file__).resolve().parents[2] / 'includes' / 'mail.php'), absender]
+  lauf = subprocess.run(befehl, capture_output=True, timeout=30)
+  ausgabe = lauf.stdout.decode('utf-8', 'replace')
+  aufrufe = [json.loads(z) for z in log.read_text(encoding='utf-8').splitlines()] if log.exists() else []
+  return (json.loads(ausgabe) if lauf.returncode == 0 and ausgabe.startswith('{') else None), aufrufe
+
+
+def test_absender_mail_from_sicher_an_sendmail(url, browser):
+  """MAIL_FROM kommt nur aus config.local.php, landet aber als Parameter -f auf der Befehlszeile von sendmail
+  und in der Kopfzeile From. Gültig: -f = reine Adresse, Name mit Umlauten kodiert. Kaputt eingetragen
+  (Zeilenumbruch, Anführungszeichen, fehlt): kein Absturz, „Passwort vergessen“ meldet sich als aus (503)."""
+  if not PHP:
+    return
+  with tempfile.TemporaryDirectory() as ordner:
+    (Path(ordner) / 'sendmail.py').write_text(SENDMAIL_LOGGER, encoding='utf-8')
+    (Path(ordner) / 'versand.php').write_text(SENDMAIL_PHP, encoding='utf-8')
+    antwort, aufrufe = versand_mit_absender(ordner, 'Floki Hündeshop <shop@example.ch>')
+    assert antwort == {'ready': True, 'sent': True} and len(aufrufe) == 1, f'{antwort} {aufrufe}'
+    assert aufrufe[0]['argv'][-1] == '-fshop@example.ch', f'Envelope-From falsch: {aufrufe[0]["argv"]}'
+    kopf_from = next(z for z in aufrufe[0]['mail'].splitlines() if z.startswith('From:'))
+    assert '=?UTF-8?' in kopf_from and kopf_from.endswith(' <shop@example.ch>'), f'Umlaut-Name nicht kodiert: {kopf_from}'
+    for boese in ['Name\r\nBcc: opfer@target.example <shop@example.ch>', "sh'op'@example.ch", 'a|b@example.ch', '-']:
+      antwort, aufrufe = versand_mit_absender(ordner, boese)
+      assert antwort == {'ready': False, 'sent': False}, f'MAIL_FROM {boese!r}: {antwort}'
+      assert not aufrufe, f'MAIL_FROM {boese!r}: sendmail trotzdem aufgerufen {aufrufe}'
 
 
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
