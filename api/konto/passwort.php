@@ -10,7 +10,8 @@ require __DIR__ . '/../../includes/mail.php';
 const RESET_MINUTEN = 60;
 const RESET_MAX_PRO_STUNDE = 3;
 const RESET_TOKEN_MUSTER = '/^[a-f0-9]{64}$/';
-const RESET_GESENDET = 'Falls es zu dieser E-Mail-Adresse ein Konto gibt, haben wir dir einen Link geschickt. Er gilt 60 Minuten. Schau auch im Spam-Ordner nach.';
+const RESET_GESENDET = 'Falls es zu dieser E-Mail-Adresse ein Konto gibt, haben wir dir einen Link geschickt. Er gilt '
+  . RESET_MINUTEN . ' Minuten. Schau auch im Spam-Ordner nach.';
 const RESET_UNGUELTIG = 'Dieser Link ist ungültig oder abgelaufen. Bitte fordere einen neuen an.';
 const RESET_AUS = 'Passwort zurücksetzen ist gerade nicht möglich. Bitte schreib uns über den Support (Kategorie Konto).';
 
@@ -47,22 +48,27 @@ function reset_mail_text(string $name, string $token): string {
 }
 
 // Link einlösen: Passwort setzen und alle Links des Users löschen. false = ungültig oder abgelaufen.
+// Gleicher Ablauf wie sp_passwort_reset_einloesen (eine Transaktion, bei Fehler zurückrollen).
 function redeem_reset(PDO $pdo, string $token, string $passwordHash): array|false {
   $tokenHash = hash('sha256', $token);
   if (USE_PROCEDURES) {
     return (db_call($pdo, 'sp_passwort_reset_einloesen(?, ?)', [$tokenHash, $passwordHash])[0] ?? [])[0] ?? false;
   }
   $pdo->beginTransaction();
-  $stmt = $pdo->prepare('SELECT user_id FROM password_resets WHERE token_hash = ? AND expires_at > NOW() FOR UPDATE');
-  $stmt->execute([$tokenHash]);
-  $userId = $stmt->fetchColumn();
-  if ($userId === false) {
-    $pdo->rollBack();
-    return false;
+  try {
+    $stmt = $pdo->prepare('SELECT user_id FROM password_resets WHERE token_hash = ? AND expires_at > NOW() FOR UPDATE');
+    $stmt->execute([$tokenHash]);
+    $userId = $stmt->fetchColumn();
+    if ($userId !== false) {
+      $pdo->prepare('UPDATE users SET password_hash = ? WHERE user_id = ?')->execute([$passwordHash, $userId]);
+      $pdo->prepare('DELETE FROM password_resets WHERE user_id = ?')->execute([$userId]);
+    }
+    $pdo->commit();
+  } catch (Throwable $e) {
+    if ($pdo->inTransaction()) $pdo->rollBack();
+    throw $e;
   }
-  $pdo->prepare('UPDATE users SET password_hash = ? WHERE user_id = ?')->execute([$passwordHash, $userId]);
-  $pdo->prepare('DELETE FROM password_resets WHERE user_id = ?')->execute([$userId]);
-  $pdo->commit();
+  if ($userId === false) return false;
   $stmt = $pdo->prepare('SELECT user_id, email FROM users WHERE user_id = ?');
   $stmt->execute([$userId]);
   return $stmt->fetch();

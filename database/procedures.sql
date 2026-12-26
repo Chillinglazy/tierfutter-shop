@@ -650,7 +650,7 @@ END$$
 -- PASSWORT VERGESSEN: Einmal-Link anlegen. p_token_hash = SHA-256 des Schlüssels aus der E-Mail.
 -- Abgelaufene Links dieses Users werden dabei gelöscht. Gültig p_minuten (Website: 60).
 -- Beispiel: CALL sp_passwort_reset_anlegen(1, SHA2('test', 256), 60);
-CREATE PROCEDURE tierfutter_shop.sp_passwort_reset_anlegen(IN p_user_id INT UNSIGNED, IN p_token_hash CHAR(64), IN p_minuten INT UNSIGNED)
+CREATE PROCEDURE tierfutter_shop.sp_passwort_reset_anlegen(IN p_user_id INT UNSIGNED, IN p_token_hash CHAR(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci, IN p_minuten INT UNSIGNED)
 BEGIN
   DELETE FROM password_resets WHERE user_id = p_user_id AND expires_at < NOW();
   INSERT INTO password_resets (user_id, token_hash, expires_at)
@@ -669,11 +669,18 @@ END$$
 -- gesetzt (p_hash = password_hash aus PHP) und alle Links des Users werden gelöscht (nur einmal nutzbar).
 -- Ergebnis: user_id und email, oder keine Zeile, wenn der Link ungültig/abgelaufen ist.
 -- Beispiel: CALL sp_passwort_reset_einloesen(SHA2('test', 256), '$2y$10$...');
-CREATE PROCEDURE tierfutter_shop.sp_passwort_reset_einloesen(IN p_token_hash CHAR(64), IN p_hash VARCHAR(255))
+CREATE PROCEDURE tierfutter_shop.sp_passwort_reset_einloesen(IN p_token_hash CHAR(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci, IN p_hash VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci)
 BEGIN
   DECLARE v_user_id INT UNSIGNED DEFAULT NULL;
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
+
   START TRANSACTION;
-  SELECT user_id INTO v_user_id FROM password_resets
+  -- MAX(): immer genau eine Zeile (NULL = kein gültiger Link), keine Warnung „No data“
+  SELECT MAX(user_id) INTO v_user_id FROM password_resets
   WHERE token_hash = p_token_hash AND expires_at > NOW()
   FOR UPDATE;
   IF v_user_id IS NOT NULL THEN

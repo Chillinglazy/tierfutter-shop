@@ -2,7 +2,7 @@
 Die Testserver schreiben E-Mails als Datei statt sie zu senden: in ihrer config.local.php steht
 const MAIL_TEST_DIR = '<ordner>'; denselben Ordner bekommen die Tests über TEST_MAIL_DIR.
 Ohne TEST_MAIL_DIR werden diese Tests übersprungen."""
-import os, re, time
+import os, re
 from pathlib import Path
 from hilfe import Api, PASSWORT, neue_email, neues_konto
 
@@ -10,6 +10,9 @@ MAIL_DIR = os.environ.get('TEST_MAIL_DIR', '')
 NEUES_PASSWORT = 'neuesPasswort9'
 RESET_MAX_PRO_STUNDE = 3            # gleich wie in api/konto/passwort.php
 LINK = re.compile(r'(https?://\S+)/#passwort-neu=([a-f0-9]{64})')
+TEXT_TYP = re.compile(r'\b(?:VAR)?CHAR\(\d+\)|\bTEXT\b')
+SORTIERUNG = ' CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+PROZEDUREN = Path(__file__).resolve().parents[2] / 'database' / 'procedures.sql'
 
 
 def mails_an(email):
@@ -26,8 +29,8 @@ def link_aus_mail(email):
   return treffer.group(1), treffer.group(2)
 
 
-def anfordern(api, email):
-  return api('konto/passwort.php', {'action': 'anfordern', 'email': email})
+def anfordern(api, email, header=None):
+  return api('konto/passwort.php', {'action': 'anfordern', 'email': email}, header)
 
 
 def konto_ohne_anmeldung(url):
@@ -113,7 +116,7 @@ def test_link_zeigt_auf_shop_nicht_auf_fremde_adresse(url, browser):
   if not MAIL_DIR:
     return
   email = konto_ohne_anmeldung(url)
-  Api(url)('konto/passwort.php', {'action': 'anfordern', 'email': email}, {'Host': 'boese.example.com'})
+  anfordern(Api(url), email, {'Host': 'boese.example.com'})
   basis, _ = link_aus_mail(email)
   assert 'boese' not in basis, f'Link zeigt auf {basis}'
 
@@ -214,6 +217,22 @@ def test_umlaut_passwort_meldung_erklaert_sich(url, browser):
   assert status == 422 and 'Umlaute' in antwort['error'], f'{status} {antwort}'
   status, antwort = Api(url)('konto/register.php', {'name': 'Test Kundin', 'email': neue_email(), 'password': 'ä' * 40})
   assert status == 422 and 'Umlaute' in antwort['error'], f'Registrieren: {status} {antwort}'
+
+
+def test_prozeduren_texte_mit_tabellen_sortierung(url, browser):
+  """Text-Parameter und -Variablen der Prozeduren brauchen die Sortierung der Tabellen (utf8mb4_unicode_ci).
+  Sonst meldet die Datenbank „Illegal mix of collations“, sobald ihre Standard-Sortierung eine andere ist
+  (MySQL 8: utf8mb4_0900_ai_ci) – so ging „Passwort vergessen“ zuerst kaputt. Prüft nur die Datei."""
+  sql = PROZEDUREN.read_text(encoding='utf-8')
+  koepfe = re.findall(r'CREATE PROCEDURE\s+(\S+?)\((.*?)\)\s*BEGIN(.*?)END\$\$', sql, re.S)
+  assert len(koepfe) == sql.count('CREATE PROCEDURE'), 'nicht alle Prozeduren erkannt'
+  fehlt = []
+  for name, parameter, rumpf in koepfe:
+    for teil in [parameter] + re.findall(r'DECLARE\s+\w+\s+([^;]*);', rumpf):
+      for typ in TEXT_TYP.finditer(teil):
+        if not teil[typ.end():].startswith(SORTIERUNG):
+          fehlt.append(f'{name}: {typ.group(0)}')
+  assert not fehlt, f'ohne COLLATE utf8mb4_unicode_ci: {fehlt}'
 
 
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
