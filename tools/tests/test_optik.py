@@ -98,4 +98,25 @@ def test_handy_fokusrahmen_in_navigation_sichtbar(url, browser):
   assert ragt <= 0.5, f'Fokus-Rahmen wird {ragt:.0f} px abgeschnitten'
 
 
+def test_abmelden_zeigt_gastansicht_mit_fokus(url, browser):
+  """Konto-Menü → Abmelden per Tastatur (390 px): Gastansicht ohne Überlauf, Warenkorb leer, und der
+  Fokus liegt auf „Anmelden“ (Optik-Prüfer 26.12.2026: fiel auf den Seitenanfang zurück, weil der
+  fokussierte Menüknopf verschwindet)."""
+  seite = browser.seite(url, HANDY, 844)
+  im_browser_registrieren(seite)
+  seite.click('.add >> nth=0')
+  seite.wait_for_timeout(WARTE_MS)
+  seite.click('#accountBtn')
+  seite.focus('#logoutBtn')
+  seite.keyboard.press('Enter')
+  seite.wait_for_selector('#account', state='hidden')
+  seite.wait_for_timeout(WARTE_MS)
+  assert seite.is_visible('#loginBtn'), 'Knopf „Anmelden“ fehlt nach dem Abmelden'
+  assert seite.text_content('#count').strip() == '0', 'Warenkorb-Zähler nach dem Abmelden nicht 0'
+  assert seite_breite(seite) <= SPIEL_PX, f'Seite {seite_breite(seite)} px breiter als 390 px'
+  fokus = seite.evaluate('document.activeElement.id')
+  assert fokus == 'loginBtn', f'Fokus nach dem Abmelden auf „{fokus or "Seitenanfang"}“ statt „Anmelden“'
+  assert not seite.js_fehler, seite.js_fehler
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
