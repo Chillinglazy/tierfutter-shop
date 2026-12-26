@@ -229,7 +229,7 @@ GESPERRT = ['/.git/config', '/.gitignore', '/.htaccess', '/README.md', '/STAND.m
             '/includes/config.local.php', '/includes/support.php', '/database/schema.sql', '/database/procedures.sql',
             '/tools/tests/run.py', '/archiv/', '/docs/', '/wartung.aus', '/Tierfutter-Shop.code-workspace',
             '/backup.sql', '/alt.bak', '/fehler.log', '/assets/', '/includes/anmelde_bremse.php',
-            '/includes/datenschutz.php', '/includes/wartung_vorschau.php', '/includes/wartung-vorschau/']
+            '/includes/datenschutz.php', '/includes/mail.php', '/includes/wartung_vorschau.php', '/includes/wartung-vorschau/']
 
 
 def test_apache_geheime_dateien_gesperrt(url, browser):

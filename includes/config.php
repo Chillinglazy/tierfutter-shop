@@ -49,7 +49,7 @@ require __DIR__ . '/datenschutz.php';      // Löschfristen für IP-Adressen (be
 
 // START der Anfrage, Reihenfolge oben: JSON-Kopfzeilen → config.local.php → Datenbank → Bausteine → Session.
 // Alles darunter sind nur Konstanten und Funktionen.
-start_session();
+start_session($pdo);
 
 // Prozedur aufrufen, z. B. db_call($pdo, 'sp_warenkorb_anzeigen(?)', [$userId]).
 // Gibt alle Ergebnisse (Result Sets) als Liste zurück: [0] = erstes Ergebnis usw.
@@ -78,7 +78,7 @@ function is_https(): bool {
 // SESSION starten: Cookie nur für diese Seite, nicht per JavaScript lesbar, bei HTTPS nur verschlüsselt.
 // strict_mode: Eine vom Browser erfundene Session-ID wird nicht übernommen (Schutz vor Session-Fixation).
 // gc_maxlifetime: Der Server darf die Session nicht vor der Leerlauf-Grenze wegräumen.
-function start_session(): void {
+function start_session(PDO $pdo): void {
   ini_set('session.use_strict_mode', '1');
   ini_set('session.use_only_cookies', '1');
   ini_set('session.gc_maxlifetime', (string) max(SESSION_IDLE_SECONDS, (int) ini_get('session.gc_maxlifetime')));
@@ -89,6 +89,7 @@ function start_session(): void {
   ]);
   session_start();
   end_idle_session();
+  end_session_after_password_change($pdo);
   vorschau_an_sitzung_binden();
 }
 
@@ -104,6 +105,27 @@ function end_idle_session(): void {
     return; // die Wartungs-Vorschau entzieht danach vorschau_an_sitzung_binden()
   }
   $_SESSION['last_activity'] = time();
+}
+
+// PASSWORT GEÄNDERT („Passwort vergessen“, SQL-Editor) oder Konto gelöscht: Alle Sitzungen, die mit dem alten
+// Passwort angemeldet wurden, enden bei ihrer nächsten Anfrage (wie bei der Leerlauf-Abmeldung). So fliegt raus,
+// wer eine Sitzung gestohlen hat oder am fremden Gerät angemeldet blieb. Ohne neue Tabelle: Die Sitzung merkt
+// sich beim Login einen Fingerabdruck des Passwort-Hashes (password_stamp), jede Anfrage vergleicht ihn.
+// Sitzungen von vor diesem Update haben noch keinen Fingerabdruck: Sie bekommen den aktuellen.
+function end_session_after_password_change(PDO $pdo): void {
+  if (empty($_SESSION['user_id'])) return;
+  $stamp = password_stamp($pdo, (int) $_SESSION['user_id'], (string) ($_SESSION['email'] ?? ''));
+  $_SESSION['password_stamp'] ??= $stamp;
+  if ($stamp === '' || !hash_equals((string) $_SESSION['password_stamp'], $stamp)) {
+    $_SESSION = [];
+    session_regenerate_id(true);
+  }
+}
+
+// Fingerabdruck (SHA-256) des Passwort-Hashes dieses Kontos; '' = Konto gibt es nicht mehr.
+function password_stamp(PDO $pdo, int $userId, string $email): string {
+  $user = find_user($pdo, $email);
+  return $user && (int) $user['user_id'] === $userId ? hash('sha256', $user['password_hash']) : '';
 }
 
 // Antwort als JSON senden und Skript beenden.
@@ -160,8 +182,11 @@ function is_valid_password(string $password): bool {
   return strlen($password) >= PASSWORD_MIN_LENGTH && strlen($password) <= PASSWORD_MAX_LENGTH;
 }
 
+// Keine Steuerzeichen: FILTER_VALIDATE_EMAIL lässt in "…" z. B. einen Zeilenumbruch zu, der in der
+// E-Mail-Kopfzeile To: eine fremde Zeile (Bcc: …) beginnen würde („Passwort vergessen“).
 function is_valid_email(string $email): bool {
-  return filter_var($email, FILTER_VALIDATE_EMAIL) !== false && strlen($email) <= EMAIL_MAX_LENGTH;
+  return filter_var($email, FILTER_VALIDATE_EMAIL) !== false && strlen($email) <= EMAIL_MAX_LENGTH
+    && !preg_match('/[\x00-\x1F\x7F]/', $email);
 }
 
 // Ungültig: Fehlermeldung senden (422) und Skript beenden.
@@ -213,6 +238,7 @@ function log_in(PDO $pdo, int $userId, string $name, string $email): void {
   $_SESSION['name'] = $name;
   $_SESSION['email'] = $email; // zum Vorausfüllen des Bestellformulars
   $_SESSION['last_activity'] = time(); // Start für die Leerlauf-Abmeldung
+  $_SESSION['password_stamp'] = password_stamp($pdo, $userId, $email); // neues Passwort beendet die Sitzung
   ensure_cart_and_log_login($pdo, $userId);
   privacy_cleanup($pdo);
 }

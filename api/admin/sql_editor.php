@@ -21,7 +21,7 @@ const MAX_RESULT_ROWS = 500; // mehr Zeilen pro Ergebnis werden abgeschnitten
 const MAX_SQL_LENGTH = 5000;
 
 // Spalten, deren Inhalt nie angezeigt wird (gleich wie HIDDEN_COLUMNS in admin_db.php).
-const SECRET_COLUMNS = ['password_hash'];
+const SECRET_COLUMNS = ['password_hash', 'token_hash'];
 
 // Alle Prozeduren sp_... der Datenbank mit ihren Parametern, Schlüssel = Name in Kleinbuchstaben.
 function procedures(PDO $pdo): array {
@@ -233,6 +233,11 @@ try {
   $info = $e->errorInfo;
   $text = $info[2] ?? $e->getMessage();
   json_response(['error' => 'Datenbankfehler' . (isset($info[1]) ? ' ' . $info[1] : '') . ': ' . $text, 'sql' => $call], 400);
+}
+
+// Eigenes Passwort geändert? Diese Sitzung bleibt angemeldet, alle anderen enden (end_session_after_password_change).
+if (str_starts_with($procKey, 'sp_passwort')) {
+  $_SESSION['password_stamp'] = password_stamp($pdo, $adminId, (string) ($_SESSION['email'] ?? ''));
 }
 
 // Geheime Spalten unkenntlich machen, sehr grosse Ergebnisse kürzen.
