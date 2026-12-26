@@ -1,15 +1,21 @@
 <?php
 // Tierfutter-Shop – Vorschau für Admins während der Wartung (Cookie tf_vorschau + Schlüsseldatei).
 // Wird von includes/config.php eingebunden (nur Konstanten und Funktionen, kein Ablauf).
+// Aufrufer: api/admin/wartung.php (an/aus), api/konto/logout.php und end_idle_session() (Abmelden).
 
-const VORSCHAU_COOKIE = 'tf_vorschau';                                  // Name auch in .htaccess
-const VORSCHAU_ORDNER = __DIR__ . '/wartung-vorschau';               // gesperrt per includes/.htaccess
-const VORSCHAU_SEKUNDEN = 86400;                                        // Schlüssel gilt höchstens einen Tag
+const VORSCHAU_COOKIE = 'tf_vorschau';                 // Name auch in .htaccess
+const VORSCHAU_ORDNER = __DIR__ . '/wartung-vorschau'; // gesperrt per includes/.htaccess, Pfad auch in .htaccess
+const VORSCHAU_SEKUNDEN = 86400;                       // Schlüssel gilt höchstens einen Tag
 
 function vorschau_cookie(string $wert, int $ablauf): void {
   setcookie(VORSCHAU_COOKIE, $wert, [
     'expires' => $ablauf, 'path' => '/', 'httponly' => true, 'secure' => is_https(), 'samesite' => 'Lax',
   ]);
+}
+
+// Cookie im Browser löschen (nur wenn er eins geschickt hat)
+function vorschau_cookie_loeschen(): void {
+  if (isset($_COOKIE[VORSCHAU_COOKIE])) vorschau_cookie('', time() - 3600);
 }
 
 // Gültiger Schlüssel dieses Browsers (Datei vorhanden und nicht abgelaufen) oder null
@@ -23,7 +29,7 @@ function vorschau_schluessel(): ?string {
 // Abgelaufene (bzw. mit $alle = true alle) Schlüssel löschen
 function vorschau_aufraeumen(bool $alle): void {
   foreach (glob(VORSCHAU_ORDNER . '/*') ?: [] as $datei) {
-    if ($alle || filemtime($datei) <= time() - VORSCHAU_SEKUNDEN) @unlink($datei);
+    if ($alle || @filemtime($datei) <= time() - VORSCHAU_SEKUNDEN) @unlink($datei);
   }
 }
 
@@ -43,7 +49,7 @@ function vorschau_erlauben(): void {
 // Wartung aus: alle Schlüssel und das Cookie löschen
 function vorschau_beenden(): void {
   vorschau_aufraeumen(true);
-  if (isset($_COOKIE[VORSCHAU_COOKIE])) vorschau_cookie('', time() - 3600);
+  vorschau_cookie_loeschen();
 }
 
 // Abmelden (Knopf oder Leerlauf): Schlüssel DIESES Browsers ungültig machen und das Cookie löschen,
@@ -51,5 +57,5 @@ function vorschau_beenden(): void {
 function vorschau_entziehen(): void {
   $wert = vorschau_schluessel();
   if ($wert !== null) @unlink(VORSCHAU_ORDNER . '/' . $wert);
-  if (isset($_COOKIE[VORSCHAU_COOKIE])) vorschau_cookie('', time() - 3600);
+  vorschau_cookie_loeschen();
 }

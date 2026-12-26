@@ -41,10 +41,11 @@ define('USE_PROCEDURES', defined('DB_PROCEDURES') && DB_PROCEDURES === true);
 // config.local.php darf den Wert überschreiben (nur für Tests, z. B. 3 Sekunden), darum erst nach dem require.
 if (!defined('SESSION_IDLE_SECONDS')) define('SESSION_IDLE_SECONDS', 30 * 60);
 
-// BAUSTEINE (nur Konstanten und Funktionen, gesperrt per includes/.htaccess):
+// BAUSTEINE (nur Konstanten und Funktionen, gesperrt per includes/.htaccess). Immer alle laden:
+// log_in() und end_idle_session() unten brauchen sie, und privacy_cleanup() räumt auch die Anmelde-Bremse auf.
 require __DIR__ . '/wartung_vorschau.php'; // Vorschau-Schlüssel der Wartung (auch beim Abmelden entziehen)
-require __DIR__ . '/datenschutz.php';      // Löschfristen für IP-Adressen
 require __DIR__ . '/anmelde_bremse.php';   // Schutz vor Passwort-Raten
+require __DIR__ . '/datenschutz.php';      // Löschfristen für IP-Adressen (benutzt die Anmelde-Bremse)
 
 // START der Anfrage, Reihenfolge oben: JSON-Kopfzeilen → config.local.php → Datenbank → Bausteine → Session.
 // Alles darunter sind nur Konstanten und Funktionen.
@@ -202,7 +203,7 @@ function only_existing_products(PDO $pdo, array $items): array {
 }
 
 // Login durchführen: neue Session-ID, Leerlauf-Uhr starten, Warenkorb sicherstellen, Login protokollieren
-// und dabei alte IP-Adressen entfernen (privacy_cleanup, Datenschutz-Fristen unten).
+// und dabei alte IP-Adressen entfernen (privacy_cleanup, Fristen in includes/datenschutz.php).
 function log_in(PDO $pdo, int $userId, string $name, string $email): void {
   session_regenerate_id(true);
   unset($_SESSION['csrf']); // neues Token für die neue Session
