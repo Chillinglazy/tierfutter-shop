@@ -48,29 +48,46 @@ function login_bremse_dateien(?string $email): array {
   return $dateien;
 }
 
+const LOGIN_GESPERRT = 'Zu viele falsche Anmeldeversuche. Bitte in %d Minuten erneut versuchen.';
+
 // Gesperrt? Dann 429 mit Wartezeit senden. $email = null prüft nur die IP-Adresse (Registrierung).
 function login_bremse_pruefen(?string $email): void {
   foreach (login_bremse_dateien($email) as [$datei, $max]) {
-    $fehler = login_fehler_lesen($datei);
-    if (count($fehler) >= $max) {
-      sort($fehler);
-      $frei = $fehler[count($fehler) - $max] + LOGIN_SPERRE_SEKUNDEN; // dann ist wieder ein Versuch frei
-      $minuten = max(1, (int) ceil(($frei - time()) / 60));
-      json_response(['error' => "Zu viele falsche Anmeldeversuche. Bitte in $minuten Minuten erneut versuchen."], 429);
-    }
+    bremse_sperre_melden(login_fehler_lesen($datei), $max, LOGIN_GESPERRT);
   }
+}
+
+// Grenze erreicht ($max Zeitpunkte im Zeitfenster)? Dann 429 mit der Wartezeit in $meldung (%d = Minuten).
+function bremse_sperre_melden(array $zeiten, int $max, string $meldung): void {
+  if (count($zeiten) < $max) return;
+  sort($zeiten);
+  $frei = $zeiten[count($zeiten) - $max] + LOGIN_SPERRE_SEKUNDEN; // dann ist wieder ein Versuch frei
+  json_response(['error' => sprintf($meldung, max(1, (int) ceil(($frei - time()) / 60)))], 429);
 }
 
 // Fehlversuch zählen. $email = null zählt nur für die IP-Adresse (Registrierung mit vergebener E-Mail).
 function login_fehler_merken(?string $email): void {
   foreach (login_bremse_dateien($email) as [$datei]) {
-    $fehler = login_fehler_lesen($datei);
-    $fehler[] = time();
-    if (@file_put_contents($datei, implode(',', $fehler), LOCK_EX) === false) {
-      error_log('Anmelde-Bremse: Datei nicht schreibbar: ' . $datei);
-    }
+    bremse_zeitpunkt_merken($datei, login_fehler_lesen($datei));
   }
   if (random_int(1, LOGIN_AUFRAEUMEN_JEDES) === 1) login_bremse_aufraeumen();
+}
+
+function bremse_zeitpunkt_merken(string $datei, array $zeiten): void {
+  $zeiten[] = time();
+  if (@file_put_contents($datei, implode(',', $zeiten), LOCK_EX) === false) {
+    error_log('Anmelde-Bremse: Datei nicht schreibbar: ' . $datei);
+  }
+}
+
+// EIGENE GRENZE für eine Aktion (z. B. „Passwort vergessen“ pro IP): höchstens $max Mal im Zeitfenster
+// LOGIN_SPERRE_SEKUNDEN, sonst 429 mit $meldung. Zählt jeden erlaubten Aufruf. Gleiche Dateien und
+// gleiches Aufräumen wie die Anmelde-Bremse; fällt das Schreiben aus, wird nur nicht gebremst.
+function bremse_zaehlen(string $art, string $wert, int $max, string $meldung): void {
+  $datei = login_bremse_datei($art, $wert);
+  $zeiten = login_fehler_lesen($datei);
+  bremse_sperre_melden($zeiten, $max, $meldung);
+  bremse_zeitpunkt_merken($datei, $zeiten);
 }
 
 // DATENSPARSAMKEIT: abgelaufene Zähler-Dateien löschen (bei etwa jedem LOGIN_AUFRAEUMEN_JEDES-ten Fehlversuch

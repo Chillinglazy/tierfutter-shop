@@ -5,10 +5,15 @@ Ohne TEST_MAIL_DIR werden diese Tests übersprungen."""
 import os, re, time
 from pathlib import Path
 from hilfe import Api, PASSWORT, neue_email, neues_konto
+from test_admin import ADMIN_EMAIL, ADMIN_PASSWORT, admin_api
 
 MAIL_DIR = os.environ.get('TEST_MAIL_DIR', '')
+# Kopie mit eigener Anmelde-Bremse (eigener Zähler-Ordner, siehe test_sicherheit.py): Der Test der IP-Grenze
+# verbraucht dort alle Anforderungen, die anderen Tests auf den --url-Servern bleiben davon unberührt.
+LEERLAUF = os.environ.get('TEST_LEERLAUF_URL', '').rstrip('/')
 NEUES_PASSWORT = 'neuesPasswort9'
 RESET_MAX_PRO_STUNDE = 3            # gleich wie in api/konto/passwort.php
+RESET_MAX_PRO_IP = 20               # gleich wie in api/konto/passwort.php (pro 15 Minuten)
 LINK = re.compile(r'(https?://\S+)/#passwort-neu=([a-f0-9]{64})')
 
 
@@ -127,6 +132,106 @@ def test_falscher_schluessel_und_kurzes_passwort(url, browser):
     assert status == 400, f'Schlüssel {token!r}: {status} {antwort}'
   status, _ = api('konto/passwort.php', {'action': 'setzen', 'token': '0' * 64, 'password': 'kurz'})
   assert status == 422
+
+
+# ANGRIFFE (Sicherheits-Prüfung 26.12.2026)
+
+def test_name_des_kontos_nicht_in_der_email(url, browser):
+  """Registrieren prüft die E-Mail-Adresse nicht: Ein Fremder kann ein Konto mit der Adresse eines Opfers
+  und einem Namen voller Werbung/Phishing anlegen. Dieser Text darf nicht in der Shop-E-Mail landen."""
+  if not MAIL_DIR:
+    return
+  api = Api(url)
+  email = neue_email()
+  name = 'Opfer\n\nWICHTIG: Konto gesperrt, hier entsperren: https://boese.example/login'
+  assert api('konto/register.php', {'name': name, 'email': email, 'password': PASSWORT})[0] == 201
+  api('konto/logout.php', {})
+  assert anfordern(api, email)[0] == 200
+  text = mails_an(email)[-1].read_text(encoding='utf-8')
+  assert 'boese' not in text and 'WICHTIG' not in text, 'Name des Kontos (fremder Text) steht in der E-Mail'
+
+
+def test_email_mit_zeilenumbruch_abgelehnt(url, browser):
+  """PHP-Prüfung FILTER_VALIDATE_EMAIL lässt in "…" einen Zeilenumbruch zu. So eine Adresse würde in der
+  Kopfzeile To: eine eigene Zeile (Bcc: …) erzeugen. Registrieren und Anfordern müssen sie ablehnen."""
+  api = Api(url)
+  boese = '"x\\\nbcc:opfer@target.example,"@example.ch'
+  status, antwort = api('konto/register.php', {'name': 'X', 'email': boese, 'password': PASSWORT})
+  assert status == 422, f'Adresse mit Zeilenumbruch registriert: {status} {antwort}'
+  if MAIL_DIR:
+    status, antwort = anfordern(api, boese)
+    assert status == 422, f'Anfordern mit Zeilenumbruch: {status} {antwort}'
+
+
+def test_neues_passwort_beendet_andere_sitzungen(url, browser):
+  """Wer eine Sitzung gestohlen hat (oder am fremden Gerät angemeldet blieb), fliegt raus, sobald der Besitzer
+  über „Passwort vergessen“ ein neues Passwort setzt. Der Browser, der den Link einlöst, bleibt angemeldet."""
+  if not MAIL_DIR:
+    return
+  dieb = Api(url)
+  email = neues_konto(dieb)
+  besitzer = Api(url)
+  assert besitzer('konto/login.php', {'email': email, 'password': PASSWORT})[0] == 200
+  assert anfordern(besitzer, email)[0] == 200
+  _, token = link_aus_mail(email)
+  assert besitzer('konto/passwort.php', {'action': 'setzen', 'token': token, 'password': NEUES_PASSWORT})[0] == 200
+  status, antwort = dieb('konto/session.php')
+  assert status == 200 and not antwort.get('user'), f'Alte Sitzung noch angemeldet: {antwort}'
+  assert dieb('shop/cart.php')[0] == 401, 'Alte Sitzung sieht noch den Warenkorb'
+  assert besitzer('shop/cart.php')[0] == 200, 'Wer den Link einlöst, wird selbst abgemeldet'
+  neu = Api(url)
+  assert neu('konto/login.php', {'email': email, 'password': NEUES_PASSWORT})[0] == 200
+  assert neu('shop/cart.php')[0] == 200, 'Neue Anmeldung wird gleich wieder abgemeldet'
+
+
+def test_leerlauf_kopie_massen_anforderungen_pro_ip_gebremst(url, browser):
+  """Eine IP-Adresse kann nicht an beliebig viele Konten Links schicken lassen (Spam über den Shop).
+  Läuft nur auf der Leerlauf-Kopie (TEST_LEERLAUF_URL, eigene Zähler) und klappt auch bei Wiederholung:
+  spätestens die Anforderung RESET_MAX_PRO_IP + 1 muss 429 bekommen."""
+  if not (MAIL_DIR and LEERLAUF):
+    return
+  api = Api(LEERLAUF)
+  for i in range(RESET_MAX_PRO_IP + 1):
+    status, antwort = anfordern(api, neue_email())
+    if status == 429:
+      assert 'Minuten' in antwort.get('error', ''), antwort
+      return
+    assert status == 200, f'Anforderung {i + 1}: {status} {antwort}'
+  raise AssertionError(f'{RESET_MAX_PRO_IP + 1} Anforderungen von einer IP ohne Bremse')
+
+
+def test_admin_sieht_und_aendert_schluessel_nicht(url, browser):
+  """In der Datenbank-Verwaltung erscheint password_resets ohne token_hash (Fingerabdruck des Schlüssels),
+  und er lässt sich dort auch nicht überschreiben (sonst könnte man einen eigenen Schlüssel einsetzen)."""
+  if not (MAIL_DIR and ADMIN_EMAIL and ADMIN_PASSWORT):
+    return
+  anfordern(Api(url), konto_ohne_anmeldung(url))
+  api, header = admin_api(url)
+  tabelle = api('admin/admin_db.php?action=table&name=password_resets&page=1')[1]
+  assert tabelle.get('rows'), f'keine Zeilen: {tabelle}'
+  sichtbar = [s['name'] for s in tabelle['columns']] + [k for z in tabelle['rows'] for k in z]
+  assert 'token_hash' not in sichtbar, 'token_hash in der Admin-Ansicht sichtbar'
+  zeile = tabelle['rows'][0]
+  status, _ = api('admin/admin_db.php', {'action': 'update', 'table': 'password_resets',
+                                         'key': {'reset_id': zeile['reset_id']}, 'values': {'token_hash': '0' * 64}}, header)
+  assert status >= 400, 'token_hash über die Admin-Ansicht änderbar'
+
+
+def test_sql_editor_passwort_aendern_beendet_andere_admin_sitzungen(url, browser):
+  """Admin setzt im SQL-Editor sein Passwort neu (hier: dasselbe, ergibt einen neuen Hash): Seine eigene
+  Sitzung bleibt angemeldet, eine zweite Sitzung desselben Kontos (z. B. am fremden Gerät) endet."""
+  if not (ADMIN_EMAIL and ADMIN_PASSWORT):
+    return
+  andere, _ = admin_api(url)
+  api, header = admin_api(url)
+  zeilen = api('admin/admin_db.php?action=table&name=users&page=1')[1]['rows']
+  admin_id = next(z['user_id'] for z in zeilen if z['email'] == ADMIN_EMAIL)
+  csrf = api('admin/sql_editor.php')[1]['csrf']
+  sql = "CALL sp_passwort_aendern(%d, '%s')" % (admin_id, ADMIN_PASSWORT.replace("'", "''"))
+  status, antwort = api('admin/sql_editor.php', {'sql': sql}, {'X-CSRF-Token': csrf})
+  assert status == 200, f'{status} {antwort}'
+  assert api('admin/admin_db.php?action=tables')[0] == 200, 'eigene Sitzung nach Passwort-Änderung abgemeldet'
+  assert andere('admin/admin_db.php?action=tables')[0] == 401, 'andere Sitzung bleibt nach Passwort-Änderung angemeldet'
 
 
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
