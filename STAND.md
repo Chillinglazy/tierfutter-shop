@@ -8,6 +8,7 @@ Stand: 25.12.2026
 - Online seit 25.12. (zweites Update, von Quang eingespielt und getestet, 39 Prozeduren): Support-Anfragen löschen + automatisch nach 12 Monaten, kompaktere Gestaltung mit Animationen, Reparaturen aus /alles-pruefen, Warenkorb mit Menge eintippen, „Warenkorb leeren“ und „Neu laden“, neues Design mit Kategorie-Kacheln und Foto im Startbereich. Kein Update ausstehend.
 - Online seit 25.12. (drittes Update, von Quang eingespielt und getestet, 41 Prozeduren): Sicherheit aus /alles-pruefen (Anmelde-Bremse, sichere Wartungs-Vorschau, Sicherheits-Kopfzeilen, gesperrte Dateien, Grenzen), Löschfristen für IP-Adressen, Reparaturen aus Funktion/Optik/Tempo. `.htaccess` mit `Options -Indexes` läuft bei alwaysdata ohne Fehler. Kein Update ausstehend.
 - Online seit 26.12. (von Quang eingespielt und getestet): Abmeldung nach 30 Minuten Leerlauf, Wartungs-Vorschau an die Admin-Sitzung gebunden, Löschfristen auch ohne Login, Hosting-Absatz in der Datenschutzerklärung, `config.php` in Bausteine geteilt. Kein Update ausstehend.
+- Online seit 26.12. (von Quang eingespielt und getestet, 45 Prozeduren, 18 Tabellen): „Passwort vergessen“ mit Link per E-Mail; Absender `tierfutter-shop@alwaysdata.net` (`MAIL_FROM` in der Server-`config.local.php`). Kein Update ausstehend.
 - Admin-Bereich (`admin.html`) mit Datenbankverwaltung, SQL-Editor (nur `CALL sp_…`) und Support. Admins: Quang, Aiyana, Dmitri.
 - Lokale Testwerkzeuge: PHP 8.3 portable in `C:\Users\qhuyn\tools\php83` (Details in CLAUDE.md).
 - Lokal: MySQL 8 + Workbench für die Datenbank; die Website läuft nur online.
@@ -18,7 +19,7 @@ Stand: 25.12.2026
 
 ## Offen
 ### Als Nächstes
-- [ ] **Nutzer:** Update `2026-12-26-passwort-vergessen` einspielen (SQL: Tabelle + 45 Prozeduren; Dateien; Absender-Adresse bei alwaysdata anlegen und `MAIL_FROM` in die Server-`config.local.php`), dann „Passwort vergessen“ mit der eigenen E-Mail testen. Danach Ordner nach `3_schon-eingespielt/`.
+- [ ] **Quang (empfohlen):** Datenbank-Passwort bei alwaysdata ändern (Panel → Databases → MySQL → Users) und in der Server-`config.local.php` nachtragen – das alte war am 26.12. auf einem Bildschirmfoto im Chat sichtbar.
 - [ ] **Nutzer (optional):** Website bei der Google Search Console anmelden und `sitemap.xml` einreichen (optional, beschleunigt das Finden).
 - [ ] Admin-Rollen bei alwaysdata setzt der Nutzer selbst im SQL-Editor der Website: `CALL sp_rolle_aendern(<user_id>, 'admin');` (Aiyana und Dmitri müssen sich zuerst im Shop registrieren).
 
