@@ -84,7 +84,10 @@ function redeem_reset(PDO $pdo, string $token, string $passwordHash): array|fals
 // ANFORDERN: Gibt es das Konto und ist die Grenze nicht erreicht, wird eine E-Mail geschickt.
 // Die Antwort ist in jedem Fall dieselbe (ausser die E-Mail lässt sich gerade nicht senden).
 function request_reset(PDO $pdo, array $data): never {
-  if (!mail_ready()) json_response(['error' => RESET_AUS], 503);
+  if (!mail_ready()) {
+    if (defined('MAIL_FROM')) error_log('Passwort vergessen: MAIL_FROM in config.local.php ist ungültig eingetragen.');
+    json_response(['error' => RESET_AUS], 503);
+  }
   $email = strtolower(trim((string) ($data['email'] ?? '')));
   if (!is_valid_email($email)) json_response(['error' => EMAIL_INVALID], 422);
   login_bremse_pruefen(null);
