@@ -4,8 +4,12 @@
 -- mehreren Krankheiten) an und ergänzt die Diät-Produkte (IDs 9 bis 22).
 -- Ältere Versionen dieses Updates werden automatisch nachgerüstet.
 -- Benutzer, Warenkörbe, Bestellungen und bisherige Produkte bleiben erhalten.
--- Import in phpMyAdmin: Haus-Symbol → Importieren → update_ernaehrungsplan.sql auswählen → Importieren.
--- Zweimal importieren schadet nicht (vorhandene Zeilen werden übersprungen).
+-- Läuft mit MySQL 8 (Workbench) und MariaDB (alwaysdata).
+-- MySQL Workbench: Datei öffnen → Blitz-Symbol.
+-- alwaysdata (phpMyAdmin): ohne die Zeile USE importieren (dort heisst die Datenbank <konto>_shop),
+-- links die Datenbank anklicken → Importieren → update_ernaehrungsplan.sql auswählen → Importieren.
+-- Zweimal importieren schadet nicht: Vorhandene Tabellen und Zeilen werden übersprungen,
+-- die Umbauten der alten Fassung laufen nur, wenn es das alte Teil noch gibt.
 -- (Bei einer neuen Installation reicht schema.sql, dort ist alles schon enthalten.)
 
 SET NAMES utf8mb4;
@@ -23,7 +27,18 @@ CREATE TABLE IF NOT EXISTS conditions (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 -- Erste Version dieses Updates hatte noch kein Symbol: Spalte nachrüsten.
-ALTER TABLE conditions ADD COLUMN IF NOT EXISTS icon VARCHAR(8) NOT NULL DEFAULT '' AFTER name;
+-- MySQL 8 kennt "ADD COLUMN IF NOT EXISTS" nicht (nur MariaDB). Darum zuerst in
+-- information_schema nachsehen und den Befehl nur bei Bedarf ausführen (wie update_admin.sql).
+-- Zeichensatz ausdrücklich utf8mb4: Die erste Fassung legte die Tabelle ohne Zeichensatz an
+-- (oft latin1), dort würden die Symbole sonst zu "?" oder MySQL 8 bricht ab.
+SET @fehlt = (SELECT COUNT(*) = 0 FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'conditions' AND COLUMN_NAME = 'icon');
+SET @sql = IF(@fehlt,
+  'ALTER TABLE conditions ADD COLUMN icon VARCHAR(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '''' AFTER name',
+  'SELECT ''Spalte conditions.icon ist schon vorhanden.'' AS hinweis');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 
 -- PLAN-SCHRITTE: conditions 1 : N plan_steps
 -- animal NULL = gilt für Hund und Katze, sonst nur für dieses Tier.
@@ -98,18 +113,32 @@ CREATE TABLE IF NOT EXISTS saved_plan_conditions (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 -- Ältere Version: saved_plans hatte eine Spalte condition_id (nur 1 Krankheit).
--- Vorhandene Pläne nach saved_plan_conditions kopieren, dann die Spalte entfernen.
-SET @old_column = (SELECT COUNT(*) FROM information_schema.COLUMNS
+-- Vorhandene Pläne nach saved_plan_conditions kopieren, dann Fremdschlüssel und Spalte entfernen
+-- (der Index idx_saved_plans_condition verschwindet mit der Spalte von selbst).
+-- Jeder Schritt läuft nur, wenn es das alte Teil noch gibt (MySQL 8 kennt "DROP … IF EXISTS" in ALTER TABLE nicht).
+-- DO 0 = tut nichts (ohne leere Ergebnis-Tabelle in Workbench/phpMyAdmin).
+SET @alte_spalte = (SELECT COUNT(*) > 0 FROM information_schema.COLUMNS
   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'saved_plans' AND COLUMN_NAME = 'condition_id');
-SET @copy_sql = IF(@old_column > 0,
+SET @alter_fk = (SELECT COUNT(*) > 0 FROM information_schema.TABLE_CONSTRAINTS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'saved_plans'
+    AND CONSTRAINT_TYPE = 'FOREIGN KEY' AND CONSTRAINT_NAME = 'fk_saved_plans_condition');
+
+SET @sql = IF(@alte_spalte,
   'INSERT IGNORE INTO saved_plan_conditions (plan_id, condition_id) SELECT plan_id, condition_id FROM saved_plans',
   'DO 0');
-PREPARE copy_stmt FROM @copy_sql;
-EXECUTE copy_stmt;
-DEALLOCATE PREPARE copy_stmt;
-ALTER TABLE saved_plans DROP FOREIGN KEY IF EXISTS fk_saved_plans_condition;
-ALTER TABLE saved_plans DROP INDEX IF EXISTS idx_saved_plans_condition;
-ALTER TABLE saved_plans DROP COLUMN IF EXISTS condition_id;
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+SET @sql = IF(@alter_fk, 'ALTER TABLE saved_plans DROP FOREIGN KEY fk_saved_plans_condition', 'DO 0');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+SET @sql = IF(@alte_spalte, 'ALTER TABLE saved_plans DROP COLUMN condition_id', 'DO 0');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 
 -- DIÄT-PRODUKTE: gleiches Format wie die übrigen Produkte, special = 'Diät'.
 INSERT IGNORE INTO products
