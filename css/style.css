@@ -1020,6 +1020,7 @@ dialog .btn {
 }
 
 #authMessage,
+#resetMessage,
 #checkoutMessage {
   font-size: 13px
 }
@@ -1790,6 +1791,17 @@ textarea {
   padding: 0 0 0 4px;
   color: var(--green);
   font-weight: bold;
+  text-decoration: underline
+}
+
+/* PASSWORT VERGESSEN: kleiner Link unter dem Passwort, rechtsbündig */
+.forgot-link {
+  display: block;
+  margin: -4px 0 12px auto;
+  background: none;
+  padding: 6px 0;
+  color: var(--green);
+  font-size: 14px;
   text-decoration: underline
 }
 

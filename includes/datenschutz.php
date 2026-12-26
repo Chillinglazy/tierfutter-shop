@@ -1,5 +1,5 @@
 <?php
-// Tierfutter-Shop – Datenschutz: Löschfristen für IP-Adressen (Login-Protokoll, Support).
+// Tierfutter-Shop – Datenschutz: Löschfristen für IP-Adressen (Login-Protokoll, Support) und abgelaufene Passwort-Links.
 // Wird von includes/config.php eingebunden (nur Konstanten und Funktionen, kein Ablauf).
 // Braucht aus config.php db_call()/USE_PROCEDURES und aus anmelde_bremse.php login_bremse_aufraeumen().
 
@@ -14,6 +14,7 @@ const SUPPORT_IP_AUFBEWAHRUNG_TAGE = 1;  // IP einer Support-Anfrage danach leer
 function privacy_cleanup(PDO $pdo): void {
   cleanup_step('Login-Protokoll', fn() => delete_old_logins($pdo));
   cleanup_step('Support-IP', fn() => clear_old_support_ips($pdo));
+  cleanup_step('Passwort-Links', fn() => delete_expired_resets($pdo));
   login_bremse_aufraeumen();
 }
 
@@ -42,6 +43,15 @@ function clear_old_support_ips(PDO $pdo): void {
   $pdo->prepare('UPDATE support_tickets SET ip_address = NULL
     WHERE ip_address IS NOT NULL AND created_at < NOW() - INTERVAL ? DAY')
     ->execute([SUPPORT_IP_AUFBEWAHRUNG_TAGE]);
+}
+
+// Abgelaufene Links von „Passwort vergessen“ löschen (gelten nur 60 Minuten).
+function delete_expired_resets(PDO $pdo): void {
+  if (USE_PROCEDURES) {
+    db_call($pdo, 'sp_passwort_reset_aufraeumen()');
+    return;
+  }
+  $pdo->exec('DELETE FROM password_resets WHERE expires_at < NOW()');
 }
 
 // Ein Aufräum-Schritt: DB-Fehler nur ins Log schreiben, damit Login und Support weiterlaufen.

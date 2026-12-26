@@ -12,6 +12,7 @@ config.local.php
 !update_utf8mb4.sql
 !update_support.sql
 !update_support_ungelesen.sql
+!update_passwort_vergessen.sql
 !procedures.sql
 
 # Logs und temporäre Dateien

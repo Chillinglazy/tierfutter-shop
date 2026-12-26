@@ -1,0 +1,132 @@
+"""Tests „Passwort vergessen“ (api/konto/passwort.php): Link anfordern, E-Mail lesen, neues Passwort setzen.
+Die Testserver schreiben E-Mails als Datei statt sie zu senden: in ihrer config.local.php steht
+const MAIL_TEST_DIR = '<ordner>'; denselben Ordner bekommen die Tests über TEST_MAIL_DIR.
+Ohne TEST_MAIL_DIR werden diese Tests übersprungen."""
+import os, re, time
+from pathlib import Path
+from hilfe import Api, PASSWORT, neue_email, neues_konto
+
+MAIL_DIR = os.environ.get('TEST_MAIL_DIR', '')
+NEUES_PASSWORT = 'neuesPasswort9'
+RESET_MAX_PRO_STUNDE = 3            # gleich wie in api/konto/passwort.php
+LINK = re.compile(r'(https?://\S+)/#passwort-neu=([a-f0-9]{64})')
+
+
+def mails_an(email):
+  """Alle Test-E-Mails an diese Adresse, älteste zuerst."""
+  return sorted(Path(MAIL_DIR).glob(f'*-{email}.txt')) if MAIL_DIR else []
+
+
+def link_aus_mail(email):
+  """(Basis-Adresse, Schlüssel) aus der neusten E-Mail an diese Adresse."""
+  dateien = mails_an(email)
+  assert dateien, f'keine E-Mail an {email}'
+  treffer = LINK.search(dateien[-1].read_text(encoding='utf-8'))
+  assert treffer, 'kein Link in der E-Mail'
+  return treffer.group(1), treffer.group(2)
+
+
+def anfordern(api, email):
+  return api('konto/passwort.php', {'action': 'anfordern', 'email': email})
+
+
+def konto_ohne_anmeldung(url):
+  """Frisches Konto anlegen, danach abgemeldet (wie jemand, der sein Passwort vergessen hat)."""
+  api = Api(url)
+  email = neues_konto(api)
+  api('konto/logout.php', {})
+  return email
+
+
+def test_passwort_vergessen_ganzer_ablauf(url, browser):
+  """Wie ein Mensch: Anmelden → „Passwort vergessen?“ → Link aus der E-Mail öffnen → neues Passwort →
+  Anmelden mit dem neuen Passwort. Der Schlüssel verschwindet sofort aus der Adresszeile."""
+  if not MAIL_DIR:
+    return
+  email = konto_ohne_anmeldung(url)
+  seite = browser.seite(url)
+  seite.click('#loginBtn')
+  seite.fill('#email', email)
+  seite.click('#forgotBtn')
+  assert seite.input_value('#resetEmail') == email, 'E-Mail wurde nicht übernommen'
+  seite.click('#resetSubmit')
+  seite.wait_for_function("document.getElementById('resetMessage').textContent.includes('Link')")
+  _, token = link_aus_mail(email)
+  seite.goto(url + '/#passwort-neu=' + token)
+  seite.wait_for_function("document.getElementById('resetTitle').textContent.includes('Neues Passwort')")
+  assert '#passwort-neu' not in seite.url, 'Schlüssel steht noch in der Adresszeile'
+  assert seite.locator('#resetEmailLabel').is_hidden()
+  seite.fill('#resetPassword', NEUES_PASSWORT)
+  seite.fill('#resetPassword2', NEUES_PASSWORT + 'x')
+  seite.click('#resetSubmit')
+  assert 'nicht gleich' in seite.inner_text('#resetMessage'), 'ungleiche Passwörter nicht bemerkt'
+  seite.fill('#resetPassword2', NEUES_PASSWORT)
+  seite.click('#resetSubmit')
+  seite.wait_for_selector('#auth[open]')
+  assert seite.input_value('#email') == email, 'E-Mail beim Anmelden nicht vorausgefüllt'
+  assert 'geändert' in seite.inner_text('#authMessage')
+  seite.fill('#password', NEUES_PASSWORT)
+  seite.click('#authSubmit')
+  seite.wait_for_selector('#account:not([hidden])')
+  assert not seite.js_fehler, seite.js_fehler
+
+
+def test_link_gilt_nur_einmal_und_altes_passwort_nicht_mehr(url, browser):
+  if not MAIL_DIR:
+    return
+  api = Api(url)
+  email = konto_ohne_anmeldung(url)
+  assert anfordern(api, email)[0] == 200
+  _, token = link_aus_mail(email)
+  daten = {'action': 'setzen', 'token': token, 'password': NEUES_PASSWORT}
+  assert api('konto/passwort.php', daten)[0] == 200
+  status, antwort = api('konto/passwort.php', {**daten, 'password': 'nochmalsAnders1'})
+  assert status == 400 and 'ungültig' in antwort['error'], f'Link zweimal nutzbar: {status} {antwort}'
+  assert api('konto/login.php', {'email': email, 'password': PASSWORT})[0] == 401, 'altes Passwort geht noch'
+  assert api('konto/login.php', {'email': email, 'password': NEUES_PASSWORT})[0] == 200
+
+
+def test_unbekannte_email_gleiche_antwort(url, browser):
+  """Die Antwort verrät nicht, ob es ein Konto gibt; an unbekannte Adressen geht keine E-Mail."""
+  if not MAIL_DIR:
+    return
+  api = Api(url)
+  bekannt = anfordern(api, konto_ohne_anmeldung(url))
+  unbekannt_email = neue_email()
+  unbekannt = anfordern(api, unbekannt_email)
+  assert bekannt == unbekannt, f'Antworten unterscheiden sich: {bekannt} / {unbekannt}'
+  assert not mails_an(unbekannt_email)
+
+
+def test_hoechstens_drei_links_pro_stunde(url, browser):
+  if not MAIL_DIR:
+    return
+  api = Api(url)
+  email = konto_ohne_anmeldung(url)
+  for _ in range(RESET_MAX_PRO_STUNDE + 2):
+    assert anfordern(api, email)[0] == 200
+  assert len(mails_an(email)) == RESET_MAX_PRO_STUNDE, f'{len(mails_an(email))} E-Mails statt {RESET_MAX_PRO_STUNDE}'
+
+
+def test_link_zeigt_auf_shop_nicht_auf_fremde_adresse(url, browser):
+  """Gefälschte Host-Kopfzeile: Der Link in der E-Mail zeigt trotzdem auf die eingestellte Shop-Adresse."""
+  if not MAIL_DIR:
+    return
+  email = konto_ohne_anmeldung(url)
+  Api(url)('konto/passwort.php', {'action': 'anfordern', 'email': email}, {'Host': 'boese.example.com'})
+  basis, _ = link_aus_mail(email)
+  assert 'boese' not in basis, f'Link zeigt auf {basis}'
+
+
+def test_falscher_schluessel_und_kurzes_passwort(url, browser):
+  if not MAIL_DIR:
+    return
+  api = Api(url)
+  for token in ('', 'abc', 'g' * 64, '0' * 64, '../' * 20):
+    status, antwort = api('konto/passwort.php', {'action': 'setzen', 'token': token, 'password': NEUES_PASSWORT})
+    assert status == 400, f'Schlüssel {token!r}: {status} {antwort}'
+  status, _ = api('konto/passwort.php', {'action': 'setzen', 'token': '0' * 64, 'password': 'kurz'})
+  assert status == 422
+
+
+TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]

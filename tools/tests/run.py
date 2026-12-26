@@ -18,6 +18,8 @@ Sicherheits-Tests für .htaccess (Sperren, Kopfzeilen, Wartungs-Vorschau) laufen
 TEST_APACHE_URL=http://127.0.0.1:<port> (Apache-Kopie auf derselben Test-DB, siehe test_sicherheit.py).
 Leerlauf-Abmeldung nur mit TEST_LEERLAUF_URL=http://127.0.0.1:<port> (Kopie auf derselben Test-DB mit
 define('SESSION_IDLE_SECONDS', 3) in ihrer config.local.php).
+„Passwort vergessen“ nur mit TEST_MAIL_DIR=<ordner> (alle Testkopien mit const MAIL_TEST_DIR = '<ordner>';
+in ihrer config.local.php, siehe test_passwort.py).
 Hinweis: Support erlaubt 5 neue Anfragen pro Stunde und IP; nach mehreren Läufen Test-DB neu aufsetzen.
 """
 import argparse, os, sys, time, traceback
@@ -25,7 +27,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from playwright.sync_api import sync_playwright  # noqa: E402
-import test_admin, test_datenschutz, test_fenster, test_laden, test_optik, test_shop, test_sicherheit, test_tempo  # noqa: E402
+import test_admin, test_datenschutz, test_fenster, test_laden, test_optik, test_passwort, test_shop, test_sicherheit, test_tempo  # noqa: E402
 from hilfe import Browser  # noqa: E402
 
 
@@ -37,7 +39,7 @@ def main():
   a = ap.parse_args()
 
   tests = (list(test_shop.TESTS) + list(test_fenster.TESTS) + list(test_optik.TESTS) + list(test_tempo.TESTS)
-           + list(test_laden.TESTS) + list(test_sicherheit.TESTS))
+           + list(test_laden.TESTS) + list(test_sicherheit.TESTS) + list(test_passwort.TESTS))
   if test_admin.ADMIN_EMAIL and test_admin.ADMIN_PASSWORT:
     tests += list(test_admin.TESTS) + list(test_datenschutz.TESTS)
   else:
