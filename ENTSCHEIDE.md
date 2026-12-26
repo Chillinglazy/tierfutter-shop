@@ -23,5 +23,6 @@ Technische Entscheide zum Shop selbst (Warenkorb, Löschregeln, Zahlung …) ste
 | 25.12.2026 | Daten-Sicherheit wird bei jeder grossen Prüfung mitgeprüft (Agent `sicherheits-pruefer`); gefundene Gefahren sichert Claude selbst ab | Kundendaten und Shop sollen gegen Angriffe geschützt sein |
 | 25.12.2026 | Löschfristen: Login-Protokoll (mit IP) nach 6 Monaten löschen, IP-Adresse von Support-Anfragen nach 1 Tag leeren | Datenschutz: IP nur so lange speichern wie nötig |
 | 25.12.2026 | Bei jeder neuen Arbeit prüfen die passenden Agenten (immer clean-code, dazu funktions-, optik-, tempo-, sicherheits-pruefer je nach Art), bevor „fertig“ gemeldet wird; kein Spaghetti-Code | Fehler früh finden, sauberer Code |
+| 26.12.2026 | „Passwort vergessen“ mit Einmal-Link per E-Mail (Ausnahme zu „keine E-Mails“ beim Support); Absender richtet Quang bei alwaysdata ein | so machen es echte Shops, Kunden helfen sich selbst |
 | 25.12.2026 | Upload-Paket geordnet: `1_naechstes-update/`, `2_neuinstallation/`, `3_schon-eingespielt/` | beim Hochladen sofort klar, was gilt |
 | 11.12.2026 | Projekt-Ordnung (STAND/ENTSCHEIDE/verlauf/archiv) nach Skill „projekt-start“; bestehende CLAUDE.md ergänzt statt ersetzt | effizient weiterarbeiten nach neuer Sitzung |

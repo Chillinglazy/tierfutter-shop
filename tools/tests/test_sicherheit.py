@@ -167,6 +167,7 @@ def test_sql_editor_nur_ein_call(url, browser):
     "CALL mysql.sp_x()",
     "CALL sp_faq_liste/**/()",
     "CALL sp_umsatz_pro_produkt(); CALL sp_faq_liste()",
+    "CALL sp_passwort_reset_einloesen('0000', 'klartext')",  # nur für die Website (würde Klartext speichern)
   ]
   for sql in boese:
     status, antwort = api('admin/sql_editor.php', {'sql': sql}, {'X-CSRF-Token': csrf})

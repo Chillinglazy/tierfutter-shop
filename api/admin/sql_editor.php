@@ -13,6 +13,8 @@
 //   sp_passwort_aendern(id, 'neues Passwort') → der Server macht aus dem Klartext zuerst den
 //     Hash (password_hash), sonst könnte sich der User nicht mehr einloggen.
 //   sp_rolle_aendern(id, 'kunde')              → sich selbst die Admin-Rolle wegnehmen geht nicht.
+//   sp_passwort_reset_einloesen(…)              → gesperrt: nur für „Passwort vergessen“ auf der Website
+//     (würde das Passwort sonst ungehasht speichern); Admins nehmen sp_passwort_aendern.
 require __DIR__ . '/../../includes/config.php';
 
 $adminId = require_admin($pdo);
@@ -174,11 +176,15 @@ foreach ($params as $i => $p) {
     $values[] = $arg['value'];
   }
 }
+$procKey = strtolower($proc['name']);
+if ($procKey === 'sp_passwort_reset_einloesen') {
+  sql_error('Diese Prozedur benutzt nur „Passwort vergessen“ auf der Website. Ein Passwort änderst du hier mit CALL sp_passwort_aendern(id, \'neues Passwort\').');
+}
+
 // PASSWORT ÄNDERN: Klartext prüfen (8–72 Zeichen wie bei der Registrierung) und hashen.
 // Ein fertiger bcrypt-Hash ($2y$…) wird unverändert übernommen.
 $message = null;
 $shownValues = $values;
-$procKey = strtolower($proc['name']);
 if ($procKey === 'sp_passwort_aendern' && !isset($args[0]['var']) && !isset($args[1]['var'])) {
   $userId = $args[0]['value'];
   $password = (string) $args[1]['value'];
