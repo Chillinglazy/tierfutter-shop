@@ -137,6 +137,93 @@ def test_falscher_schluessel_und_kurzes_passwort(url, browser):
   assert status == 422
 
 
+def link_im_browser_setzen(seite, token, passwort=NEUES_PASSWORT):
+  """Link aus der E-Mail in diesem Tab öffnen und zweimal dasselbe neue Passwort eintippen."""
+  seite.goto(seite.url.split('#')[0] + '#passwort-neu=' + token)
+  seite.wait_for_selector('#reset[open]')
+  seite.fill('#resetPassword', passwort)
+  seite.fill('#resetPassword2', passwort)
+  seite.click('#resetSubmit')
+
+
+def test_benutzter_link_bietet_neuen_link_an(url, browser):
+  """Link ein zweites Mal geöffnet (oder abgelaufen): Statt wieder „Passwort speichern“ (Knopf ohne
+  Wirkung) zeigt das Fenster gleich das Feld für einen neuen Link, mit Erklärung."""
+  if not MAIL_DIR:
+    return
+  api = Api(url)
+  email = konto_ohne_anmeldung(url)
+  anfordern(api, email)
+  _, token = link_aus_mail(email)
+  assert api('konto/passwort.php', {'action': 'setzen', 'token': token, 'password': NEUES_PASSWORT})[0] == 200
+  seite = browser.seite(url)
+  link_im_browser_setzen(seite, token, 'nochmalsAnders1')
+  seite.wait_for_function("document.getElementById('resetMessage').textContent.includes('ungültig')")
+  assert seite.is_visible('#resetEmailLabel'), 'kein Feld, um einen neuen Link anzufordern'
+  assert seite.is_hidden('#resetPasswordLabel'), 'Passwort-Felder stehen noch da'
+  assert 'Link' in seite.inner_text('#resetSubmit')
+  seite.fill('#resetEmail', email)
+  seite.click('#resetSubmit')
+  seite.wait_for_function("document.getElementById('resetMessage').textContent.includes('geschickt')")
+  assert not seite.js_fehler, seite.js_fehler
+
+
+def test_angemeldet_link_oeffnen_kein_anmeldefenster(url, browser):
+  """Wer schon angemeldet ist und den Link benutzt, bekommt eine Bestätigung statt ein Anmelde-Fenster."""
+  if not MAIL_DIR:
+    return
+  from hilfe import im_browser_registrieren, toast_text
+  seite = browser.seite(url)
+  email = im_browser_registrieren(seite)
+  anfordern(Api(url), email)
+  _, token = link_aus_mail(email)
+  link_im_browser_setzen(seite, token)
+  seite.wait_for_selector('#reset[open]', state='detached')
+  assert seite.is_hidden('#auth'), 'Anmelde-Fenster, obwohl schon angemeldet'
+  assert 'geändert' in toast_text(seite), 'keine Bestätigung'
+  assert seite.is_visible('#account')
+
+
+def test_zurueck_zum_anmelden_behaelt_email(url, browser):
+  seite = browser.seite(url)
+  seite.click('#loginBtn')
+  seite.click('#forgotBtn')
+  seite.fill('#resetEmail', 'anna@example.ch')
+  seite.click('#resetBack')
+  assert seite.input_value('#email') == 'anna@example.ch', 'E-Mail muss nochmals getippt werden'
+
+
+def test_ohne_email_versand_weg_zum_support(url, browser):
+  """E-Mail-Versand aus oder kaputt (503): Ein Knopf führt direkt zum Support-Formular, schon ausgefüllt."""
+  seite = browser.seite(url)
+  seite.route('**/api/konto/passwort.php', lambda r: r.fulfill(status=503, content_type='application/json',
+    body='{"error":"Passwort zurücksetzen ist gerade nicht möglich. Bitte schreib uns über den Support (Kategorie Konto)."}'))
+  seite.click('#loginBtn')
+  seite.click('#forgotBtn')
+  seite.fill('#resetEmail', 'anna@example.ch')
+  seite.click('#resetSubmit')
+  seite.wait_for_selector('#resetSupport:visible')
+  seite.click('#resetSupport')
+  assert seite.is_hidden('#reset'), 'Fenster bleibt offen'
+  assert seite.input_value('#spCategory') == 'Konto'
+  assert seite.input_value('#spEmail') == 'anna@example.ch'
+  seite.wait_for_timeout(600)
+  assert seite.evaluate("document.getElementById('supportForm').getBoundingClientRect().top < innerHeight"), \
+    'Support-Formular nicht im Blick'
+  seite.click('#loginBtn')
+  seite.click('#forgotBtn')
+  assert seite.is_hidden('#resetSupport'), 'Support-Knopf bleibt beim nächsten Öffnen stehen'
+
+
+def test_umlaut_passwort_meldung_erklaert_sich(url, browser):
+  """40 Umlaute sind 80 Bytes (bcrypt nimmt höchstens 72): Die Meldung darf nicht nur „8 bis 72 Zeichen“
+  sagen, sonst versteht niemand, warum 40 Zeichen zu lang sein sollen."""
+  status, antwort = Api(url)('konto/passwort.php', {'action': 'setzen', 'token': '0' * 64, 'password': 'ä' * 40})
+  assert status == 422 and 'Umlaute' in antwort['error'], f'{status} {antwort}'
+  status, antwort = Api(url)('konto/register.php', {'name': 'Test Kundin', 'email': neue_email(), 'password': 'ä' * 40})
+  assert status == 422 and 'Umlaute' in antwort['error'], f'Registrieren: {status} {antwort}'
+
+
 # ANGRIFFE (Sicherheits-Prüfung 26.12.2026)
 
 def test_name_des_kontos_nicht_in_der_email(url, browser):

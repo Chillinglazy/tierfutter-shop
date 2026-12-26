@@ -188,7 +188,7 @@ if ($procKey === 'sp_passwort_aendern' && !isset($args[0]['var']) && !isset($arg
   if ($userName === false) sql_error("Einen User mit der Nummer $userId gibt es nicht.");
   if (!preg_match('/^\$2[aby]\$\d\d\$[.\/A-Za-z0-9]{53}$/', $password)) {
     if (!is_valid_password($password)) {
-      sql_error('Das neue Passwort muss 8 bis 72 Zeichen lang sein.');
+      sql_error(PASSWORD_INVALID);
     }
     $values[1] = password_hash($password, PASSWORD_DEFAULT);
     $message = "Neues Passwort für $userName (User $userId) gespeichert, als Hash. Der Login klappt sofort mit dem neuen Passwort.";
