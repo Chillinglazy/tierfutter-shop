@@ -88,6 +88,7 @@ function start_session(): void {
   ]);
   session_start();
   end_idle_session();
+  vorschau_an_sitzung_binden();
 }
 
 // Angemeldet und länger als SESSION_IDLE_SECONDS keine Anfrage → abmelden (Daten der Session leeren,
@@ -99,8 +100,7 @@ function end_idle_session(): void {
   if (time() - $last > SESSION_IDLE_SECONDS) {
     $_SESSION = [];
     session_regenerate_id(true);
-    vorschau_entziehen(); // auch die Wartungs-Vorschau dieses Browsers
-    return;
+    return; // die Wartungs-Vorschau entzieht danach vorschau_an_sitzung_binden()
   }
   $_SESSION['last_activity'] = time();
 }
