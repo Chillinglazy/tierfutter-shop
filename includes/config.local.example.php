@@ -15,8 +15,8 @@ const DB_PASS = 'PASSWORT_EINTRAGEN';
 // false = Notlösung ohne Prozeduren (Prepared Statements direkt in PHP).
 const DB_PROCEDURES = true;
 
-// PASSWORT VERGESSEN: Absender der E-Mails. Bei alwaysdata eine Adresse der eigenen Domain
-// (Panel → Emails). Fehlt die Zeile, ist „Passwort vergessen“ ausgeschaltet (Hinweis auf den Support).
-const MAIL_FROM = 'Tierfutter-Shop <shop@KONTO.alwaysdata.net>';
+// PASSWORT VERGESSEN: Absender der E-Mails, eine Adresse aus dem alwaysdata-Panel (Emails → Addresses),
+// z. B. die vorhandene KONTO@alwaysdata.net. Fehlt die Zeile, ist „Passwort vergessen“ ausgeschaltet.
+const MAIL_FROM = 'Tierfutter-Shop <KONTO@alwaysdata.net>';
 // Adresse des Shops für den Link in der E-Mail (nur ändern, wenn die Website woanders liegt).
 // const SITE_URL = 'https://tierfutter-shop.alwaysdata.net';
