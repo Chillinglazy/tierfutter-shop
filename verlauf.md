@@ -1,5 +1,8 @@
 # Tierfutter-Shop – Verlauf
 
+## Nachtrag 26.12.2026 (3) – Update online
+Quang: „ok hochgeladen und getestet, alles funktioniert“. Update `2026-12-26-abmeldung-datenschutz` (14 Dateien, 3 neue in `includes/`, keine SQL) läuft online. Ordner nach `3_schon-eingespielt/`. Skill projekt-start mit Spaghetti-Teil von Quang auf claude.ai hochgeladen.
+
 ## Nachtrag 26.12.2026 (2) – Drei Vorschläge der Agenten
 Quang: „ja, setz alle drei Punkte um“. (1) Wartungs-Vorschau: `vorschau_entziehen()` beim Shop-Abmelden; sicherheits-pruefer fand dazu: Admin-Abmelden in admin.html (`admin_login.php` logout) entzog nichts → repariert; ohne Sitzung blieb der Schlüssel einen Tag → `vorschau_an_sitzung_binden()` in `start_session()`, Cookie ohne Ablaufdatum. (2) Hosting-Absatz in `datenschutz.html` (alwaysdata, Paris, Zugriffsprotokolle; Dauer legt alwaysdata fest – kein unbelegter Verweis), Cookie-Satz angepasst. (3) `config.php` 409 → ~290 Zeilen, Bausteine `includes/anmelde_bremse.php`, `includes/datenschutz.php`, `includes/wartung_vorschau.php` (immer geladen, Begründung im Kommentar; clean-code: Kopf mit Abhängigkeiten, Ladereihenfolge, `vorschau_cookie_loeschen()`, Parameter entfernt). optik-pruefer: Absatz passt in 8 Grössen; Fokus nach Abmelden jetzt auf „Anmelden“ (Test). Neue Tests: Abmelden/Admin-Abmelden/Leerlauf entziehen Vorschau, Vorschau nur mit Admin-Sitzung, falsches Cookie löscht nichts. 134 grün. Update-Ordner `2026-12-26-abmeldung-datenschutz` (enthält auch die Leerlauf-Abmeldung).
 
