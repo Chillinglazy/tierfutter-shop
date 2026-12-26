@@ -1,5 +1,5 @@
 <?php
-// LOGOUT: Session-Daten, Session-Cookie und Session löschen.
+// LOGOUT: Session-Daten, Session-Cookie und Session löschen, dazu die Wartungs-Vorschau dieses Browsers.
 require __DIR__ . '/../../includes/config.php';
 
 read_json_post();
@@ -14,5 +14,6 @@ setcookie(session_name(), '', [
   'samesite' => 'Strict',
 ]);
 session_destroy();
+vorschau_entziehen();
 
 json_response(['ok' => true]);

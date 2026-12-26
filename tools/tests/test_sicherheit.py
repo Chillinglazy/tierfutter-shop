@@ -286,4 +286,32 @@ def test_apache_wartung_nicht_mit_eigenem_cookie_umgehen(url, browser):
   assert status == 200, f'Nach der Wartung nicht erreichbar: {status}'
 
 
+def vorschau_wert(api):
+  """Wert des Vorschau-Cookies im Cookie-Speicher dieser Api (leer = keins)."""
+  speicher = next(h for h in api.opener.handlers if hasattr(h, 'cookiejar')).cookiejar
+  return next((c.value for c in speicher if c.name == 'tf_vorschau'), '')
+
+
+def test_apache_abmelden_entzieht_wartungs_vorschau(url, browser):
+  """Admin meldet sich während der Wartung ab: Sein altes Vorschau-Cookie zeigt den Shop nicht mehr
+  (geteiltes Gerät: die nächste Person soll nicht hineinkommen)."""
+  if not APACHE or not ADMIN_EMAIL:
+    return
+  admin, _ = admin_api(APACHE)
+  csrf = admin('admin/wartung.php')[1]['csrf']
+  assert admin('admin/wartung.php', {'action': 'an'}, {'X-CSRF-Token': csrf})[1]['aktiv']
+  try:
+    alt = vorschau_wert(admin)
+    assert len(alt) == 64, 'Admin hat kein Vorschau-Cookie'
+    assert roh(APACHE + '/', header={'Cookie': 'tf_vorschau=' + alt})[0] == 200
+    assert admin('konto/logout.php', {})[0] == 200
+    status, _, _ = roh(APACHE + '/', header={'Cookie': 'tf_vorschau=' + alt})
+    assert status == 503, f'altes Vorschau-Cookie zeigt den Shop nach dem Abmelden noch: {status}'
+  finally:
+    admin, _ = admin_api(APACHE)
+    csrf = admin('admin/wartung.php')[1]['csrf']
+    assert not admin('admin/wartung.php', {'action': 'aus'}, {'X-CSRF-Token': csrf})[1]['aktiv']
+
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]

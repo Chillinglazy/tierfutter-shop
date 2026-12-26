@@ -41,7 +41,12 @@ define('USE_PROCEDURES', defined('DB_PROCEDURES') && DB_PROCEDURES === true);
 // config.local.php darf den Wert überschreiben (nur für Tests, z. B. 3 Sekunden), darum erst nach dem require.
 if (!defined('SESSION_IDLE_SECONDS')) define('SESSION_IDLE_SECONDS', 30 * 60);
 
-// START der Anfrage, Reihenfolge oben: JSON-Kopfzeilen → config.local.php → Datenbank → Session.
+// BAUSTEINE (nur Konstanten und Funktionen, gesperrt per includes/.htaccess):
+require __DIR__ . '/wartung_vorschau.php'; // Vorschau-Schlüssel der Wartung (auch beim Abmelden entziehen)
+require __DIR__ . '/datenschutz.php';      // Löschfristen für IP-Adressen
+require __DIR__ . '/anmelde_bremse.php';   // Schutz vor Passwort-Raten
+
+// START der Anfrage, Reihenfolge oben: JSON-Kopfzeilen → config.local.php → Datenbank → Bausteine → Session.
 // Alles darunter sind nur Konstanten und Funktionen.
 start_session();
 
@@ -94,6 +99,7 @@ function end_idle_session(): void {
   if (time() - $last > SESSION_IDLE_SECONDS) {
     $_SESSION = [];
     session_regenerate_id(true);
+    vorschau_entziehen(); // auch die Wartungs-Vorschau dieses Browsers
     return;
   }
   $_SESSION['last_activity'] = time();
@@ -220,56 +226,6 @@ function ensure_cart_and_log_login(PDO $pdo, int $userId): void {
   $pdo->prepare('INSERT INTO login_log (user_id, ip_address) VALUES (?, ?)')->execute([$userId, $ip]);
 }
 
-// DATENSCHUTZ-FRISTEN (stehen auch in datenschutz.html): IP-Adressen nur so lange wie nötig.
-const LOGIN_LOG_AUFBEWAHRUNG_MONATE = 6; // Login-Protokoll (Zeitpunkt + IP) danach löschen
-const SUPPORT_IP_AUFBEWAHRUNG_TAGE = 1;  // IP einer Support-Anfrage danach leeren (Spam-Grenze braucht nur 1 Stunde)
-
-// Alte Login-Einträge löschen, alte Support-IPs leeren, abgelaufene Zähler der Anmelde-Bremse löschen. Aufrufer:
-// log_in(), neue Support-Anfrage (api/support/tickets.php), Admin-Liste der Support-Anfragen (api/admin/support.php)
-// und einmal pro Besuch privacy_cleanup_once_per_visit() (api/konto/session.php).
-// Fehler (z. B. Prozedur online noch nicht eingespielt) landen nur im Log: Login und Support laufen weiter.
-function privacy_cleanup(PDO $pdo): void {
-  cleanup_step('Login-Protokoll', fn() => delete_old_logins($pdo));
-  cleanup_step('Support-IP', fn() => clear_old_support_ips($pdo));
-  login_bremse_aufraeumen(login_bremse_ordner());
-}
-
-// Damit die Fristen auch greifen, wenn wochenlang niemand sich anmeldet (nur Gäste):
-// einmal pro Browser-Sitzung beim Laden der Seite (api/konto/session.php) aufräumen.
-function privacy_cleanup_once_per_visit(PDO $pdo): void {
-  if (!empty($_SESSION['privacy_cleanup_done'])) return;
-  $_SESSION['privacy_cleanup_done'] = true;
-  privacy_cleanup($pdo);
-}
-
-function delete_old_logins(PDO $pdo): void {
-  if (USE_PROCEDURES) {
-    db_call($pdo, 'sp_login_log_aufraeumen(?)', [LOGIN_LOG_AUFBEWAHRUNG_MONATE]);
-    return;
-  }
-  $pdo->prepare('DELETE FROM login_log WHERE login_at < NOW() - INTERVAL ? MONTH')
-    ->execute([LOGIN_LOG_AUFBEWAHRUNG_MONATE]);
-}
-
-function clear_old_support_ips(PDO $pdo): void {
-  if (USE_PROCEDURES) {
-    db_call($pdo, 'sp_support_ip_leeren(?)', [SUPPORT_IP_AUFBEWAHRUNG_TAGE]);
-    return;
-  }
-  $pdo->prepare('UPDATE support_tickets SET ip_address = NULL
-    WHERE ip_address IS NOT NULL AND created_at < NOW() - INTERVAL ? DAY')
-    ->execute([SUPPORT_IP_AUFBEWAHRUNG_TAGE]);
-}
-
-// Ein Aufräum-Schritt: DB-Fehler nur ins Log schreiben, damit Login und Support weiterlaufen.
-function cleanup_step(string $label, callable $step): void {
-  try {
-    $step();
-  } catch (PDOException $e) {
-    error_log("Datenschutz-Aufräumen ($label) fehlgeschlagen: " . $e->getMessage());
-  }
-}
-
 // USER zur E-Mail suchen (Login, Admin-Login, Registrierung). false = nicht gefunden.
 function find_user(PDO $pdo, string $email): array|false {
   if (USE_PROCEDURES) {
@@ -285,91 +241,6 @@ function find_user(PDO $pdo, string $email): array|false {
 const DUMMY_PASSWORD_HASH = '$2y$10$sF.RRinyNcEd.JIu7Q9UjuQjQC6WoWjg1zK82ZKtfGpc7kzGo6QwS';
 function password_matches(array|false $user, string $password): bool {
   return password_verify($password, $user['password_hash'] ?? DUMMY_PASSWORD_HASH) && $user;
-}
-
-// ANMELDE-BREMSE (Schutz vor Passwort-Raten): Nach zu vielen falschen Passwörtern ist die Anmeldung
-// für eine Weile gesperrt – pro E-Mail-Adresse (Raten eines Kontos) und pro IP-Adresse (viele Konten).
-// Gilt für Shop-Login und Admin-Login; die Registrierung prüft nur die IP-Sperre (E-Mail-Suche).
-// Gespeichert werden nur Zeitpunkte, in Dateien im Temp-Ordner des Servers; der Dateiname ist ein
-// HMAC aus IP bzw. E-Mail (nicht zurückrechenbar). Nach LOGIN_SPERRE_SEKUNDEN zählen die Versuche nicht mehr.
-// AUSFALL: Kann der Server nicht schreiben, wird nur nicht gebremst (Fehler im Log), die Anmeldung geht.
-const LOGIN_MAX_FEHLER_EMAIL = 10; // falsche Passwörter pro E-Mail-Adresse im Zeitfenster
-const LOGIN_MAX_FEHLER_IP = 100;   // falsche Passwörter pro IP-Adresse (hoch: in einer Schule teilen sich viele Geräte eine IP)
-const LOGIN_SPERRE_SEKUNDEN = 900; // Zeitfenster und Sperrdauer: 15 Minuten
-
-// Ordner für die Zähler (eigener Name pro Website-Ordner, nur für den Besitzer lesbar).
-// Temp-Ordner des Servers, sonst der Ordner der Sessions. Einmal pro Anfrage gesucht (static).
-function login_bremse_ordner(): string {
-  static $gefunden = null;
-  return $gefunden ??= login_bremse_ordner_suchen();
-}
-
-function login_bremse_ordner_suchen(): string {
-  $name = '/tierfutter-anmeldung-' . substr(hash('sha256', __DIR__), 0, 12);
-  foreach ([sys_get_temp_dir(), session_save_path()] as $basis) {
-    $ordner = rtrim((string) $basis, '/\\') . $name;
-    if ($basis !== '' && (is_dir($ordner) || @mkdir($ordner, 0700, true))) return $ordner;
-  }
-  error_log('Anmelde-Bremse: kein beschreibbarer Ordner gefunden');
-  return sys_get_temp_dir() . $name;
-}
-
-function login_bremse_datei(string $art, string $wert): string {
-  return login_bremse_ordner() . '/' . hash_hmac('sha256', $art . '|' . $wert, DB_NAME . '|' . DB_PASS);
-}
-
-// Zeitpunkte der Fehlversuche im Zeitfenster (ältere fallen weg)
-function login_fehler_lesen(string $datei): array {
-  $text = is_file($datei) ? @file_get_contents($datei) : '';
-  $grenze = time() - LOGIN_SPERRE_SEKUNDEN;
-  return array_values(array_filter(array_map('intval', explode(',', (string) $text)), fn($t) => $t > $grenze));
-}
-
-// Zähler-Dateien mit ihrer Grenze: IP-Adresse und (wenn angegeben) E-Mail-Adresse
-function login_bremse_dateien(?string $email): array {
-  $dateien = [[login_bremse_datei('ip', $_SERVER['REMOTE_ADDR'] ?? ''), LOGIN_MAX_FEHLER_IP]];
-  if ($email !== null) $dateien[] = [login_bremse_datei('email', $email), LOGIN_MAX_FEHLER_EMAIL];
-  return $dateien;
-}
-
-// Gesperrt? Dann 429 mit Wartezeit senden. $email = null prüft nur die IP-Adresse (Registrierung).
-function login_bremse_pruefen(?string $email): void {
-  foreach (login_bremse_dateien($email) as [$datei, $max]) {
-    $fehler = login_fehler_lesen($datei);
-    if (count($fehler) >= $max) {
-      sort($fehler);
-      $frei = $fehler[count($fehler) - $max] + LOGIN_SPERRE_SEKUNDEN; // dann ist wieder ein Versuch frei
-      $minuten = max(1, (int) ceil(($frei - time()) / 60));
-      json_response(['error' => "Zu viele falsche Anmeldeversuche. Bitte in $minuten Minuten erneut versuchen."], 429);
-    }
-  }
-}
-
-// Fehlversuch zählen. $email = null zählt nur für die IP-Adresse (Registrierung mit vergebener E-Mail).
-function login_fehler_merken(?string $email): void {
-  foreach (login_bremse_dateien($email) as [$datei]) {
-    $fehler = login_fehler_lesen($datei);
-    $fehler[] = time();
-    if (@file_put_contents($datei, implode(',', $fehler), LOCK_EX) === false) {
-      error_log('Anmelde-Bremse: Datei nicht schreibbar: ' . $datei);
-    }
-  }
-  if (random_int(1, LOGIN_AUFRAEUMEN_JEDES) === 1) login_bremse_aufraeumen(login_bremse_ordner());
-}
-
-// DATENSPARSAMKEIT: abgelaufene Zähler-Dateien löschen (bei etwa jedem LOGIN_AUFRAEUMEN_JEDES-ten Fehlversuch
-// und bei privacy_cleanup(), damit sie auch ohne weitere Fehlversuche verschwinden).
-const LOGIN_AUFRAEUMEN_JEDES = 20;
-function login_bremse_aufraeumen(string $ordner): void {
-  foreach (glob($ordner . '/*') ?: [] as $datei) {
-    if (@filemtime($datei) < time() - LOGIN_SPERRE_SEKUNDEN) @unlink($datei);
-  }
-}
-
-// Richtiges Passwort: Fehlversuche dieser E-Mail-Adresse vergessen (die IP-Zählung bleibt).
-function login_fehler_vergessen(string $email): void {
-  $datei = login_bremse_datei('email', $email);
-  if (is_file($datei)) @unlink($datei);
 }
 
 // ADMIN: Rolle bei jeder Anfrage frisch aus der Datenbank lesen (Änderungen gelten sofort).
