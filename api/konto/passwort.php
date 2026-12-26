@@ -80,7 +80,7 @@ function request_reset(PDO $pdo, array $data): never {
   if ($user && reset_count_last_hour($pdo, (int) $user['user_id']) < RESET_MAX_PRO_STUNDE) {
     $token = create_reset($pdo, (int) $user['user_id']);
     if (!send_mail($email, 'Neues Passwort für den Tierfutter-Shop', reset_mail_text($user['name'], $token))) {
-      json_response(['error' => 'Die E-Mail konnte gerade nicht gesendet werden. Bitte versuche es später nochmals.'], 503);
+      json_response(['error' => 'Die E-Mail konnte gerade nicht gesendet werden. Bitte versuche es später nochmals oder schreib uns über den Support (Kategorie Konto).'], 503);
     }
   }
   json_response(['ok' => true, 'message' => RESET_GESENDET]);
@@ -92,7 +92,7 @@ function set_new_password(PDO $pdo, array $data): never {
   $password = (string) ($data['password'] ?? '');
   login_bremse_pruefen(null);
   if (!is_valid_password($password)) {
-    json_response(['error' => 'Das Passwort muss 8 bis 72 Zeichen lang sein.'], 422);
+    json_response(['error' => PASSWORD_INVALID], 422);
   }
   $user = preg_match(RESET_TOKEN_MUSTER, $token)
     ? redeem_reset($pdo, $token, password_hash($password, PASSWORD_DEFAULT))

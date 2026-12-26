@@ -150,9 +150,11 @@ function cart_lines(mixed $items): array {
 const NAME_MAX_LENGTH = 100;   // users.name, support_tickets.name
 const EMAIL_MAX_LENGTH = 255;  // users.email, orders.email, support_tickets.email
 const EMAIL_INVALID = 'Bitte eine gültige E-Mail-Adresse eingeben.';
-// PASSWORT (Registrierung, SQL-Editor): password_hash (bcrypt) berücksichtigt nur die ersten 72 Bytes.
+// PASSWORT (Registrierung, Passwort vergessen, SQL-Editor): password_hash (bcrypt) berücksichtigt nur die
+// ersten 72 Bytes. Darum zählt die Länge in Bytes: Umlaute (ä, é …) brauchen zwei, das sagt auch die Meldung.
 const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_LENGTH = 72;
+const PASSWORD_INVALID = 'Das Passwort muss 8 bis 72 Zeichen lang sein (Umlaute wie ä zählen doppelt).';
 
 function is_valid_password(string $password): bool {
   return strlen($password) >= PASSWORD_MIN_LENGTH && strlen($password) <= PASSWORD_MAX_LENGTH;
