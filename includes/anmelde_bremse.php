@@ -92,11 +92,26 @@ function bremse_zaehlen(string $art, string $wert, int $max, string $meldung): v
 
 // DATENSPARSAMKEIT: abgelaufene Zähler-Dateien löschen (bei etwa jedem LOGIN_AUFRAEUMEN_JEDES-ten Fehlversuch
 // und bei privacy_cleanup(), damit sie auch ohne weitere Fehlversuche verschwinden).
+// TEMPO: Das Durchsehen kostet pro Datei eine Abfrage beim Dateisystem (bei einem Angriff mit vielen IP-Adressen
+// Tausende Dateien, gemessen 20 000 Dateien ≈ 5 s). Darum höchstens einmal pro LOGIN_AUFRAEUMEN_PAUSE_SEKUNDEN für
+// alle Besucher zusammen; die Marken-Datei merkt sich den letzten Durchgang. Abgelaufene Zeitpunkte zählen ohnehin
+// nicht mehr (login_fehler_lesen), die Datei verschwindet so spätestens eine Minute später.
 const LOGIN_AUFRAEUMEN_JEDES = 20;
+const LOGIN_AUFRAEUMEN_PAUSE_SEKUNDEN = 60;
+const LOGIN_AUFRAEUMEN_MARKE = 'zuletzt-aufgeraeumt'; // kein HMAC-Name, fällt nie mit einem Zähler zusammen
 function login_bremse_aufraeumen(): void {
+  if (!login_bremse_aufraeumen_faellig()) return;
   foreach (glob(login_bremse_ordner() . '/*') ?: [] as $datei) {
     if (@filemtime($datei) < time() - LOGIN_SPERRE_SEKUNDEN) @unlink($datei);
   }
+}
+
+// Letzter Durchgang länger als LOGIN_AUFRAEUMEN_PAUSE_SEKUNDEN her? Dann jetzt (Marke neu setzen).
+function login_bremse_aufraeumen_faellig(): bool {
+  $marke = login_bremse_ordner() . '/' . LOGIN_AUFRAEUMEN_MARKE;
+  if (is_file($marke) && @filemtime($marke) > time() - LOGIN_AUFRAEUMEN_PAUSE_SEKUNDEN) return false;
+  @touch($marke);
+  return true;
 }
 
 // Richtiges Passwort: Fehlversuche dieser E-Mail-Adresse vergessen (die IP-Zählung bleibt).

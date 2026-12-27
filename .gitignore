@@ -13,6 +13,7 @@ config.local.php
 !update_support.sql
 !update_support_ungelesen.sql
 !update_passwort_vergessen.sql
+!update_login_log_index.sql
 !procedures.sql
 
 # Logs und temporäre Dateien

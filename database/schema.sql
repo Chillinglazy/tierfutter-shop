@@ -55,6 +55,7 @@ CREATE TABLE login_log (
   ip_address VARCHAR(45)  NULL, -- 45 Zeichen reichen auch für IPv6
   PRIMARY KEY (log_id),
   KEY idx_login_log_user (user_id),
+  KEY idx_login_log_at (login_at), -- Löschfrist: alte Einträge finden, ohne die ganze Tabelle zu lesen
   CONSTRAINT fk_login_log_user FOREIGN KEY (user_id)
     REFERENCES users (user_id) ON DELETE CASCADE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
