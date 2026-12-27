@@ -72,4 +72,37 @@ def test_session_parallel_zu_produkten(url, browser):
   assert not seite.js_fehler, seite.js_fehler
 
 
+def test_tippen_baut_karten_nur_bei_neuer_auswahl(url, browser):
+  """Gewicht tippen: Bleibt die Auswahl gleich (z. B. '1' → '12' → '12.5'), werden die Karten nicht neu
+  gebaut (sonst ruckelt das Tippen auf schwachen Handys und die Karten blenden bei jeder Taste neu ein).
+  Ändert sich die Auswahl, stimmen Karten und Anzahl."""
+  seite = browser.seite(url)
+  seite.evaluate("""() => { window.__neu = 0; new MutationObserver(l => { window.__neu += l.length })
+    .observe(document.getElementById('products'), { childList: true }) }""")
+  gleich = seite.evaluate("""() => { const passt = w => products.filter(p => w >= p.weight_min && w <= p.weight_max).map(p => p.product_id).join();
+    return passt(1) === passt(12) && passt(12) === passt(12.5) && passt(12.5) === products.map(p => p.product_id).join() }""")
+  seite.click('#weight')
+  seite.keyboard.type('12.5')
+  seite.wait_for_timeout(300)
+  if gleich:  # Test-DB: Gewicht 1, 12 und 12.5 passt zu allen Produkten
+    assert seite.evaluate('__neu') == 0, f"Karten {seite.evaluate('__neu')}-mal neu gebaut, obwohl die Auswahl gleich blieb"
+  erwartet = seite.evaluate('products.filter(p => 12.5 >= p.weight_min && 12.5 <= p.weight_max).length')
+  assert seite.locator('#products .card').count() == erwartet
+  # Auswahl ändert sich: Karten und Anzahl passen sich an
+  seite.fill('#weight', '50')
+  seite.wait_for_timeout(300)
+  erwartet = seite.evaluate('products.filter(p => 50 >= p.weight_min && 50 <= p.weight_max).map(p => String(p.product_id))')
+  ids = seite.eval_on_selector_all('#products .card', 'els => els.map(e => e.dataset.productId)')
+  assert ids == erwartet, f'falsche Karten nach Gewicht 50: {ids}'
+  assert seite.text_content('#resultCount') == f'{len(erwartet)} Produkte'
+  # unmögliche Eingabe: leere Liste mit passender Erklärung, danach wieder alles
+  seite.fill('#weight', '-5')
+  seite.wait_for_timeout(300)
+  assert 'Gewicht über 0 kg' in seite.text_content('#products .empty')
+  seite.fill('#weight', '')
+  seite.wait_for_timeout(300)
+  assert seite.locator('#products .card').count() == seite.evaluate('products.length')
+  assert not seite.js_fehler, seite.js_fehler
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
