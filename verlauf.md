@@ -1,5 +1,8 @@
 # Tierfutter-Shop – Verlauf
 
+## 27.12.2026 (4) – Zweite Support-Grenze
+Quang: „Ja baue bitte die zweite Grenze ein um Ab sturz und Ausnutzung zu vermeiden.“ Alle Konten eines Anschlusses senden zusammen höchstens 50 neue Anfragen in 15 Minuten. sicherheits-pruefer: Absturz der Liste „Meine Support-Anfragen“ bei sehr vielen Nachrichten und gleichzeitige Antworten repariert; clean-code: Ablauf der Grenzen nummeriert, Testbausteine zusammengelegt. 248 Tests grün. Kommt mit dem Upload-Ordner `2026-12-27-neugestaltung`.
+
 ## 27.12.2026 (3) – Support-Grenze und Registrierungs-Grenze
 Quang: „ja bitte die Grenze neubauen“. Angemeldete zählen beim Support nur noch pro Konto, Gäste pro IP; neu höchstens 50 Registrierungen pro IP in 15 Minuten. Geprüft von sicherheits-pruefer (Lücken bei gleichzeitigen Anfragen und IPv6 geschlossen, IP bei Angemeldeten nicht mehr gespeichert, Datenschutzerklärung ergänzt) und clean-code (Prozedur mit Index, Test-Helfer). 242 Tests grün. Kommt mit dem Upload-Ordner `2026-12-27-neugestaltung`.
 
