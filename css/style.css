@@ -49,7 +49,9 @@
   --danger: #a33a26;
   --danger-soft: #f8ece8;
   /* Orange der Katze im Logo, nur für den Hinweis „neue Support-Antwort“ */
-  --accent: #c25a1e;
+  /* etwas dunkler als das Logo-Orange: weisse 12-px-Zahl darauf (Zähler, Schild „neu“) braucht 4.5:1,
+     #c25a1e hatte nur 4.4:1 (Optik-Prüfer 27.12.2026) */
+  --accent: #b4521b;
   /* Status „in Bearbeitung“ bei Support-Anfragen */
   --progress: #2d5679;
   /* Platzhalter in leeren Feldern (3.8:1 auf Weiss, heller als --muted) */
@@ -349,7 +351,7 @@ header {
   padding: 14px var(--gutter);
   display: flex;
   align-items: center;
-  gap: 32px
+  gap: 24px
 }
 
 /* agb/datenschutz/admin: Kopf ohne .site-head, darum Linie direkt am Kopf */
@@ -391,11 +393,14 @@ header nav {
   flex: 1;
   display: flex;
   justify-content: center;
-  gap: 28px;
+  gap: 24px;
   font-size: 15px
 }
 
+/* Optik-Prüfer 27.12.2026: als Gast mit dreistelliger Warenkorb-Zahl brach „Futter finden“ in zwei Zeilen
+   (auch bei 1920 px, weil die Seite max. 1200 px breit ist) → Links nie umbrechen, Abstände 24 statt 28/32 px */
 header nav a {
+  white-space: nowrap;
   padding: 8px 0;
   text-decoration: underline;
   text-decoration-color: transparent;
@@ -679,11 +684,16 @@ main {
   margin-bottom: 16px;
   padding: 0;
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 12px;
+  gap: 12px;
   font-size: 18px;
   font-weight: 600
+}
+
+/* Frage und Hinweis fliessen als Text neben der Zahl. Optik-Prüfer 27.12.2026: mit flex-wrap rutschte die
+   lange Frage auf schmalen Handys unter die Zahl, „2“ stand allein in einer Zeile. */
+.step-title {
+  min-width: 0
 }
 
 .plan-box legend + * {
@@ -699,6 +709,8 @@ main {
 }
 
 .legend-hint {
+  margin-left: .35em;
+  white-space: nowrap;
   font-size: 14px;
   font-weight: 400;
   color: var(--muted)
@@ -951,8 +963,13 @@ label.choice {
   flex: 1
 }
 
+/* „Passt zu“ direkt unter der Beschreibung (deren 16 px Abstand nach unten gilt dann für diese Zeile) */
+.desc:has(+ .fits) {
+  margin-bottom: 0
+}
+
 .fits {
-  padding: 0 20px 16px;
+  margin: 6px 0 16px;
   font-size: 13px;
   color: var(--muted)
 }
@@ -1983,8 +2000,9 @@ dialog[open]::backdrop {
 }
 
 /* ---------- RESPONSIVE ---------- */
-/* Kopf: unter 1100 px rutscht die Navigation in eine zweite Zeile */
-@media (max-width: 1099px) {
+/* Kopf: unter 1180 px rutscht die Navigation in eine zweite Zeile (darüber passt alles in eine Zeile,
+   auch mit Konto-Namen und dreistelliger Warenkorb-Zahl; Optik-Prüfer 27.12.2026, vorher 1100 px) */
+@media (max-width: 1179px) {
   :root {
     --head-h: 124px
   }
@@ -1999,6 +2017,56 @@ dialog[open]::backdrop {
     flex-basis: 100%;
     justify-content: flex-start;
     gap: 24px
+  }
+}
+
+/* Handy/kleines Fenster quer (wenig Höhe): der feste Kopf mit zwei Zeilen nahm 115 von 390 px (fast ein Drittel).
+   Darum eine Zeile: Navigation als Wisch-Leiste zwischen Logo und Knöpfen, Knöpfe nur mit Symbol wie am Handy
+   (Optik-Prüfer 27.12.2026). */
+@media (max-width: 1179px) and (max-height: 500px) {
+  :root {
+    --head-h: 72px
+  }
+
+  header {
+    flex-wrap: nowrap;
+    gap: 20px;
+    padding-block: 8px
+  }
+
+  header nav {
+    order: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(90deg, #000 85%, transparent)
+  }
+
+  header nav::-webkit-scrollbar {
+    display: none
+  }
+
+  header nav a:focus-visible {
+    outline-offset: -2px
+  }
+
+  /* Logo und Knöpfe behalten ihre Breite, nur die Navigation wird schmaler (und wischbar) */
+  .brand,
+  .actions {
+    flex-shrink: 0
+  }
+
+  .actions {
+    margin-left: 0
+  }
+
+  .account-name,
+  .cart-label,
+  .chevron,
+  #registerBtn {
+    display: none
   }
 }
 

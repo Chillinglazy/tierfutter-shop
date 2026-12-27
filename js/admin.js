@@ -535,8 +535,9 @@ function showWartung(res) {
   $('maintToggle').classList.toggle('solid', !res.aktiv);
   document.querySelector('.notice').classList.toggle('maint-on', res.aktiv);
   document.querySelector('.notice').textContent = res.aktiv
-    ? 'WARTUNGSMODUS AKTIV · KUNDEN SEHEN DIE WARTUNGSSEITE'
-    : 'ADMIN-BEREICH · ÄNDERUNGEN WIRKEN SOFORT IN DER DATENBANK'
+    // normale Schreibweise statt Grossbuchstaben mit Mittelpunkt (wirkte wie eine Vorlage; Optik-Prüfer 27.12.2026)
+    ? 'Wartungsmodus aktiv: Kunden sehen die Wartungsseite.'
+    : 'Admin-Bereich: Änderungen wirken sofort in der Datenbank.'
 }
 
 $('maintToggle').addEventListener('click', async () => {

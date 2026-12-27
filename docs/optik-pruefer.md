@@ -42,3 +42,6 @@ Danach 0 Befunde.
 
 ## Lauf 25.12.2026 (/alles-pruefen)
 7 echte Fehler mit langen Texten repariert (Warenkorb-Name gequetscht, Beträge umgebrochen, Anfrage-Schild ausserhalb, Plan 32 px zu breit auf 320 px, Plan-Kopf quer 8 Zeilen, Fokus-Rahmen in der Wisch-Leiste abgeschnitten, Text am Startfoto bei 768 px). Gesichert mit `tools/tests/test_optik.py` (5 Tests, laufen mit `tools/tests/run.py`). Danach 0 Befunde.
+
+## Lauf 27.12.2026 (Neugestaltung „ruhig & hochwertig“)
+Werkzeug-Lauf 0 Befunde (667 Fotos), dazu Blick als Designer. 8 Fehler repariert: Kopf-Navigation brach als Gast mit dreistelliger Warenkorb-Zahl um („Futter finden“ zweizeilig, auch bei 1920 px); Kopf quer 115 von 390 px hoch (jetzt eine Zeile mit Wisch-Navigation); Plan-Preise bei mehreren Krankheiten nicht auf gleicher Höhe („Passt zu“ jetzt über dem Preis); Schild der Karte doppelt in der Zeile darunter und Mengen brachen zwischen Zahl und Einheit; Schritt-Zahl „2“ allein in einer Zeile (320 px); E-Mail in der Fusszeile mitten im Wort getrennt; 404- und Wartungsseite noch im alten Stil (Mint-Kasten, Arial/Georgia); Admin-Leiste in Grossbuchstaben mit Mittelpunkt, Orange-Flächen unter 4.5:1 Kontrast. Gesichert mit 6 Tests in `tools/tests/test_optik.py`.

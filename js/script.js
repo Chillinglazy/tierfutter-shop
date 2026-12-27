@@ -28,8 +28,14 @@ let guestCartToMerge = {}; // Gast-Warenkorb, der beim Login noch nicht übernom
 const money = n => 'CHF ' + n.toFixed(2);
 // Text aus der Datenbank sicher ins HTML einsetzen (< > & " ' werden unschädlich).
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-// Aufzählung aus der Datenbank ("Diät · Harnwege · 2 kg") als normalen Text mit Kommas zeigen
-const listText = s => String(s ?? '').split(' · ').join(', ');
+// Aufzählung aus der Datenbank ("Diät · Harnwege · 6 × 200 g") als normalen Text mit Kommas zeigen.
+// Optik-Prüfer 27.12.2026: ohne das Schild der Karte (stand doppelt: Schild „Diät“ und Zeile „Diät, …“) und
+// Mengen ohne Umbruch (auf dem Handy brach „6 × 200 / g“ zwischen Zahl und Einheit).
+const NBSP = '\u00a0';
+const productDetails = p => String(p.description ?? '').split(' · ')
+  .filter(part => part && part !== p.special)
+  .map(part => /\d/.test(part) ? part.replaceAll(' ', NBSP) : part)
+  .join(', ');
 const FILTER_IDS = ['animal', 'type', 'special', 'taste', 'weight', 'age'];
 const MAX_QUANTITY = 99; // gleich wie MAX_QUANTITY in includes/config.php
 const MAX_QUANTITY_TEXT = 'Mehr als ' + MAX_QUANTITY + ' Stück pro Produkt gehen nicht in den Warenkorb.';
@@ -100,7 +106,9 @@ const ICON_ALERT = svg('<path d="M12 4l9 16H3L12 4z"/><path d="M12 10v4M12 17.2v
 const ICON_PAW = svg('<circle cx="6.5" cy="10" r="1.7"/><circle cx="10" cy="6" r="1.7"/><circle cx="14" cy="6" r="1.7"/><circle cx="17.5" cy="10" r="1.7"/><path d="M12 12c-2.8 0-5 3-5 5 0 1.5 1.3 2.2 2.6 1.8L12 18l2.4.8c1.3.4 2.6-.3 2.6-1.8 0-2-2.2-5-5-5z"/>');
 const ICON_TRASH = svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>');
 
-function productCard(p) {
+// note: Zusatzzeile über dem Preis (Plan: „Passt zu …“). Optik-Prüfer 27.12.2026: stand sie unter dem Knopf,
+// verschob eine zweizeilige Notiz Preis und Knopf, die Preise einer Reihe standen nicht auf gleicher Höhe.
+function productCard(p, note = '') {
   return `<article class="card" data-product-id="${p.product_id}">
   <div class="product-art" style="--tint:${esc(p.tint)};--bag:${esc(p.color)}">
   ${p.special ? `<span class="badge${p.special === 'Diät' ? ' is-diet' : ''}">${esc(p.special)}</span>` : ''}
@@ -116,7 +124,8 @@ function productCard(p) {
   <p class="meta">${esc(p.animal)}, ${esc(p.food_type)}</p>
   <h3>${esc(p.name)}</h3>
   ${p.tag ? `<p class="claim">${esc(p.tag)}</p>` : ''}
-  <p class="desc">${esc(listText(p.description))}</p>
+  <p class="desc">${esc(productDetails(p))}</p>
+  ${note ? `<p class="fits">${note}</p>` : ''}
   <div class="price-line"><strong>${money(p.price)}</strong></div>
   <button class="add" type="button" onclick="add(${p.product_id}, this)" aria-label="${esc(p.name)} in den Warenkorb legen">${ICON_CART}<span>In den Warenkorb</span></button>
   </div>
@@ -192,7 +201,7 @@ function showProductCards(list) {
   shownCards = key;
   // alte Karten nicht mehr beobachten, bevor sie ersetzt werden
   if (revealObserver) document.querySelectorAll('#products .card.reveal').forEach(el => revealObserver.unobserve(el));
-  document.getElementById('products').innerHTML = html || list.map(productCard).join('');
+  document.getElementById('products').innerHTML = html || list.map(p => productCard(p)).join('');
   reveal(document.querySelectorAll('#products .card'), true)
 }
 FILTER_IDS.forEach(id => document.getElementById(id).addEventListener('input', render));
@@ -1040,7 +1049,7 @@ function planPartsHtml(plan, several) {
 
 function planProductsHtml(plan, several) {
   const cards = planProducts(plan.conditions).map(({ product, fits }) => several
-    ? `<div class="plan-product">${productCard(product)}<small class="fits">Passt zu: ${fits.map(esc).join(', ')}</small></div>`
+    ? `<div class="plan-product">${productCard(product, 'Passt zu: ' + fits.map(esc).join(', '))}</div>`
     : productCard(product)).join('');
   return `<h3 class="plan-products-title">Empfohlene Produkte für ${plan.animal === 'Hund' ? 'deinen Hund' : 'deine Katze'}</h3>
       <div class="grid">${cards || '<div class="empty">Für diese Auswahl gibt es noch kein passendes Produkt.</div>'}</div>`
