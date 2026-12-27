@@ -376,12 +376,12 @@ textarea {
 
 .sql-ok {
   color: var(--fir);
-  font-weight: 700
+  font-weight: 600
 }
 
 .sql-error {
   color: #a3352b;
-  font-weight: 700;
+  font-weight: 600;
   white-space: pre-wrap
 }
 
@@ -506,7 +506,7 @@ textarea {
 
 .maint-title {
   margin: 0;
-  font-weight: bold
+  font-weight: 600
 }
 
 .maint p {
@@ -517,8 +517,9 @@ textarea {
   margin: 0
 }
 
+/* Optik-Prüfer 27.12.2026: weiss auf Orange (--accent) hatte nur 4.4:1 bei 13 px → gedämpftes Rot (> 6:1) */
 .notice.maint-on {
-  background: var(--accent)
+  background: var(--danger)
 }
 
 /* SUPPORT: Löschen-Knopf unter dem Status, mit Hinweis daneben */

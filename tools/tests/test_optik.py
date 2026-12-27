@@ -209,4 +209,81 @@ def test_packung_huepft_und_warenkorb_stoesst_an(url, browser):
   assert not seite.js_fehler, seite.js_fehler
 
 
+# NEUGESTALTUNG (Optik-Prüfer 27.12.2026)
+DESKTOP = 1366
+QUER = (844, 390)
+KOPF_QUER_MAX_PX = 80   # fester Kopf im Querformat: eine Zeile (vorher 115 px von 390)
+
+
+def plan_erstellen(seite, krankheiten):
+  seite.check('input[name=planAnimal][value=Hund]', force=True)
+  for wert in krankheiten:
+    seite.check(f'input[name=planCondition][value="{wert}"]', force=True)
+  seite.click('#planSubmit')
+  seite.wait_for_selector('#planResult:not([hidden])')
+  seite.wait_for_timeout(WARTE_MS)
+
+
+def test_kopf_navigation_bricht_nicht_um(url, browser):
+  """Gast mit dreistelliger Warenkorb-Zahl: „Futter finden“ brach in zwei Zeilen (auch bei 1920 px)."""
+  seite = browser.seite(url, DESKTOP, 768)
+  seite.evaluate("document.getElementById('count').textContent = '107'")
+  umgebrochen = seite.evaluate("""() => [...document.querySelectorAll('header nav a')].filter(a => {
+    const r = document.createRange(); r.selectNodeContents(a)
+    return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size > 1 }).map(a => a.textContent.trim())""")
+  assert not umgebrochen, f'Navigation bricht um: {umgebrochen}'
+
+
+def test_kopf_quer_einzeilig(url, browser):
+  """Handy quer (844×390): der feste Kopf darf nicht fast ein Drittel der Höhe belegen."""
+  seite = browser.seite(url, *QUER)
+  hoehe = seite.evaluate("document.querySelector('.site-head').getBoundingClientRect().height")
+  assert hoehe <= KOPF_QUER_MAX_PX, f'Kopf quer {hoehe:.0f} px hoch'
+  assert seite_breite(seite) <= SPIEL_PX, 'Seite quer breiter als der Bildschirm'
+
+
+def test_plan_preise_auf_gleicher_hoehe(url, browser):
+  """Plan mit drei Krankheiten: „Passt zu …“ stand unter dem Knopf, die Preise einer Reihe sprangen um 20 px."""
+  seite = browser.seite(url, DESKTOP, 900)
+  plan_erstellen(seite, ('1', '2', '3'))
+  reihen = seite.evaluate("""() => { const r = {}
+    for (const c of document.querySelectorAll('#planResult .card'))
+      (r[Math.round(c.getBoundingClientRect().top)] ||= []).push(c.querySelector('.price-line').getBoundingClientRect().top)
+    return Object.values(r) }""")
+  assert reihen, 'keine Plan-Karten'
+  for preise in reihen:
+    assert max(preise) - min(preise) <= SPIEL_PX, f'Preise einer Reihe auf verschiedener Höhe: {preise}'
+
+
+def test_produktzeile_ohne_doppeltes_schild(url, browser):
+  """Das Schild der Karte („Getreidefrei“) stand noch einmal in der Zeile darunter; Mengen brachen
+  auf dem Handy zwischen Zahl und Einheit („6 × 200 / g“)."""
+  seite = browser.seite(url, HANDY, 844)
+  karten = seite.evaluate("""() => [...document.querySelectorAll('#products .card')].map(c => [
+    c.querySelector('.badge')?.textContent.trim() ?? '', c.querySelector('.desc').textContent])""")
+  assert karten, 'keine Produktkarten'
+  for schild, zeile in karten:
+    assert not schild or schild not in zeile.split(', '), f'Schild „{schild}“ doppelt: {zeile}'
+    assert not any(ch.isdigit() for ch in zeile) or ' g' not in zeile and ' kg' not in zeile, f'Menge kann umbrechen: {zeile!r}'
+
+
+def test_plan_schrittzahl_neben_frage(url, browser):
+  """320 px: die Zahl „2“ stand allein in einer Zeile, die Frage rutschte darunter."""
+  seite = browser.seite(url, HANDY_KLEIN, 568)
+  versatz = seite.evaluate("""() => [...document.querySelectorAll('.plan-box legend')].map(l => {
+    const zahl = l.querySelector('.step-no').getBoundingClientRect(), r = document.createRange()
+    r.setStartAfter(l.querySelector('.step-no')); r.setEndAfter(l.lastChild)
+    return Math.round(r.getClientRects()[0].top - zahl.top) })""")
+  assert all(abs(v) <= SPIEL_PX * 4 for v in versatz), f'Frage nicht neben der Zahl: {versatz}'
+
+
+def test_nebenseiten_mit_eigener_schrift(url, browser):
+  """404- und Wartungsseite hatten noch die alte Gestaltung (Arial/Georgia in Mint-Kasten)."""
+  for seite_name in ('404.html', 'wartung.html'):
+    seite = browser.seite(f'{url}/{seite_name}', HANDY, 844)
+    seite.evaluate('document.fonts.ready')
+    geladen = seite.evaluate("[...document.fonts].filter(f => f.status === 'loaded').map(f => f.family)")
+    assert 'Inter' in geladen and 'Source Serif 4' in geladen, f'{seite_name}: Schriften {geladen}'
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
