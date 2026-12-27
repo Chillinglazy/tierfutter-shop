@@ -66,3 +66,6 @@ includes/wartung-vorschau/
 
 # Original-Fotos (gross), eingebaut sind nur die verkleinerten Fassungen in assets/
 archiv/foto-originale/
+
+# Original-Schriften (ZIP von fonts.google.com), eingebaut sind nur die verkleinerten in assets/fonts/
+archiv/schrift-originale/
