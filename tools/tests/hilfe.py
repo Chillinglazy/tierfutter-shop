@@ -1,5 +1,5 @@
 """Gemeinsame Bausteine für die Funktions-Tests (siehe run.py)."""
-import functools, itertools, json, os, random, time, urllib.error, urllib.request, http.client, http.cookiejar
+import functools, itertools, json, os, random, time, urllib.error, urllib.parse, urllib.request, http.client, http.cookiejar
 
 PASSWORT = 'geheim123'          # Passwort der Wegwerf-Testkonten (nur Test-DB)
 WARTE_MS = 900                  # so lange auf eine Server-Antwort im Browser warten
@@ -27,12 +27,17 @@ class Api:
   """API-Aufrufe wie der Browser: JSON per POST, Session-Cookie bleibt erhalten.
   von_ip: eigene Absender-Adresse (siehe fremde_ip()), sonst 127.0.0.1."""
 
-  def __init__(self, url, von_ip=None):
+  def __init__(self, url, von_ip=None, cookies=None):
     self.url = url.rstrip('/')
-    handler = [urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar())]
+    self.cookies = http.cookiejar.CookieJar() if cookies is None else cookies  # ein leerer CookieJar ist „falsch“
+    handler = [urllib.request.HTTPCookieProcessor(self.cookies)]
     if von_ip:
       handler.append(_VonIp(von_ip))
     self.opener = urllib.request.build_opener(*handler)
+
+  def mit_ip(self, ip):
+    """Gleiche Sitzung (gleiche Cookies), aber mit der Absender-Adresse ip."""
+    return Api(self.url, ip, self.cookies)
 
   def __call__(self, pfad, daten=None, header=None):
     req = urllib.request.Request(
@@ -55,10 +60,17 @@ def neue_email():
   return f'test-{int(time.time() * 1000)}-{next(_nummer)}@example.ch'
 
 
+def registrieren(api, email):
+  """Registrierung über die API; Antwort: (Status, Daten)."""
+  return api('konto/register.php', {'name': 'Test Kundin', 'email': email, 'password': PASSWORT})
+
+
 def neues_konto(api):
-  """Registriert ein frisches Kundenkonto über die API und ist danach eingeloggt."""
+  """Registriert ein frisches Kundenkonto über die API und ist danach eingeloggt.
+  Nur die Registrierung kommt von einer eigenen Adresse: Die ganze Sammlung legt über 50 Konten an und
+  käme sonst selbst an die Grenze REGISTRIERUNG_MAX_PRO_IP (429)."""
   email = neue_email()
-  status, antwort = api('konto/register.php', {'name': 'Test Kundin', 'email': email, 'password': PASSWORT})
+  status, antwort = registrieren(api.mit_ip(fremde_ip()), email)
   assert status == 201, f'Registrieren fehlgeschlagen: {status} {antwort}'
   return email
 
@@ -90,11 +102,12 @@ class Browser:
 
 
 def im_browser_registrieren(seite):
-  """Neues Konto im Browser anlegen (Cookie liegt dann im Browser), Seite neu laden."""
-  email = neue_email()
-  seite.evaluate("""([email, pw]) => fetch('api/konto/register.php', {method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({name: 'Test Kundin', email, password: pw})})""", [email, PASSWORT])
+  """Neues Konto anlegen (neues_konto), seine Sitzung in den Browser übernehmen, Seite neu laden."""
+  adresse = urllib.parse.urljoin(seite.url, '/')
+  api = Api(adresse)
+  email = neues_konto(api)
+  seite.context.add_cookies([{'name': c.name, 'value': c.value, 'url': adresse,
+                              'httpOnly': True, 'sameSite': 'Strict'} for c in api.cookies])
   seite.reload()
   seite.wait_for_load_state('networkidle')
   return email

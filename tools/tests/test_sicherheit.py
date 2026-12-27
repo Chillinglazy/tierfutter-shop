@@ -11,7 +11,7 @@ gleichzeitige). Die Sperre pro IP greift bei 100 in 15 Minuten (LOGIN_MAX_FEHLER
 """
 import json, os, secrets, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from hilfe import Api, PASSWORT, fremde_ip, neue_email, neues_konto
+from hilfe import Api, PASSWORT, fremde_ip, neue_email, neues_konto, registrieren
 from test_admin import ADMIN_EMAIL, ADMIN_PASSWORT, admin_api
 
 LOGIN_MAX_FEHLER_EMAIL = 10      # gleich wie in includes/anmelde_bremse.php (pro Konto)
@@ -217,14 +217,12 @@ def test_registrierung_grenze_pro_ip(url, browser):
   """Wegwerf-Konten: Von einer IP gehen höchstens REGISTRIERUNG_MAX_PRO_IP neue Konten in 15 Minuten,
   danach 429. Eine andere IP ist davon nicht betroffen. Eigene Zufalls-IP, also auch bei Wiederholung."""
   ip = fremde_ip()
-  for nr in range(REGISTRIERUNG_MAX_PRO_IP + 1):
-    status, antwort = Api(url, ip)('konto/register.php', {'name': 'Test', 'email': neue_email(), 'password': PASSWORT})
-    if status == 429:
-      break
+  for nr in range(REGISTRIERUNG_MAX_PRO_IP):
+    status, antwort = registrieren(Api(url, ip), neue_email())
     assert status == 201, f'Registrierung {nr + 1}: {status} {antwort}'
-  assert status == 429 and 'Minuten' in antwort['error'], f'keine Grenze nach {nr + 1} Konten: {status} {antwort}'
-  assert nr == REGISTRIERUNG_MAX_PRO_IP, f'Grenze schon nach {nr} Konten'
-  status, _ = Api(url, fremde_ip())('konto/register.php', {'name': 'Test', 'email': neue_email(), 'password': PASSWORT})
+  status, antwort = registrieren(Api(url, ip), neue_email())
+  assert status == 429 and 'Minuten' in antwort['error'], f'keine Grenze pro IP: {status} {antwort}'
+  status, _ = registrieren(Api(url, fremde_ip()), neue_email())
   assert status == 201, f'andere IP gesperrt: {status}'
 
 
