@@ -3,7 +3,8 @@
 require __DIR__ . '/../../includes/config.php';
 
 // Neue Konten pro IP-Adresse im Zeitfenster der Anmelde-Bremse (LOGIN_SPERRE_SEKUNDEN = 15 Minuten).
-// Gegen Spam mit Wegwerf-Konten: Angemeldete Kunden zählen beim Support-Limit nur pro Konto.
+// Gegen Spam mit Wegwerf-Konten: Jedes neue Konto hätte beim Support wieder eigene Anfragen frei
+// (SUPPORT_MAX_PER_HOUR; alle Konten zusammen begrenzt SUPPORT_MAX_PRO_ANSCHLUSS).
 // Eine Schulklasse an einer IP (rund 30 Personen) kommt nicht an die Grenze.
 const REGISTRIERUNG_MAX_PRO_IP = 50;
 const REGISTRIERUNG_GESPERRT = 'Von diesem Internet-Anschluss wurden gerade sehr viele Konten angelegt. '

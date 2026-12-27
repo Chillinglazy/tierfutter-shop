@@ -89,8 +89,7 @@ function own_order_id(PDO $pdo, ?int $userId, mixed $value): ?int {
 }
 
 // Neue Anfragen der letzten Stunde, für das Limit SUPPORT_MAX_PER_HOUR: angemeldet nur die des Kontos
-// (die IP zählt nicht, eine Schulklasse teilt sich eine IP), Gäste nur Gast-Anfragen derselben IP.
-// Gegen viele Wegwerf-Konten hilft die Registrierungs-Grenze (REGISTRIERUNG_MAX_PRO_IP).
+// (die IP zählt hier nicht, eine Schulklasse teilt sich eine IP), Gäste nur Gast-Anfragen derselben IP.
 function tickets_last_hour(PDO $pdo, ?int $userId, ?string $ip): int {
   if (USE_PROCEDURES) {
     return (int) ((db_call($pdo, 'sp_support_anzahl_stunde(?, ?)', [$userId, $ip])[0] ?? [])[0]['anzahl'] ?? 0);
@@ -157,14 +156,15 @@ if ($action === 'create') {
   $message = support_message($data['message'] ?? '');
   $orderId = own_order_id($pdo, $userId, $data['order_id'] ?? null);
 
-  // SPAM-GRENZE: angemeldet pro Konto (dann keine IP speichern, sie wird nicht gebraucht), Gäste pro Anschluss.
-  // db_sperre: Zählen und Speichern nacheinander, damit gleichzeitige Anfragen nicht vorbeikommen.
+  // SPAM-GRENZEN (erreicht → 429)
+  // 1. Pro Stunde: angemeldet pro Konto, Gäste pro Anschluss. Nur bei Gästen wird die IP gespeichert.
+  //    db_sperre: Zählen und Speichern nacheinander, damit gleichzeitige Anfragen nicht vorbeikommen.
   $ip = $userId === null ? ip_anschluss() : null;
   $frei = db_sperre($pdo, 'support|' . ($userId ?? $ip));
   if (!$frei || tickets_last_hour($pdo, $userId, $ip) >= SUPPORT_MAX_PER_HOUR) {
     json_response(['error' => 'Du hast in der letzten Stunde schon mehrere Anfragen gesendet. Bitte warte etwas oder schreib an die E-Mail-Adresse unten auf der Seite.'], 429);
   }
-  // Gäste sind oben schon pro Anschluss begrenzt, hier alle Konten eines Anschlusses zusammen
+  // 2. Zusätzlich alle Konten eines Anschlusses zusammen, gegen viele Wegwerf-Konten (Gäste: siehe 1.)
   if ($userId !== null) {
     bremse_zaehlen('support-ip', ip_anschluss(), SUPPORT_MAX_PRO_ANSCHLUSS, SUPPORT_ANSCHLUSS_GESPERRT);
   }

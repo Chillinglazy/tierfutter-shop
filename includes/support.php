@@ -7,9 +7,10 @@ const SUPPORT_STATUS = ['offen', 'in Bearbeitung', 'erledigt'];                 
 const SUPPORT_MAX_MESSAGE = 2000;  // Zeichen pro Nachricht
 const SUPPORT_SUBJECT_MIN = 3;     // Zeichen im Betreff (VARCHAR(120) in schema.sql)
 const SUPPORT_SUBJECT_MAX = 120;
-const SUPPORT_MAX_PER_HOUR = 5;    // neue Anfragen pro Stunde (angemeldet pro Konto, Gäste pro IP-Adresse)
-// Zusätzlich für Angemeldete: neue Anfragen aller Konten eines Internet-Anschlusses im Zeitfenster der
-// Anmelde-Bremse (15 Minuten). Gegen viele Wegwerf-Konten; eine Schulklasse kommt normalerweise nicht so weit.
+const SUPPORT_MAX_PER_HOUR = 5;    // neue Anfragen pro Stunde (angemeldet pro Konto, Gäste pro Internet-Anschluss)
+// Zusätzlich für Angemeldete: neue Anfragen aller Konten eines Internet-Anschlusses zusammen im Zeitfenster
+// der Anmelde-Bremse (LOGIN_SPERRE_SEKUNDEN = 15 Minuten). Gegen viele Wegwerf-Konten; eine Schulklasse
+// kommt normalerweise nicht so weit.
 const SUPPORT_MAX_PRO_ANSCHLUSS = 50;
 const SUPPORT_ANSCHLUSS_GESPERRT = 'Von diesem Internet-Anschluss kamen gerade sehr viele Anfragen. '
   . 'Bitte in %d Minuten erneut versuchen oder schreib an die E-Mail-Adresse unten auf der Seite.';

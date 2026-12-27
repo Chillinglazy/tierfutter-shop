@@ -15,7 +15,7 @@
 //   Passwort richtig: login_erfolgreich($konto).
 // - Registrierung und „Passwort vergessen“ (nur IP-Adresse): login_bremse_pruefen(null) zählt nichts →
 //   bei einem Fehlversuch login_fehler_merken(null). Neues Passwort gesetzt: login_fehler_vergessen($konto).
-// - Eigene Grenze für eine Aktion (z. B. Links oder neue Konten pro IP): bremse_zaehlen().
+// - Eigene Grenze für eine Aktion (z. B. Links, neue Konten oder Support-Anfragen pro IP): bremse_zaehlen().
 const LOGIN_MAX_FEHLER_EMAIL = 10; // falsche Passwörter pro Konto im Zeitfenster
 const LOGIN_MAX_FEHLER_IP = 100;   // falsche Passwörter pro IP-Adresse (hoch: in einer Schule teilen sich viele Geräte eine IP)
 const LOGIN_SPERRE_SEKUNDEN = 900; // Zeitfenster und Sperrdauer: 15 Minuten
