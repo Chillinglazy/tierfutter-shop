@@ -100,12 +100,28 @@ onSubmit($('adminLogin'), async e => {
   }
 });
 
-// Admin abmelden: beendet nur den Zugang zur Datenbankverwaltung.
+// Admin abmelden: beendet nur den Zugang zur Datenbankverwaltung. Neu laden entfernt auch die geladenen
+// Kundendaten aus der Seite. Klappt es nicht, bleibt man angemeldet und erfährt es (geteiltes Gerät).
 $('logoutAdmin').addEventListener('click', async () => {
   try {
-    await fetch('api/admin/admin_login.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) })
-  } catch {}
-  showLogin()
+    await callAdmin('admin_login.php', null, { action: 'logout' });
+    location.reload()
+  } catch (err) {
+    toast('Abmelden hat nicht geklappt. ' + err.message)
+  }
+});
+
+// ZURÜCK-KNOPF: Der Browser kann die Seite samt Kundendaten aus seinem Speicher holen, auch wenn man sich
+// inzwischen (z. B. im Shop) abgemeldet hat. Darum erst zeigen, wenn der Server den Admin-Login bestätigt.
+window.addEventListener('pageshow', async e => {
+  if (!e.persisted || $('adminMain').hidden) return;
+  document.body.style.visibility = 'hidden';
+  try {
+    showWartung(await callAdmin('wartung.php'));
+    document.body.style.visibility = ''
+  } catch {
+    location.reload()
+  }
 });
 
 let toastTimer;

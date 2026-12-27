@@ -12,7 +12,7 @@ gleichzeitige). Die Sperre pro IP greift bei 100 in 15 Minuten (LOGIN_MAX_FEHLER
 import json, os, secrets, socket, subprocess, tempfile, time, urllib.error, urllib.request, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from hilfe import Api, PASSWORT, PHP, PHP_INI, fremde_ip, neue_email, neues_konto, registrieren
+from hilfe import Api, PASSWORT, PHP, PHP_INI, WARTE_MS, fremde_ip, im_browser_registrieren, neue_email, neues_konto, registrieren
 from test_admin import ADMIN_EMAIL, ADMIN_PASSWORT, admin_anmelden, admin_api, admin_seite
 from test_datenschutz import zeile_anlegen
 
@@ -658,6 +658,82 @@ def test_apache_admin_kommt_nach_abmelden_in_der_wartung_wieder_hinein(url, brow
   finally:
     admin, header = admin_api(APACHE)
     assert not admin('admin/wartung.php', {'action': 'aus'}, header)[1]['aktiv']
+
+
+def test_apache_kunde_kann_sich_in_der_wartung_abmelden(url, browser):
+  """Geteiltes Gerät: Die Wartung beginnt, während ein Kunde angemeldet ist. Abmelden muss trotzdem gehen,
+  vorher kam 503 und die Sitzung blieb offen. Der übrige Shop bleibt zu."""
+  if not APACHE or not ADMIN_EMAIL:
+    return
+  kunde = Api(APACHE)
+  neues_konto(kunde)
+  def ablauf(admin, schluessel):
+    status, antwort = kunde('konto/logout.php', {})
+    assert status == 200 and antwort['wartung'], f'Abmelden in der Wartung: {status} {antwort}'
+    assert kunde('konto/session.php')[1]['user'] is None, 'Kunde nach dem Abmelden noch angemeldet'
+    for pfad in ('konto/login.php', 'konto/register.php', 'shop/products.php'):
+      assert kunde(pfad, {})[0] == 503, f'{pfad} trotz Wartung offen'
+  wartung_mit_vorschau(ablauf)
+
+
+def aus_browser_speicher(seite):
+  """Zurück-Knopf nachstellen: Playwright schaltet den Seiten-Speicher von Chrome (bfcache) ab, darum
+  dasselbe Ereignis von Hand auslösen, das Chrome beim Zurückholen einer Seite schickt."""
+  seite.evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))")
+
+
+def abmelden_neben_der_seite(seite, url):
+  """Sitzung dieses Browsers beenden, ohne dass die offene Seite davon weiss."""
+  antwort = seite.context.request.post(url + '/api/konto/logout.php', data={})
+  assert antwort.status == 200, f'Abmelden: {antwort.status}'
+
+
+def test_zurueck_nach_abmelden_zeigt_keine_admin_daten(url, browser):
+  """Admin-Bereich → Shop → abmelden → Zurück: Chrome zeigte die alte Admin-Seite samt Kundendaten."""
+  if not ADMIN_EMAIL:
+    return
+  seite = admin_seite(url, browser)
+  seite.click('[data-table="users"]')
+  seite.wait_for_selector(f'#adminMain >> text={ADMIN_EMAIL}')
+  aus_browser_speicher(seite)  # noch angemeldet: Seite bleibt benutzbar
+  seite.wait_for_function("document.body.style.visibility === ''")
+  assert seite.is_visible(f'#adminMain >> text={ADMIN_EMAIL}'), 'angemeldeter Admin verliert die Ansicht'
+  abmelden_neben_der_seite(seite, url)
+  aus_browser_speicher(seite)
+  seite.wait_for_selector('#adminLogin', timeout=5000)
+  assert ADMIN_EMAIL not in seite.content(), 'Kundendaten nach dem Abmelden noch in der Seite'
+
+
+def test_admin_abmelden_entfernt_daten_und_meldet_fehler(url, browser):
+  """Abmelden im Admin-Bereich: Klappt es nicht, steht das da (vorher sah es abgemeldet aus, die Sitzung
+  lief weiter). Klappt es, sind auch die geladenen Kundendaten aus der Seite weg."""
+  if not ADMIN_EMAIL:
+    return
+  seite = admin_seite(url, browser)
+  seite.click('[data-table="users"]')
+  seite.wait_for_selector(f'#adminMain >> text={ADMIN_EMAIL}')
+  seite.route('**/admin_login.php', lambda r: r.abort())
+  seite.click('#logoutAdmin')
+  seite.wait_for_selector('#toast:has-text("Abmelden hat nicht geklappt")', timeout=5000)
+  assert seite.is_visible('#adminMain'), 'sieht abgemeldet aus, obwohl die Sitzung noch läuft'
+  seite.unroute('**/admin_login.php')
+  seite.click('#logoutAdmin')
+  seite.wait_for_selector('#adminLogin', timeout=5000)
+  assert ADMIN_EMAIL not in seite.content(), 'Kundendaten nach dem Abmelden noch in der Seite'
+
+
+def test_zurueck_nach_abmelden_zeigt_kein_kundenkonto(url, browser):
+  """Shop: abgemeldet, dann Zurück auf eine früher geöffnete Shop-Seite → kein Konto mehr zu sehen."""
+  seite = browser.seite(url)
+  im_browser_registrieren(seite)
+  seite.wait_for_selector('#accountBtn')
+  aus_browser_speicher(seite)  # noch angemeldet: nichts ändert sich
+  seite.wait_for_timeout(WARTE_MS)
+  assert seite.is_visible('#accountBtn'), 'angemeldeter Kunde wurde abgemeldet'
+  abmelden_neben_der_seite(seite, url)
+  aus_browser_speicher(seite)
+  seite.wait_for_selector('#loginBtn', timeout=5000)
+  assert not seite.is_visible('#accountBtn'), 'Konto nach dem Abmelden noch sichtbar'
 
 
 def test_abmelden_mit_falschem_vorschau_cookie_loescht_nichts(url, browser):
