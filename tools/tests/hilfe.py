@@ -1,5 +1,5 @@
 """Gemeinsame Bausteine für die Funktions-Tests (siehe run.py)."""
-import functools, itertools, json, os, random, shutil, time, urllib.error, urllib.parse, urllib.request, http.client, http.cookiejar
+import functools, itertools, json, os, random, secrets, shutil, time, urllib.error, urllib.parse, urllib.request, http.client, http.cookiejar
 
 PASSWORT = 'geheim123'          # Passwort der Wegwerf-Testkonten (nur Test-DB)
 # PHP auf der Kommandozeile für Tests ohne Server (sonst „php“ aus dem PATH); TEST_PHP_INI optional.
@@ -59,8 +59,8 @@ class Api:
 
 
 def neue_email():
-  """Eindeutige Adresse für ein Wegwerf-Konto (Tests laufen beliebig oft)."""
-  return f'test-{int(time.time() * 1000)}-{next(_nummer)}@example.ch'
+  """Eindeutige Adresse für ein Wegwerf-Konto (Tests laufen beliebig oft, auch zwei Läufe gleichzeitig)."""
+  return f'test-{int(time.time() * 1000)}-{next(_nummer)}-{secrets.token_hex(4)}@example.ch'
 
 
 def registrieren(api, email):
