@@ -3,8 +3,8 @@
    Aufbau: Schriften · Variablen · Grundlagen · Kopf · Startbereich · Kategorien/Vorteile · Abschnitte ·
    Ernährungsplan · Filter · Sortiment/Karten · Support · Fusszeile · Rechtstexte · Dialoge · Konto-Menü ·
    Meldung · Bewegung · Responsive · Druck.
-   Regeln: weisser Grund, feine 1-px-Linien, eine Akzentfarbe (--fir), Schatten nur an Dialog und Konto-Menü,
-   keine Grossbuchstaben-Etiketten. Nur das Sortiment („Regal“) hat Flächen. */
+   Regeln: weisser Grund, feine 1-px-Linien, eine Akzentfarbe (--fir), Schatten nur an Dialog, Konto-Menü,
+   Meldung und gezeichneter Packung, keine Grossbuchstaben-Etiketten. Nur das Sortiment („Regal“) hat Flächen. */
 
 /* ---------- SCHRIFTEN (lokal, Lizenzen in assets/fonts/OFL-*.txt und LIZENZEN.md) ---------- */
 @font-face {
@@ -52,10 +52,24 @@
   /* etwas dunkler als das Logo-Orange: weisse 12-px-Zahl darauf (Zähler, Schild „neu“) braucht 4.5:1,
      #c25a1e hatte nur 4.4:1 (Optik-Prüfer 27.12.2026) */
   --accent: #b4521b;
+  /* Status „in Bearbeitung“ bei Support-Anfragen */
+  --progress: #2d5679;
+  /* Platzhalter in leeren Feldern (3.8:1 auf Weiss, heller als --muted) */
+  --placeholder: #7a857d;
+  /* Schrift auf der gezeichneten Futterpackung */
+  --bag-text: #faf9ee;
+  /* --ink als Zahlen, für halbdurchsichtige Schatten und den Dialog-Hintergrund */
+  --ink-rgb: 23, 37, 30;
   --sans: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --serif: 'Source Serif 4', Georgia, serif;
+  /* Ecken: klein (Felder, Schilder), normal (Knöpfe, Auswahl), gross (Flächen, Rahmen) */
+  --radius-s: 4px;
+  --radius: 6px;
+  --radius-l: 8px;
   --page: 1200px;
   --gutter: 32px;
+  /* Abstand zwischen den grossen Abschnitten der Startseite (kleiner auf Tablet/Handy) */
+  --section-gap: 88px;
   /* Höhe des festen Kopfs: Sprungmarken landen darunter */
   --head-h: 84px
 }
@@ -159,7 +173,7 @@ main:focus {
   top: -60px;
   z-index: 50;
   padding: 10px 16px;
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: var(--fir);
   color: #fff
 }
@@ -183,9 +197,9 @@ textarea {
   margin-top: 6px;
   padding: 10px 12px;
   min-height: 44px;
-  background: #fff;
+  background: var(--paper);
   border: 1px solid var(--field);
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   font-size: 16px;
   font-weight: 400;
   line-height: 1.4;
@@ -198,7 +212,7 @@ textarea {
 
 input::placeholder,
 textarea::placeholder {
-  color: #7a857d
+  color: var(--placeholder)
 }
 
 input:focus,
@@ -228,8 +242,10 @@ input:disabled {
   overflow: hidden
 }
 
-/* Knöpfe: primär = .btn.solid, sekundär = .btn (Rahmen) oder Textlink */
-.btn {
+/* Knöpfe: primär = .btn.solid, sekundär = .btn (Rahmen) oder Textlink.
+   .add („In den Warenkorb“ auf den Karten) ist ein .btn mit eigener Breite und Hover, siehe SORTIMENT. */
+.btn,
+.add {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -237,8 +253,8 @@ input:disabled {
   min-height: 44px;
   padding: 10px 20px;
   border: 1px solid var(--fir);
-  border-radius: 6px;
-  background: #fff;
+  border-radius: var(--radius);
+  background: var(--paper);
   color: var(--fir);
   font-size: 15px;
   font-weight: 600;
@@ -277,7 +293,7 @@ input:disabled {
 .text-btn {
   min-height: 44px;
   padding: 0 12px;
-  border-radius: 6px;
+  border-radius: var(--radius);
   color: var(--ink);
   font-size: 15px
 }
@@ -357,7 +373,8 @@ body > header {
   white-space: nowrap
 }
 
-.brand img {
+.brand img,
+.foot-brand img {
   width: 44px;
   height: 44px;
   object-fit: contain
@@ -419,7 +436,7 @@ header nav a:hover {
   gap: 8px;
   height: 44px;
   padding: 0 12px;
-  border-radius: 6px;
+  border-radius: var(--radius);
   color: var(--ink);
   font-size: 15px;
   white-space: nowrap
@@ -473,7 +490,7 @@ header nav a:hover {
   height: 11px;
   border-radius: 50%;
   background: var(--accent);
-  border: 2px solid #fff
+  border: 2px solid var(--paper)
 }
 
 /* Anzahl im Warenkorb: Zahl, bei 0 gedämpft */
@@ -539,7 +556,7 @@ main {
   width: 100%;
   max-width: 420px;
   aspect-ratio: 4 / 3;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   background: var(--stone);
   overflow: hidden
 }
@@ -610,7 +627,7 @@ main {
 .finder,
 #sortiment,
 .support {
-  margin-top: 88px
+  margin-top: var(--section-gap)
 }
 
 .section-head {
@@ -733,7 +750,7 @@ label.choice {
   gap: 4px;
   padding: 14px 16px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius);
   cursor: pointer;
   transition: border-color .15s, background-color .15s
 }
@@ -803,7 +820,7 @@ label.choice {
   margin-top: 8px;
   padding: 32px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-l);
   scroll-margin-top: var(--head-h)
 }
 
@@ -844,7 +861,7 @@ label.choice {
   gap: 8px
 }
 
-#planResult .plan-combined {
+.plan-combined {
   margin: 24px 0 0
 }
 
@@ -1011,7 +1028,7 @@ label.choice {
 .grid > * {
   border-right: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  background: #fff
+  background: var(--paper)
 }
 
 .card {
@@ -1025,7 +1042,7 @@ label.choice {
   position: relative;
   margin: 16px 16px 0;
   height: 210px;
-  border-radius: 8px;
+  border-radius: var(--radius-l);
   background: var(--stone);
   display: flex;
   align-items: center;
@@ -1039,7 +1056,7 @@ label.choice {
   left: 8px;
   top: 8px;
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   background: var(--stone);
   font-size: 13px;
   font-weight: 600;
@@ -1059,7 +1076,7 @@ label.choice {
   border-top: 8px solid #ffffff30;
   border-radius: 7px 7px 16px 16px;
   background: var(--bag);
-  color: #faf9ee;
+  color: var(--bag-text);
   text-align: center;
   line-height: 1.3;
   box-shadow: 6px 10px 14px #23472b1a;
@@ -1140,22 +1157,12 @@ label.choice {
   font-variant-numeric: tabular-nums
 }
 
+/* Grundform aus .btn (KNÖPFE) */
 .add {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
   width: 100%;
-  min-height: 44px;
   margin-top: 12px;
   padding: 0 12px;
-  border: 1px solid var(--fir);
-  border-radius: 6px;
-  color: var(--fir);
-  font-size: 15px;
-  font-weight: 600;
-  white-space: nowrap;
-  transition: background-color .15s, color .15s
+  white-space: nowrap
 }
 
 .add:hover,
@@ -1193,6 +1200,18 @@ label.choice {
   border-bottom: 1px solid var(--line)
 }
 
+/* Aufklapp-Zeilen (hier und „Meine Anfragen“) ohne das Dreieck des Browsers */
+.faq summary,
+.ticket summary {
+  list-style: none;
+  cursor: pointer
+}
+
+.faq summary::-webkit-details-marker,
+.ticket summary::-webkit-details-marker {
+  display: none
+}
+
 .faq summary {
   display: flex;
   justify-content: space-between;
@@ -1200,13 +1219,7 @@ label.choice {
   gap: 16px;
   min-height: 44px;
   padding: 14px 0;
-  font-weight: 600;
-  list-style: none;
-  cursor: pointer
-}
-
-.faq summary::-webkit-details-marker {
-  display: none
+  font-weight: 600
 }
 
 /* Pfeil rechts: zeigt nach unten, offen nach oben */
@@ -1281,12 +1294,6 @@ footer {
   font-weight: 600
 }
 
-.foot-brand img {
-  width: 44px;
-  height: 44px;
-  object-fit: contain
-}
-
 .foot-brand p {
   margin: 0
 }
@@ -1341,7 +1348,8 @@ footer {
   font-size: 24px
 }
 
-.legal a {
+.legal a,
+label.check a {
   color: var(--fir);
   text-decoration: underline;
   text-underline-offset: 3px
@@ -1357,7 +1365,7 @@ dialog {
   border: 0;
   border-radius: 10px;
   color: var(--ink);
-  box-shadow: 0 24px 64px rgba(23, 37, 30, .22);
+  box-shadow: 0 24px 64px rgba(var(--ink-rgb), .22);
   /* niedriges Fenster (Handy quer): Fokus-Rahmen am Rand bleibt beim Scrollen mit Tab sichtbar */
   scroll-padding-block: 12px
 }
@@ -1367,7 +1375,7 @@ dialog.wide {
 }
 
 dialog::backdrop {
-  background: rgba(23, 37, 30, .45)
+  background: rgba(var(--ink-rgb), .45)
 }
 
 dialog h2 {
@@ -1392,7 +1400,7 @@ dialog .btn {
   width: 44px;
   height: 44px;
   margin: -12px -12px 0 0;
-  border-radius: 6px;
+  border-radius: var(--radius);
   color: var(--ink)
 }
 
@@ -1435,10 +1443,7 @@ label.check input {
 label.check a {
   display: inline-block;
   padding: 8px 2px;
-  white-space: nowrap;
-  color: var(--fir);
-  text-decoration: underline;
-  text-underline-offset: 3px
+  white-space: nowrap
 }
 
 .dialog-buttons {
@@ -1484,7 +1489,7 @@ label.check a {
   place-items: center;
   border-radius: 6px 6px 10px 10px;
   background: var(--bag);
-  color: #faf9ee
+  color: var(--bag-text)
 }
 
 .cart-info {
@@ -1518,7 +1523,7 @@ label.check a {
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 6px;
+  border-radius: var(--radius);
   color: var(--muted)
 }
 
@@ -1537,7 +1542,7 @@ label.check a {
   flex: none;
   width: 40px;
   height: 40px;
-  border-radius: 6px;
+  border-radius: var(--radius);
   font-size: 18px;
   color: var(--fir)
 }
@@ -1690,15 +1695,9 @@ label.check a {
 
 /* Meine Anfragen */
 .ticket summary {
-  list-style: none;
-  cursor: pointer;
   /* langer Betreff: Schilder rutschen in die nächste Zeile statt aus dem Fenster */
   flex-wrap: wrap;
   row-gap: 6px
-}
-
-.ticket summary::-webkit-details-marker {
-  display: none
 }
 
 .ticket summary strong {
@@ -1723,7 +1722,7 @@ label.check a {
   height: fit-content;
   padding: 1px 8px;
   border: 1px solid currentColor;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap
@@ -1734,7 +1733,7 @@ label.check a {
 }
 
 .status-in-Bearbeitung {
-  color: #2d5679
+  color: var(--progress)
 }
 
 .status-erledigt {
@@ -1750,13 +1749,13 @@ label.check a {
 .msg {
   margin: 10px 0;
   padding: 10px 14px;
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: var(--stone)
 }
 
 .msg-support {
   margin-left: 24px;
-  background: #fff;
+  background: var(--paper);
   border: 1px solid var(--line)
 }
 
@@ -1808,10 +1807,10 @@ label.check a {
   z-index: 20;
   width: 248px;
   padding: 6px;
-  background: #fff;
+  background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  box-shadow: 0 12px 32px rgba(23, 37, 30, .14)
+  border-radius: var(--radius-l);
+  box-shadow: 0 12px 32px rgba(var(--ink-rgb), .14)
 }
 
 .account-head {
@@ -1834,7 +1833,7 @@ label.check a {
   width: 100%;
   min-height: 40px;
   padding: 9px 10px;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   color: var(--ink);
   font-size: 15px;
   text-align: left
@@ -1882,7 +1881,7 @@ label.check a {
   margin: 0;
   padding: 12px 20px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: var(--ink);
   color: #fff;
   font-size: 15px;
@@ -1891,7 +1890,7 @@ label.check a {
   transform: translateX(-50%);
   /* reine Meldung: Klicks gehen durch zu Links darunter */
   pointer-events: none;
-  box-shadow: 0 8px 24px rgba(23, 37, 30, .2)
+  box-shadow: 0 8px 24px rgba(var(--ink-rgb), .2)
 }
 
 /* ---------- BEWEGUNG ---------- */
@@ -2091,7 +2090,8 @@ dialog[open]::backdrop {
 
 @media (max-width: 900px) {
   :root {
-    --gutter: 24px
+    --gutter: 24px;
+    --section-gap: 64px
   }
 
   .hero {
@@ -2111,20 +2111,14 @@ dialog[open]::backdrop {
     grid-template-columns: minmax(0, 1fr);
     gap: 48px
   }
-
-  .plan,
-  .finder,
-  #sortiment,
-  .support {
-    margin-top: 64px
-  }
 }
 
 /* Handy */
 @media (max-width: 600px) {
   :root {
     --gutter: 16px;
-    --head-h: 112px
+    --head-h: 112px;
+    --section-gap: 56px
   }
 
   header {
@@ -2237,13 +2231,6 @@ dialog[open]::backdrop {
   .perks {
     gap: 4px 20px;
     font-size: 13px
-  }
-
-  .plan,
-  .finder,
-  #sortiment,
-  .support {
-    margin-top: 56px
   }
 
   .section-head {
