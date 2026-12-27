@@ -25,11 +25,13 @@ class _VonIp(urllib.request.HTTPHandler):
 
 class Api:
   """API-Aufrufe wie der Browser: JSON per POST, Session-Cookie bleibt erhalten.
-  von_ip: eigene Absender-Adresse (siehe fremde_ip()), sonst 127.0.0.1."""
+  von_ip: eigene Absender-Adresse (siehe fremde_ip()), sonst 127.0.0.1.
+  cookies: Cookies eines anderen Api-Objekts mitbenutzen (gleiche Session), sonst eigene."""
 
-  def __init__(self, url, von_ip=None):
+  def __init__(self, url, von_ip=None, cookies=None):
     self.url = url.rstrip('/')
-    handler = [urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar())]
+    self.cookies = http.cookiejar.CookieJar() if cookies is None else cookies
+    handler = [urllib.request.HTTPCookieProcessor(self.cookies)]
     if von_ip:
       handler.append(_VonIp(von_ip))
     self.opener = urllib.request.build_opener(*handler)
@@ -56,9 +58,11 @@ def neue_email():
 
 
 def neues_konto(api):
-  """Registriert ein frisches Kundenkonto über die API und ist danach eingeloggt."""
+  """Registriert ein frisches Kundenkonto über die API und ist danach eingeloggt.
+  Nur das Registrieren kommt von einer eigenen IP: Ein voller Lauf legt über 50 Konten an und
+  stiesse sonst an die Grenze pro IP (REGISTRIERUNG_MAX_PRO_IP in api/konto/register.php)."""
   email = neue_email()
-  status, antwort = api('konto/register.php', {'name': 'Test Kundin', 'email': email, 'password': PASSWORT})
+  status, antwort = Api(api.url, fremde_ip(), api.cookies)('konto/register.php', {'name': 'Test Kundin', 'email': email, 'password': PASSWORT})
   assert status == 201, f'Registrieren fehlgeschlagen: {status} {antwort}'
   return email
 
