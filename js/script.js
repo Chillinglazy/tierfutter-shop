@@ -83,8 +83,7 @@ function sessionExpired() {
 // man das Formular schliessen, sich oben anmelden und z. B. die Adresse neu eintippen); then läuft danach.
 const RELOGIN_TEXT = 'Deine Anmeldung ist abgelaufen (z. B. nach längerer Pause oder einer Passwort-Änderung). Melde dich wieder an, deine Eingaben bleiben stehen.';
 function askLoginAgain(email, then = null) {
-  openAuth('login');
-  afterLogin = then;
+  openLoginThen(then);
   document.getElementById('email').value = email;
   document.getElementById('authMessage').textContent = RELOGIN_TEXT;
   document.getElementById(email ? 'password' : 'email').focus()
@@ -487,6 +486,13 @@ function openAuth(mode) {
   if (!auth.open) auth.showModal()
 }
 
+// ANMELDEN, DANACH then() AUSFÜHREN (Plan speichern, Bestellung fortsetzen …). Der Auftrag gilt, bis man
+// angemeldet ist oder Anmelde- und Passwort-vergessen-Fenster beide schliesst (forgetAfterLoginWhenClosed).
+function openLoginThen(then) {
+  openAuth('login');
+  afterLogin = then
+}
+
 // Anmelde- und Passwort-vergessen-Fenster beide zu, ohne Login: nichts mehr nachträglich ausführen.
 // Der Umweg „Passwort vergessen?“ → „Zurück zum Anmelden“ behält den Auftrag (z. B. Plan speichern).
 // (close kommt erst nach dem Öffnen des anderen Fensters an, darum genügt der Blick auf beide.)
@@ -836,7 +842,7 @@ function openCheckout() {
     document.getElementById('coLast').value = rest.join(' ');
     document.getElementById('coEmail').value = currentUser.email || ''
   }
-  document.getElementById('checkoutTotal').textContent = 'Gesamt: ' + money(cartTotal());
+  showCheckoutTotal();
   document.getElementById('cart').close();
   document.getElementById('checkout').showModal()
 }
@@ -897,7 +903,7 @@ document.getElementById('checkoutForm').addEventListener('submit', async e => {
 
 // Wieder angemeldet (askLoginAgain): Adresse steht noch, Total kommt aus dem Konto-Warenkorb
 function checkoutAfterRelogin() {
-  document.getElementById('checkoutTotal').textContent = 'Gesamt: ' + money(cartTotal());
+  showCheckoutTotal();
   document.getElementById('checkoutMessage').textContent = 'Du bist wieder angemeldet. Prüfe das Total und tippe nochmals auf «Zahlungspflichtig bestellen».'
 }
 
@@ -907,6 +913,10 @@ async function showCurrentCart() {
   try {
     await restoreSession()
   } catch {}
+  showCheckoutTotal()
+}
+
+function showCheckoutTotal() {
   document.getElementById('checkoutTotal').textContent = 'Gesamt: ' + money(cartTotal())
 }
 
@@ -1064,9 +1074,7 @@ function updatePlanSave() {
 
 async function savePlan() {
   if (!currentUser) {
-    openAuth('login');
-    afterLogin = savePlan;
-    return
+    return openLoginThen(savePlan)
   }
   const button = document.getElementById('planSave');
   if (button) button.disabled = true; // Doppelklick speichert sonst zweimal

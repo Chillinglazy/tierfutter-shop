@@ -4,8 +4,9 @@ const MAIL_TEST_DIR = '<ordner>'; denselben Ordner bekommen die Tests über TEST
 Ohne TEST_MAIL_DIR werden diese Tests übersprungen."""
 import json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
-from hilfe import Api, PASSWORT, neue_email, neues_konto
+from hilfe import Api, PASSWORT, WARTE_MS, im_browser_registrieren, neue_email, neues_konto
 from test_admin import ADMIN_EMAIL, ADMIN_PASSWORT, admin_api
+from test_sicherheit import LOGIN_MAX_FEHLER_EMAIL
 
 MAIL_DIR = os.environ.get('TEST_MAIL_DIR', '')
 # Kopie mit eigener Anmelde-Bremse (eigener Zähler-Ordner, siehe test_sicherheit.py): Der Test der IP-Grenze
@@ -17,7 +18,6 @@ PHP_INI = os.environ.get('TEST_PHP_INI', '')
 NEUES_PASSWORT = 'neuesPasswort9'
 RESET_MAX_PRO_STUNDE = 3            # gleich wie in api/konto/passwort.php
 RESET_MAX_PRO_IP = 20               # gleich wie in api/konto/passwort.php (pro 15 Minuten)
-LOGIN_MAX_FEHLER_KONTO = 10         # gleich wie LOGIN_MAX_FEHLER_EMAIL in includes/anmelde_bremse.php
 LINK = re.compile(r'(https?://\S+)/#passwort-neu=([a-f0-9]{64})')
 TEXT_TYP = re.compile(r'\b(?:VAR)?CHAR\(\d+\)|\bTEXT\b')
 SORTIERUNG = ' CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
@@ -105,7 +105,7 @@ def test_neues_passwort_hebt_sperre_des_kontos_auf(url, browser):
     return
   email = konto_ohne_anmeldung(url)
   fremder = Api(url)
-  for i in range(LOGIN_MAX_FEHLER_KONTO):
+  for i in range(LOGIN_MAX_FEHLER_EMAIL):
     fremder('konto/login.php', {'email': email.replace('test-', 'tést-', 1) if i % 2 else email, 'password': f'falsch-{i}'})
   kundin = Api(url)
   assert kundin('konto/login.php', {'email': email, 'password': PASSWORT})[0] == 429, 'Konto nicht gesperrt'
@@ -218,7 +218,6 @@ def test_zurueck_zum_anmelden_behaelt_email(url, browser):
 def test_angemeldet_kein_zurueck_zum_anmelden(url, browser):
   """Link im angemeldeten Shop geöffnet (hier ein ungültiger): Das Fenster bot „Zurück zum Anmelden“ an,
   obwohl man angemeldet ist. Der Knopf ist dann weg, als Gast bleibt er."""
-  from hilfe import WARTE_MS, im_browser_registrieren
   seite = browser.seite(url)
   im_browser_registrieren(seite)
   seite.goto('about:blank')  # Link frisch öffnen: Fenster geht auf, bevor die Anmeldung bekannt ist
