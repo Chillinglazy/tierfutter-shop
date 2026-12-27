@@ -2,6 +2,13 @@
 // REGISTRIERUNG: User und Warenkorb anlegen, danach direkt einloggen.
 require __DIR__ . '/../../includes/config.php';
 
+// Neue Konten pro IP-Adresse im Zeitfenster der Anmelde-Bremse (LOGIN_SPERRE_SEKUNDEN = 15 Minuten).
+// Gegen Spam mit Wegwerf-Konten: Angemeldete Kunden zählen beim Support-Limit nur pro Konto.
+// Eine Schulklasse an einer IP (rund 30 Personen) kommt nicht an die Grenze.
+const REGISTRIERUNG_MAX_PRO_IP = 50;
+const REGISTRIERUNG_GESPERRT = 'Von diesem Internet-Anschluss wurden gerade sehr viele Konten angelegt. '
+  . 'Bitte in %d Minuten erneut versuchen.';
+
 $data = read_json_post();
 $name = trim((string) ($data['name'] ?? ''));
 $email = strtolower(trim((string) ($data['email'] ?? '')));
@@ -21,6 +28,9 @@ if (find_user($pdo, $email)) {
   login_fehler_merken(null);
   json_response(['error' => 'Diese E-Mail-Adresse ist bereits registriert.'], 409);
 }
+
+// GRENZE PRO IP: zählt jedes neue Konto (vor dem Anlegen, damit gleichzeitige Anfragen nicht vorbeikommen)
+bremse_zaehlen('registrierung-ip', $_SERVER['REMOTE_ADDR'] ?? '', REGISTRIERUNG_MAX_PRO_IP, REGISTRIERUNG_GESPERRT);
 
 // USER UND WARENKORB ZUSAMMEN ANLEGEN (alles oder nichts)
 try {

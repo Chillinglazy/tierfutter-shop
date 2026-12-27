@@ -465,7 +465,7 @@ def test_support_abgelaufen_behaelt_nachricht(url, browser):
   wieder_anmelden(seite, email)
   assert seite.input_value('#spMessage') == 'Meine lange Nachricht', 'Nachricht ist weg'
   assert seite.input_value('#spEmail') == email, 'E-Mail des Kontos fehlt nach dem Anmelden'
-  # Nicht nochmals wirklich senden: Support erlaubt nur 5 neue Anfragen pro Stunde und IP (ganze Sammlung)
+  # Nicht nochmals wirklich senden: Hier geht es nur ums erneute Anmelden, die Eingaben müssen bleiben
   assert 'nochmals' in seite.text_content('#supportMessage'), seite.text_content('#supportMessage')
 
 

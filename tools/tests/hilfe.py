@@ -1,17 +1,38 @@
 """Gemeinsame Bausteine für die Funktions-Tests (siehe run.py)."""
-import itertools, json, os, time, urllib.error, urllib.request, http.cookiejar
+import functools, itertools, json, os, random, time, urllib.error, urllib.request, http.client, http.cookiejar
 
 PASSWORT = 'geheim123'          # Passwort der Wegwerf-Testkonten (nur Test-DB)
 WARTE_MS = 900                  # so lange auf eine Server-Antwort im Browser warten
 _nummer = itertools.count(1)
 
 
-class Api:
-  """API-Aufrufe wie der Browser: JSON per POST, Session-Cookie bleibt erhalten."""
+def fremde_ip():
+  """Zufällige Absender-Adresse im Bereich 127.x.x.x (ausser 127.0.0.1). Der Testserver sieht sie als
+  REMOTE_ADDR: So zählen Tests für Grenzen pro IP eigene Zähler und sperren die anderen Tests nicht."""
+  return f'127.{random.randint(1, 254)}.{random.randint(0, 255)}.{random.randint(1, 254)}'
 
-  def __init__(self, url):
+
+class _VonIp(urllib.request.HTTPHandler):
+  """Sendet über http.client mit fester Absender-Adresse (nur für http://, Testserver)."""
+
+  def __init__(self, ip):
+    super().__init__()
+    self.ip = ip
+
+  def http_open(self, req):
+    return self.do_open(functools.partial(http.client.HTTPConnection, source_address=(self.ip, 0)), req)
+
+
+class Api:
+  """API-Aufrufe wie der Browser: JSON per POST, Session-Cookie bleibt erhalten.
+  von_ip: eigene Absender-Adresse (siehe fremde_ip()), sonst 127.0.0.1."""
+
+  def __init__(self, url, von_ip=None):
     self.url = url.rstrip('/')
-    self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    handler = [urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar())]
+    if von_ip:
+      handler.append(_VonIp(von_ip))
+    self.opener = urllib.request.build_opener(*handler)
 
   def __call__(self, pfad, daten=None, header=None):
     req = urllib.request.Request(

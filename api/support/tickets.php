@@ -88,14 +88,19 @@ function own_order_id(PDO $pdo, ?int $userId, mixed $value): ?int {
   return $orderId;
 }
 
-// Neue Anfragen der letzten Stunde (pro Konto bzw. IP-Adresse), für das Limit SUPPORT_MAX_PER_HOUR
+// Neue Anfragen der letzten Stunde, für das Limit SUPPORT_MAX_PER_HOUR: angemeldet nur die des Kontos
+// (die IP zählt nicht, eine Schulklasse teilt sich eine IP), Gäste nur Gast-Anfragen derselben IP.
+// Gegen viele Wegwerf-Konten hilft die Registrierungs-Grenze (REGISTRIERUNG_MAX_PRO_IP).
 function tickets_last_hour(PDO $pdo, ?int $userId, ?string $ip): int {
   if (USE_PROCEDURES) {
     return (int) ((db_call($pdo, 'sp_support_anzahl_stunde(?, ?)', [$userId, $ip])[0] ?? [])[0]['anzahl'] ?? 0);
   }
-  $stmt = $pdo->prepare('SELECT COUNT(*) FROM support_tickets
-    WHERE created_at > NOW() - INTERVAL 1 HOUR AND (user_id = ? OR ip_address = ?)');
-  $stmt->execute([$userId, $ip]);
+  $stmt = $userId === null
+    ? $pdo->prepare('SELECT COUNT(*) FROM support_tickets
+        WHERE created_at > NOW() - INTERVAL 1 HOUR AND user_id IS NULL AND ip_address = ?')
+    : $pdo->prepare('SELECT COUNT(*) FROM support_tickets
+        WHERE created_at > NOW() - INTERVAL 1 HOUR AND user_id = ?');
+  $stmt->execute([$userId ?? $ip]);
   return (int) $stmt->fetchColumn();
 }
 

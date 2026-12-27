@@ -11,7 +11,7 @@ gleichzeitige). Die Sperre pro IP greift bei 100 in 15 Minuten (LOGIN_MAX_FEHLER
 """
 import json, os, secrets, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from hilfe import Api, PASSWORT, neue_email, neues_konto
+from hilfe import Api, PASSWORT, fremde_ip, neue_email, neues_konto
 from test_admin import ADMIN_EMAIL, ADMIN_PASSWORT, admin_api
 
 LOGIN_MAX_FEHLER_EMAIL = 10      # gleich wie in includes/anmelde_bremse.php (pro Konto)
@@ -19,6 +19,8 @@ LOGIN_MAX_FEHLER_IP = 100        # gleich wie in includes/anmelde_bremse.php
 GLEICHZEITIG = 40                # so viele Rateversuche schickt der Test auf einmal
 MAX_JSON_BYTES = 256 * 1024      # gleich wie in includes/config.php
 MAX_CART_LINES = 100             # gleich wie in includes/config.php
+REGISTRIERUNG_MAX_PRO_IP = 50    # gleich wie in api/konto/register.php (15 Minuten)
+SUPPORT_MAX_PER_HOUR = 5         # gleich wie in includes/support.php
 APACHE = os.environ.get('TEST_APACHE_URL', '').rstrip('/')
 # Testserver mit kurzer Leerlauf-Grenze: in seiner config.local.php steht
 # define('SESSION_IDLE_SECONDS', 3); (echt: 30 Minuten). Ohne TEST_LEERLAUF_URL werden diese Tests übersprungen.
@@ -183,9 +185,8 @@ def test_fremde_daten_nicht_erreichbar(url, browser):
   plan_nr = plaene['plans'][0]['plan_id']
   status, antwort = a('support/tickets.php', {'action': 'create', 'category': 'Bestellung', 'subject': 'Frage A',
                                               'message': 'Hallo', 'order_id': bestell_nr, 'website': '', 'account': True})
-  # 429 = Support-Limit (5 pro Stunde und IP) durch frühere Tests erreicht: Antwort-Prüfung dann auslassen
-  assert status in (201, 429), f'Anfrage A: {status} {antwort}'
-  ticket_nr = antwort.get('ticket_id')
+  assert status == 201, f'Anfrage A: {status} {antwort}'  # neues Konto: Support-Limit zählt pro Konto
+  ticket_nr = antwort['ticket_id']
 
   assert b('shop/orders.php')[1]['orders'] == [], 'B sieht Bestellungen von A'
   status, _ = b('ernaehrungsplan/saved_plans.php', {'action': 'delete', 'plan_id': plan_nr})
@@ -203,6 +204,45 @@ def test_fremde_daten_nicht_erreichbar(url, browser):
     assert status == 401, f'{pfad} für Kunden offen: {status}'
   status, _ = b('admin/wartung.php', {'action': 'an'}, {'X-CSRF-Token': 'x'})
   assert status == 401, f'Wartung von Kunden schaltbar: {status}'
+
+
+def support_anfrage(api, betreff, angemeldet=False):
+  """Neue Support-Anfrage (Gast mit Name/E-Mail, angemeldet ohne); Antwort: HTTP-Status."""
+  daten = {'action': 'create', 'category': 'Sonstiges', 'subject': betreff, 'message': 'Test', 'website': ''}
+  daten.update({'account': True} if angemeldet else {'name': 'Gast', 'email': 'gast@example.ch'})
+  return api('support/tickets.php', daten)[0]
+
+
+def test_registrierung_grenze_pro_ip(url, browser):
+  """Wegwerf-Konten: Von einer IP gehen höchstens REGISTRIERUNG_MAX_PRO_IP neue Konten in 15 Minuten,
+  danach 429. Eine andere IP ist davon nicht betroffen. Eigene Zufalls-IP, also auch bei Wiederholung."""
+  ip = fremde_ip()
+  for nr in range(REGISTRIERUNG_MAX_PRO_IP + 1):
+    status, antwort = Api(url, ip)('konto/register.php', {'name': 'Test', 'email': neue_email(), 'password': PASSWORT})
+    if status == 429:
+      break
+    assert status == 201, f'Registrierung {nr + 1}: {status} {antwort}'
+  assert status == 429 and 'Minuten' in antwort['error'], f'keine Grenze nach {nr + 1} Konten: {status} {antwort}'
+  assert nr == REGISTRIERUNG_MAX_PRO_IP, f'Grenze schon nach {nr} Konten'
+  status, _ = Api(url, fremde_ip())('konto/register.php', {'name': 'Test', 'email': neue_email(), 'password': PASSWORT})
+  assert status == 201, f'andere IP gesperrt: {status}'
+
+
+def test_support_grenze_angemeldet_pro_konto(url, browser):
+  """Schulklasse an einer IP: Gäste dieser IP sind nach SUPPORT_MAX_PER_HOUR Anfragen gebremst, ein
+  angemeldeter Kunde derselben IP kann trotzdem schreiben (zählt nur pro Konto, auch dort höchstens 5)."""
+  ip = fremde_ip()
+  gast = Api(url, ip)
+  for nr in range(SUPPORT_MAX_PER_HOUR):
+    assert support_anfrage(gast, f'Gast {nr}') == 201, f'Gast-Anfrage {nr + 1} abgelehnt'
+  assert support_anfrage(gast, 'Gast zu viel') == 429, 'Gast-Grenze pro IP fehlt'
+  kunde = Api(url, ip)
+  neues_konto(kunde)
+  for nr in range(SUPPORT_MAX_PER_HOUR):
+    status = support_anfrage(kunde, f'Kunde {nr}', angemeldet=True)
+    assert status == 201, f'angemeldete Anfrage {nr + 1}: {status} (zählt die IP der Gäste mit?)'
+  assert support_anfrage(kunde, 'Kunde zu viel', angemeldet=True) == 429, 'Grenze pro Konto fehlt'
+  assert support_anfrage(Api(url, fremde_ip()), 'anderer Gast') == 201, 'Konto-Anfragen sperren Gäste mit'
 
 
 def test_sql_editor_nur_ein_call(url, browser):
