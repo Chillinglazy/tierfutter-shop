@@ -753,7 +753,10 @@ dialog {
   width: 440px;
   max-width: 92vw;
   color: var(--green);
-  box-shadow: 0 20px 100px #0003
+  box-shadow: 0 20px 100px #0003;
+  /* 27.12.2026 (Optik-Prüfer): niedriges Fenster (Handy quer) scrollt den Dialog mit Tab bis an den Rand,
+     der Fokus-Rahmen des letzten Knopfs war dann unten abgeschnitten → etwas Luft beim Scrollen */
+  scroll-padding-block: 12px
 }
 
 dialog::backdrop {
@@ -940,6 +943,9 @@ dialog .btn {
 /* Unter der Liste: "Neu laden" links, "Warenkorb leeren" rechts */
 .cart-tools {
   display: flex;
+  /* 27.12.2026 (Optik-Prüfer): auf 320 px brachen „Neu laden“ und „Warenkorb leeren“ in je zwei Zeilen;
+     jetzt bleibt jeder Knopf einzeilig und rutscht bei Platzmangel in eine eigene Zeile */
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px;
   margin-top: 6px
@@ -947,6 +953,7 @@ dialog .btn {
 
 .cart-tools .text-btn {
   display: inline-flex;
+  white-space: nowrap;
   align-items: center;
   gap: 6px;
   min-height: 40px
