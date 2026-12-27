@@ -1973,23 +1973,28 @@ dialog[open]::backdrop {
   transform: scale(.97)
 }
 
-/* Produktkarten heben sich beim Überfahren leicht an (nur mit Maus) */
+/* Produktkarten heben sich beim Überfahren an, die Futterpackung hüpft einmal (nur mit Maus,
+   nicht bei „Bewegung reduzieren“). Grundstellung der Packung: rotate(-6deg) scale(.86) wie in .bag oben.
+   27.12.2026: vorher nur 3 px und 4° – auf echten Bildschirmen kaum sichtbar (Quang: „passiert nichts“). */
 .card {
   transition: transform .2s ease, box-shadow .2s ease
 }
 
-.bag {
-  transition: transform .3s ease
+@keyframes huepfen {
+  0%, 100% { transform: rotate(-6deg) scale(.86) translateY(0) }
+  35% { transform: rotate(-3deg) scale(.9) translateY(-12px) }
+  60% { transform: rotate(-6deg) scale(.86) translateY(0) }
+  80% { transform: rotate(-5deg) scale(.87) translateY(-4px) }
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 10px 24px rgba(36, 78, 60, .1)
+    transform: translateY(-5px);
+    box-shadow: 0 14px 30px rgba(36, 78, 60, .14)
   }
 
   .card:hover .bag {
-    transform: rotate(-2deg) scale(.9)
+    animation: huepfen .6s ease-out
   }
 }
 
