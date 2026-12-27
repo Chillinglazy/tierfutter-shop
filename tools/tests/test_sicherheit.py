@@ -641,9 +641,7 @@ def test_apache_admin_kommt_nach_abmelden_in_der_wartung_wieder_hinein(url, brow
   Wartungsseite, ihr Link führt zum Admin-Login, dort anmelden und Wartung beenden geht."""
   if not APACHE or not ADMIN_EMAIL:
     return
-  admin, header = admin_api(APACHE)
-  assert admin('admin/wartung.php', {'action': 'an'}, header)[1]['aktiv']
-  try:
+  def ablauf(admin, schluessel):
     seite = admin_seite(APACHE, browser)
     seite.wait_for_selector('#maintToggle:has-text("Wartung beenden")')  # erst dann gibt es die Vorschau
     seite.goto(APACHE + '/')
@@ -655,9 +653,7 @@ def test_apache_admin_kommt_nach_abmelden_in_der_wartung_wieder_hinein(url, brow
     seite.click('#maintToggle')
     seite.wait_for_selector('#maintToggle:has-text("Wartung einschalten")')
     assert roh(APACHE + '/')[0] == 200, 'Shop nach dem Beenden der Wartung nicht offen'
-  finally:
-    admin, header = admin_api(APACHE)
-    assert not admin('admin/wartung.php', {'action': 'aus'}, header)[1]['aktiv']
+  wartung_mit_vorschau(ablauf)
 
 
 def test_abmelden_mit_falschem_vorschau_cookie_loescht_nichts(url, browser):

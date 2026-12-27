@@ -721,9 +721,9 @@ async function reloadCart() {
 }
 
 async function logout() {
-  let antwort;
+  let res;
   try {
-    antwort = await api('konto/logout.php', {})
+    res = await api('konto/logout.php', {})
   } catch (err) {
     return toast(err.message)
   }
@@ -734,7 +734,7 @@ async function logout() {
   save();
   // WARTUNG: Ohne Admin-Vorschau antwortet der Shop nicht mehr, auch „Anmelden“ hier nicht.
   // Neu laden zeigt die Wartungsseite mit dem Link zum Admin-Login.
-  if (antwort.wartung) return location.reload();
+  if (res.wartung) return location.reload();
   // Optik-Prüfer 26.12.2026: Der fokussierte Menüknopf verschwindet beim Abmelden, der Fokus fiel
   // auf den Seitenanfang. Darum auf „Anmelden“ setzen (Tastatur bleibt an derselben Stelle im Kopf).
   document.getElementById('loginBtn').focus();

@@ -10,7 +10,8 @@
 // zu dem es die Datei includes/wartung-vorschau/<Schlüssel> gibt. Ein selbst gesetztes Cookie
 // (z. B. tf_vorschau=1) hilft darum nicht. Beim Ausschalten werden alle Schlüssel gelöscht,
 // beim Abmelden (Knopf oder Leerlauf) der Schlüssel dieses Browsers.
-// Die Vorschau-Funktionen (vorschau_erlauben/beenden/entziehen) stehen in includes/wartung_vorschau.php.
+// WARTUNG_DATEI, wartung_aktiv() und die Vorschau-Funktionen (vorschau_erlauben/beenden/entziehen)
+// stehen in includes/wartung_vorschau.php.
 require __DIR__ . '/../../includes/config.php';
 
 function wartung_status(): array {

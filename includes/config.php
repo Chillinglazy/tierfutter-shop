@@ -47,7 +47,7 @@ if (!defined('SESSION_IDLE_SECONDS')) define('SESSION_IDLE_SECONDS', 30 * 60);
 
 // BAUSTEINE (nur Konstanten und Funktionen, gesperrt per includes/.htaccess). Immer alle laden:
 // start_session() und log_in() unten brauchen sie, und privacy_cleanup() räumt auch die Anmelde-Bremse auf.
-require __DIR__ . '/wartung_vorschau.php'; // Vorschau-Schlüssel der Wartung (auch beim Abmelden entziehen)
+require __DIR__ . '/wartung_vorschau.php'; // Wartung an? + Vorschau-Schlüssel für Admins (auch beim Abmelden entziehen)
 require __DIR__ . '/anmelde_bremse.php';   // Schutz vor Passwort-Raten
 require __DIR__ . '/datenschutz.php';      // Löschfristen für IP-Adressen (benutzt die Anmelde-Bremse)
 

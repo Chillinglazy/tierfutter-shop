@@ -1,10 +1,10 @@
 <?php
 // Tierfutter-Shop – Wartungsmodus: Schalter-Datei und Vorschau für Admins (Cookie tf_vorschau + Schlüsseldatei).
 // Wird von includes/config.php eingebunden (nur Konstanten und Funktionen, kein Ablauf).
-// Aufrufer: api/admin/wartung.php (an/aus), Abmelden in api/konto/logout.php und api/admin/admin_login.php,
-// start_session() in config.php (Vorschau nur mit Admin-Sitzung, deckt auch die Leerlauf-Abmeldung ab).
+// Aufrufer: api/admin/wartung.php (an/aus), Abmelden in api/konto/logout.php (fragt auch wartung_aktiv())
+// und api/admin/admin_login.php, start_session() in config.php (Vorschau nur mit Admin-Sitzung, deckt auch die Leerlauf-Abmeldung ab).
 
-const WARTUNG_DATEI = __DIR__ . '/../wartung.an';       // liegt sie da, ist Wartung (Name auch in .htaccess)
+const WARTUNG_DATEI = __DIR__ . '/../wartung.an';      // Schalter: Datei da = Wartung an; Name auch in .htaccess
 const VORSCHAU_COOKIE = 'tf_vorschau';                 // Name auch in .htaccess
 const VORSCHAU_ORDNER = __DIR__ . '/wartung-vorschau'; // gesperrt per includes/.htaccess, Pfad auch in .htaccess
 const VORSCHAU_SEKUNDEN = 86400;                       // Schlüssel gilt höchstens einen Tag

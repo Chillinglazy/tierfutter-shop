@@ -58,7 +58,8 @@ ErrorDocument 503 /wartung.html
 
   # WARTUNGSMODUS: aktiv, solange die Datei wartung.an im Website-Ordner liegt.
   # Einschalten: im Admin-Bereich "Wartungsmodus" oder in FileZilla wartung.aus in wartung.an umbenennen.
-  # Weiterhin erreichbar: Wartungsseite, Bilder, CSS, robots.txt und der ganze Admin-Bereich.
+  # Weiterhin erreichbar: Wartungsseite, Bilder, CSS, robots.txt und der ganze Admin-Bereich
+  # (wartung.html hat einen Link zu admin.html: so kommen abgemeldete Admins wieder hinein).
   # VORSCHAU: Der Admin-Bereich gibt Admins das Cookie tf_vorschau=<geheimer Schlüssel>; gültig ist es nur,
   # wenn es die Datei includes/wartung-vorschau/<Schlüssel> gibt (legt api/admin/wartung.php an).
   # Ein selbst gesetztes Cookie umgeht die Wartung darum nicht.
