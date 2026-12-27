@@ -1,7 +1,7 @@
 """Datenschutz-Tests (brauchen das Test-Admin-Konto): alte IP-Adressen werden automatisch entfernt.
 Fristen wie in includes/config.php: Login-Protokoll nach 6 Monaten löschen, Support-IP nach 1 Tag leeren.
 Die alten Zeilen legt der Test über die Admin-Datenbankverwaltung an (Datum weit in der Vergangenheit)."""
-from hilfe import neues_konto
+from hilfe import Api, fremde_ip, neues_konto
 from test_admin import ADMIN_EMAIL, admin_api
 
 ALTES_DATUM = '2020-01-01 10:00:00'   # weit älter als jede Frist
@@ -29,6 +29,24 @@ def zeile_anlegen(api, header, tabelle, werte):
 
 def testanfragen(api):
   return [t for t in alle_zeilen(api, 'support_tickets') if t['subject'] == BETREFF]
+
+
+def test_support_ip_nur_bei_gaesten(url, browser):
+  """Die IP dient nur der Spam-Grenze für Gäste: Bei Angemeldeten (Grenze pro Konto) wird keine gespeichert."""
+  if not ADMIN_EMAIL:
+    return
+  api, header = admin_api(url)
+  ip = fremde_ip()
+  kunde, gast = Api(url, ip), Api(url, ip)
+  neues_konto(kunde)
+  anfrage = {'action': 'create', 'category': 'Sonstiges', 'subject': BETREFF, 'message': 'Test', 'website': ''}
+  try:
+    assert kunde('support/tickets.php', {**anfrage, 'account': True})[0] == 201
+    assert gast('support/tickets.php', {**anfrage, 'name': 'Gast', 'email': 'gast@example.ch'})[0] == 201
+    ips = {t['user_id'] is None: t['ip_address'] for t in testanfragen(api)}
+    assert ips == {False: None, True: ip}, f'gespeicherte IPs (Gast ja/nein): {ips}'
+  finally:
+    testanfragen_loeschen(api, header)
 
 
 def testanfragen_loeschen(api, header):

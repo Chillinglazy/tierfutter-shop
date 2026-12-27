@@ -9,9 +9,10 @@ Hinweis: Ein Lauf zählt pro Testserver 31 falsche Passwörter für die IP 127.0
 gleichzeitige). Die Sperre pro IP greift bei 100 in 15 Minuten (LOGIN_MAX_FEHLER_IP): nach etwa 3 Läufen in
 15 Minuten kurz warten oder die Zähler-Ordner tierfutter-anmeldung-* im Temp-Ordner der Testkopien löschen.
 """
-import json, os, secrets, time, urllib.error, urllib.request
+import json, os, secrets, socket, subprocess, tempfile, time, urllib.error, urllib.request, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
-from hilfe import Api, PASSWORT, fremde_ip, neue_email, neues_konto
+from pathlib import Path
+from hilfe import Api, PASSWORT, PHP, PHP_INI, fremde_ip, neue_email, neues_konto
 from test_admin import ADMIN_EMAIL, ADMIN_PASSWORT, admin_api
 
 LOGIN_MAX_FEHLER_EMAIL = 10      # gleich wie in includes/anmelde_bremse.php (pro Konto)
@@ -21,6 +22,8 @@ MAX_JSON_BYTES = 256 * 1024      # gleich wie in includes/config.php
 MAX_CART_LINES = 100             # gleich wie in includes/config.php
 REGISTRIERUNG_MAX_PRO_IP = 50    # gleich wie in api/konto/register.php (15 Minuten)
 SUPPORT_MAX_PER_HOUR = 5         # gleich wie in includes/support.php
+SALVE_ANFRAGEN = 15              # gleichzeitige Support-Anfragen im Test
+SALVE_WARTEN_S = 3               # so lange brauchen die PHP-Prozesse, bis alle auf das letzte Byte warten
 APACHE = os.environ.get('TEST_APACHE_URL', '').rstrip('/')
 # Testserver mit kurzer Leerlauf-Grenze: in seiner config.local.php steht
 # define('SESSION_IDLE_SECONDS', 3); (echt: 30 Minuten). Ohne TEST_LEERLAUF_URL werden diese Tests übersprungen.
@@ -243,6 +246,94 @@ def test_support_grenze_angemeldet_pro_konto(url, browser):
     assert status == 201, f'angemeldete Anfrage {nr + 1}: {status} (zählt die IP der Gäste mit?)'
   assert support_anfrage(kunde, 'Kunde zu viel', angemeldet=True) == 429, 'Grenze pro Konto fehlt'
   assert support_anfrage(Api(url, fremde_ip()), 'anderer Gast') == 201, 'Konto-Anfragen sperren Gäste mit'
+
+
+def salve(url, ip, pfad, daten, cookies):
+  """Eine Anfrage pro Eintrag in cookies, alle im selben Augenblick: Jede wird bis auf das letzte Byte gesendet,
+  dann kommen alle letzten Bytes zusammen (so trifft ein Angreifer die Lücke zwischen Zählen und Speichern).
+  Antwort: Liste der HTTP-Status."""
+  ziel = urllib.parse.urlsplit(url)
+  text = json.dumps(daten).encode()
+  leitungen = []
+  for cookie in cookies:
+    leitung = socket.create_connection((ziel.hostname, ziel.port), timeout=60, source_address=(ip, 0))
+    kopf = (f'POST /api/{pfad} HTTP/1.1\r\nHost: {ziel.netloc}\r\nContent-Type: application/json\r\n'
+            f'Content-Length: {len(text)}\r\nCookie: {cookie}\r\nConnection: close\r\n\r\n')
+    leitung.sendall(kopf.encode() + text[:-1])
+    leitungen.append(leitung)
+  time.sleep(SALVE_WARTEN_S)
+  for leitung in leitungen:
+    leitung.sendall(text[-1:])
+  antworten = []
+  for leitung in leitungen:
+    with leitung, leitung.makefile('rb') as antwort:
+      antworten.append(int(antwort.readline().split()[1]))
+  return antworten
+
+
+def test_apache_support_grenze_gleichzeitig(url, browser):
+  """Viele Support-Anfragen im selben Augenblick (nur Apache verarbeitet sie parallel): Gast und Konto kommen
+  trotzdem nur SUPPORT_MAX_PER_HOUR Mal durch. Vorher waren es bis zu 26 von 30."""
+  if not APACHE:
+    return
+  anfrage = {'action': 'create', 'category': 'Sonstiges', 'subject': 'Salve', 'message': 'Test', 'website': ''}
+  gast = salve(APACHE, fremde_ip(), 'support/tickets.php', {**anfrage, 'name': 'Gast', 'email': 'gast@example.ch'},
+               ['a=b'] * SALVE_ANFRAGEN)
+  assert gast.count(201) == SUPPORT_MAX_PER_HOUR and set(gast) == {201, 429}, f'Gast: {gast}'
+
+  email = neues_konto(Api(APACHE, fremde_ip()))
+  # Eigene Sitzung pro Anfrage: Anfragen derselben Sitzung reiht PHP ohnehin hintereinander
+  cookies = []
+  for _ in range(SALVE_ANFRAGEN):
+    daten = json.dumps({'email': email, 'password': PASSWORT}).encode()
+    status, kopf, _ = roh(APACHE + '/api/konto/login.php', daten, {'Content-Type': 'application/json'})
+    assert status == 200, f'Anmeldung: {status}'
+    cookies.append(kopf.get_all('Set-Cookie')[-1].split(';')[0])
+  konto = salve(APACHE, fremde_ip(), 'support/tickets.php', {**anfrage, 'account': True}, cookies)
+  assert konto.count(201) == SUPPORT_MAX_PER_HOUR and set(konto) == {201, 429}, f'Konto: {konto}'
+
+
+def test_gefaelschte_ip_kopfzeilen_wirkungslos(url, browser):
+  """Selbst geschriebene Proxy-Kopfzeilen geben keine neue Adresse: Die Gast-Grenze pro IP bleibt."""
+  gast = Api(url, fremde_ip())
+  daten = {'action': 'create', 'category': 'Sonstiges', 'subject': 'Kopfzeile', 'message': 'Test', 'website': '',
+           'name': 'Gast', 'email': 'gast@example.ch'}
+  namen = ('X-Forwarded-For', 'X-Real-IP', 'Client-IP', 'Forwarded', 'CF-Connecting-IP')
+  antworten = [gast('support/tickets.php', daten, {name: f'203.0.113.{nr}' for name in namen})[0]
+               for nr in range(1, SUPPORT_MAX_PER_HOUR + 2)]
+  assert antworten == [201] * SUPPORT_MAX_PER_HOUR + [429], antworten
+
+
+# Gibt pro IP-Adresse (Argumente ab 2) den Namen ihrer Zähler-Datei aus
+ZAEHLER_PHP = """<?php
+const DB_NAME = 'test', DB_PASS = '';
+require $argv[1];
+foreach (array_slice($argv, 2) as $ip) {
+  $_SERVER['REMOTE_ADDR'] = $ip;
+  echo basename(login_bremse_ip_datei()), "\n";
+}
+"""
+
+
+def test_ipv6_grenze_pro_netz(url, browser):
+  """IPv6: Ein Anschluss hat 2^64 Adressen (Netz /64). Alle zählen zusammen, sonst umgeht ein Angreifer mit
+  jeder Anfrage die Grenze. Andere Netze und IPv4 (auch als ::ffff:… gemeldet) bleiben getrennt."""
+  if not PHP:
+    return
+  adressen = ['2001:db8:1:2::1', '2001:db8:1:2:aaaa:bbbb:cccc:dddd', '2001:db8:1:3::1',
+              '203.0.113.7', '::ffff:203.0.113.7', '::ffff:203.0.113.8']
+  with tempfile.TemporaryDirectory() as ordner:
+    skript = Path(ordner) / 'zaehler.php'
+    skript.write_text(ZAEHLER_PHP, encoding='utf-8')
+    bremse = Path(__file__).resolve().parents[2] / 'includes' / 'anmelde_bremse.php'
+    lauf = subprocess.run([PHP] + (['-c', PHP_INI] if PHP_INI else []) + [str(skript), str(bremse), *adressen],
+                          capture_output=True, text=True, timeout=30)
+  dateien = lauf.stdout.split()
+  assert len(dateien) == len(adressen), (lauf.stdout, lauf.stderr)
+  netz_a, netz_a2, netz_b, v4, v4_als_v6, v4_andere = dateien
+  assert netz_a == netz_a2, 'zweite Adresse im gleichen IPv6-Netz hat einen eigenen Zähler'
+  assert v4 == v4_als_v6, 'gleiche IPv4-Adresse als ::ffff:… hat einen eigenen Zähler'
+  assert len({netz_a, netz_b, v4, v4_andere}) == 4, 'fremde Anschlüsse teilen sich einen Zähler'
 
 
 def test_sql_editor_nur_ein_call(url, browser):

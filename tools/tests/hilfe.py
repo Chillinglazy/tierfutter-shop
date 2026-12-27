@@ -1,7 +1,10 @@
 """Gemeinsame Bausteine für die Funktions-Tests (siehe run.py)."""
-import functools, itertools, json, os, random, time, urllib.error, urllib.request, http.client, http.cookiejar
+import functools, itertools, json, os, random, shutil, time, urllib.error, urllib.request, http.client, http.cookiejar
 
 PASSWORT = 'geheim123'          # Passwort der Wegwerf-Testkonten (nur Test-DB)
+# PHP auf der Kommandozeile für Tests ohne Server (sonst „php“ aus dem PATH); TEST_PHP_INI optional.
+PHP = os.environ.get('TEST_PHP', '') or shutil.which('php') or ''
+PHP_INI = os.environ.get('TEST_PHP_INI', '')
 WARTE_MS = 900                  # so lange auf eine Server-Antwort im Browser warten
 _nummer = itertools.count(1)
 
