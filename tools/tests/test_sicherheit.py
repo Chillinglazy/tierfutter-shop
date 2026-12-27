@@ -645,6 +645,7 @@ def test_apache_admin_kommt_nach_abmelden_in_der_wartung_wieder_hinein(url, brow
   assert admin('admin/wartung.php', {'action': 'an'}, header)[1]['aktiv']
   try:
     seite = admin_seite(APACHE, browser)
+    seite.wait_for_selector('#maintToggle:has-text("Wartung beenden")')  # erst dann gibt es die Vorschau
     seite.goto(APACHE + '/')
     seite.click('#accountBtn')
     seite.click('#logoutBtn')
