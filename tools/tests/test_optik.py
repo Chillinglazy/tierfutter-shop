@@ -138,4 +138,59 @@ def test_passwort_vergessen_fenster_buendig_und_ohne_ueberlauf(url, browser):
   assert not seite.js_fehler, seite.js_fehler
 
 
+def test_warenkorb_werkzeuge_einzeilig(url, browser):
+  """320 px, angemeldet (Optik-Prüfer 27.12.2026): „Neu laden“ und „Warenkorb leeren“ brachen je in zwei
+  Zeilen („Neu / laden“). Jeder Knopf muss einzeilig bleiben und im Fenster liegen."""
+  seite = browser.seite(url, HANDY_KLEIN, 568)
+  im_browser_registrieren(seite)
+  seite.click('.add >> nth=0')
+  seite.wait_for_timeout(WARTE_MS)
+  seite.evaluate('openCart()')
+  seite.wait_for_selector('#cartTools:not([hidden]) #cartReload:not([hidden])')
+  knoepfe = seite.evaluate("""() => [...document.querySelectorAll('#cartTools .text-btn')].map(b => {
+    const text = [...b.childNodes].find(n => n.nodeType === 3 && n.textContent.trim())
+    const r = document.createRange(); r.selectNodeContents(text)
+    const zeilen = new Set([...r.getClientRects()].filter(q => q.width > 1).map(q => Math.round(q.top))).size
+    const d = document.getElementById('cart').getBoundingClientRect(), k = b.getBoundingClientRect()
+    return {text: b.innerText.trim(), zeilen, raus: Math.max(k.right - d.right, d.left - k.left)} })""")
+  for k in knoepfe:
+    assert k['zeilen'] <= 1, f'„{k["text"]}“ bricht auf {k["zeilen"]} Zeilen um'
+    assert k['raus'] <= 0, f'„{k["text"]}“ ragt {k["raus"]:.0f} px aus dem Warenkorb'
+  assert not seite.js_fehler, seite.js_fehler
+
+
+def test_handy_quer_fokusrahmen_im_dialog_sichtbar(url, browser):
+  """Handy quer 844×390 (Optik-Prüfer 27.12.2026): Tab auf „Zum Support-Formular“ scrollt den niedrigen
+  Dialog bis an den Rand, der Fokus-Rahmen war unten abgeschnitten."""
+  seite = browser.seite(url, 844, 390)
+  seite.route('**/api/konto/passwort.php', lambda r: r.fulfill(status=503, json={'error': 'Der E-Mail-Versand ist gerade nicht möglich.'}))
+  seite.evaluate("openAuth('login')")
+  seite.click('#forgotBtn')
+  seite.fill('#resetEmail', 'kundin@example.ch')
+  seite.click('#resetSubmit')
+  seite.wait_for_selector('#resetSupport:not([hidden])')
+  seite.evaluate("document.getElementById('reset').scrollTop = 0")
+  seite.focus('#resetSubmit')
+  seite.keyboard.press('Tab')
+  ragt = seite.evaluate("""() => {
+    const a = document.activeElement, d = a.closest('dialog'), cs = getComputedStyle(a)
+    const aussen = parseFloat(cs.outlineOffset) + parseFloat(cs.outlineWidth)
+    const r = a.getBoundingClientRect(), q = d.getBoundingClientRect()
+    return {id: a.id, ragt: Math.max((r.bottom + aussen) - (q.top + d.clientTop + d.clientHeight), q.top - (r.top - aussen))} }""")
+  assert ragt['id'] == 'resetSupport', f'Fokus auf „{ragt["id"]}“ statt „Zum Support-Formular“'
+  assert ragt['ragt'] <= 0.5, f'Fokus-Rahmen wird {ragt["ragt"]:.0f} px abgeschnitten'
+
+
+def test_lange_meldung_bleibt_lesbar(url, browser):
+  """Meldung „Anmeldung abgelaufen“ (110 Zeichen) verschwand nach 2,2 s (Optik-Prüfer 27.12.2026):
+  nach 3 s muss sie noch zu sehen sein, eine kurze Meldung verschwindet weiter rasch."""
+  seite = browser.seite(url, HANDY, 844)
+  seite.evaluate('toast(SESSION_EXPIRED)')
+  seite.wait_for_timeout(3000)
+  assert seite.is_visible('#toast'), 'lange Meldung nach 3 s schon weg'
+  seite.evaluate("toast('Im Warenkorb')")
+  seite.wait_for_timeout(2600)
+  assert not seite.is_visible('#toast'), 'kurze Meldung bleibt zu lange stehen'
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]

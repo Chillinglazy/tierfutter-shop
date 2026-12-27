@@ -259,7 +259,11 @@ function bumpCart() {
 }
 
 // MELDUNG unten in der Mitte. Als Popover liegt sie über offenen Dialogen (sonst hinter deren grauem Hintergrund).
-const TOAST_MS = 2200;
+const TOAST_MS = 2200;             // kurze Meldung (z. B. „Im Warenkorb“)
+const TOAST_MS_PRO_ZEICHEN = 55;   // Lesezeit pro Zeichen bei langen Meldungen (ca. 18 Zeichen/Sekunde)
+// 27.12.2026 (Optik-Prüfer): lange Meldungen wie „Anmeldung abgelaufen“ (110 Zeichen) verschwanden nach
+// 2,2 s, bevor man sie fertig lesen konnte → Anzeigedauer wächst mit der Textlänge.
+const toastDauer = text => Math.max(TOAST_MS, text.length * TOAST_MS_PRO_ZEICHEN);
 let toastTimer;
 function toast(text) {
   const t = document.getElementById('toast');
@@ -274,7 +278,7 @@ function toast(text) {
   toastTimer = setTimeout(() => {
     t.style.display = 'none';
     if (t.hidePopover && t.matches(':popover-open')) t.hidePopover()
-  }, TOAST_MS)
+  }, toastDauer(text))
 }
 
 // Eingeloggt: Änderung an cart.php senden, Antwort ist der neue Warenkorb.
@@ -1094,7 +1098,7 @@ async function openPlans(data) {
       <button class="btn solid" onclick="openSavedPlan(this.dataset.ids, this.dataset.animal, this.dataset.pet)" data-ids="${p.conditions.map(c => c.condition_id).join(',')}" data-animal="${esc(p.animal)}" data-pet="${esc(p.pet_name)}">Anzeigen</button>
       <button class="btn" onclick="openPlans({ action: 'delete', plan_id: ${p.plan_id} })">Löschen</button>
       </div>
-      </div>`).join('') : 'Du hast noch keine Pläne gespeichert. Erstelle einen Plan und klicke auf "Plan speichern".'
+      </div>`).join('') : 'Du hast noch keine Pläne gespeichert. Erstelle einen Plan und klicke auf «Plan speichern».'
   } catch (err) {
     list.textContent = err.message
   }
