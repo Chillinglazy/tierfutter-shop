@@ -165,7 +165,7 @@ if ($action === 'create') {
     json_response(['error' => 'Du hast in der letzten Stunde schon mehrere Anfragen gesendet. Bitte warte etwas oder schreib an die E-Mail-Adresse unten auf der Seite.'], 429);
   }
 
-  // DATENSCHUTZ: alte IP-Adressen entfernen (Fristen in includes/config.php)
+  // DATENSCHUTZ: alte IP-Adressen entfernen (Fristen in includes/datenschutz.php)
   // und alte erledigte Anfragen löschen (Frist in includes/support.php)
   privacy_cleanup($pdo);
   support_cleanup($pdo);
