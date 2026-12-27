@@ -54,8 +54,8 @@
   --accent: #b4521b;
   /* Status „in Bearbeitung“ bei Support-Anfragen */
   --progress: #2d5679;
-  /* Platzhalter in leeren Feldern (3.8:1 auf Weiss, heller als --muted) */
-  --placeholder: #7a857d;
+  /* Platzhalter in leeren Feldern (4.8:1 auf Weiss, erfüllt AA, etwas heller als --muted) */
+  --placeholder: #6a756c;
   /* Schrift auf der gezeichneten Futterpackung */
   --bag-text: #faf9ee;
   /* --ink als Zahlen, für halbdurchsichtige Schatten und den Dialog-Hintergrund */
