@@ -222,7 +222,7 @@ VS-Code-Datei sowie versteckte Dateien und Ordner wie `.git` und
 | `api/admin/admin_db.php` | Nur für Admins: Tabellen und Zeilen lesen (GET), Zeilen, Tabellen und Spalten ändern (POST mit CSRF-Token) |
 | `api/admin/sql_editor.php` | Nur für Admins: Liste der Prozeduren `sp_…` (GET), genau einen `CALL`-Befehl ausführen und alle Ergebnisse zurückgeben (POST mit CSRF-Token) |
 | `includes/config.php` | PDO-Verbindung, Session-Einstellungen, gemeinsame Hilfsfunktionen (auch die Prüfungen für Name, E-Mail und Passwort, die Registrierung, Bestellung, Support und SQL-Editor teilen; `require_session_if_account()`) |
-| `includes/anmelde_bremse.php` | Schutz vor Passwort-Raten (Zähler pro E-Mail/IP, 15 Minuten) |
+| `includes/anmelde_bremse.php` | Schutz vor Passwort-Raten (Zähler pro Konto und IP, 15 Minuten; jeder Versuch zählt vor der Passwort-Prüfung, auch bei gleichzeitigen Anfragen) |
 | `includes/mail.php` | E-Mail senden (nur „Passwort vergessen“; Absender `MAIL_FROM` in `config.local.php`) |
 | `includes/datenschutz.php` | Löschfristen: Login-Protokoll nach 6 Monaten, Support-IP nach 1 Tag (`privacy_cleanup()`) |
 | `includes/wartung_vorschau.php` | Vorschau-Schlüssel für Admins während der Wartung (an die Admin-Sitzung gebunden, beim Abmelden entzogen) |
@@ -238,6 +238,7 @@ VS-Code-Datei sowie versteckte Dateien und Ordner wie `.git` und
 | `database/update_support.sql` | Nur die Support-Tabellen `support_tickets`, `support_messages`, `faq` und die Beispiel-FAQ (für eine bestehende Datenbank) |
 | `database/update_support_ungelesen.sql` | Nur die Spalte `support_tickets.customer_unread` für die Zahl bei neuen Support-Antworten (für eine bestehende Datenbank) |
 | `database/update_utf8mb4.sql` | Stellt alle Tabellen auf `utf8mb4` um und trägt die Symbole der Krankheiten neu ein (wenn sie als `?` erscheinen) |
+| `database/update_login_log_index.sql` | Bestehende Datenbank bekommt den Index `idx_login_log_at` auf `login_log.login_at` (Löschfrist bei jedem Login/Besuch schnell). Zweimal einspielen schadet nicht, MySQL 8 und MariaDB. |
 | `database/procedures.sql` | 45 Stored Procedures (Produkte, Registrieren, Login, Warenkorb, Bestellen auch als Gast, Meine Bestellungen, Ernährungsplan, Meine Pläne, Umsatz pro Produkt, Rolle ändern, Support); die Website ruft sie bei alwaysdata auf (`DB_PROCEDURES = true`), in Workbench zum Ausprobieren |
 | `.gitignore` | Dateien, die nicht in Git gespeichert werden (z. B. `config.local.php`) |
 | `Tierfutter-Shop.code-workspace` | VS-Code-Arbeitsbereich (Einrückung 2 Leerzeichen) |
