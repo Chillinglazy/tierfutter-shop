@@ -65,7 +65,7 @@ async function api(file, data) {
     throw new Error('Server nicht erreichbar. Bitte Seite neu laden oder später erneut versuchen.')
   }
   if (res.status === 401 && currentUser) throw sessionExpired();
-  if (!res.ok) throw Object.assign(new Error(json.error || 'Unbekannter Fehler.'), { status: res.status });
+  if (!res.ok) throw Object.assign(new Error(json.error || 'Unbekannter Fehler.'), { status: res.status, wartung: json.wartung === true });
   return json
 }
 
@@ -481,6 +481,7 @@ function openAuth(mode) {
   document.getElementById('authForm').reset();
 
   document.getElementById('authMessage').textContent = '';
+  document.getElementById('authTeam').hidden = true;
 
   const reg = mode === 'register';
 
@@ -541,6 +542,8 @@ document.getElementById('authForm').addEventListener('submit', async e => {
     if (next) next()
   } catch (err) {
     document.getElementById('authMessage').textContent = err.message;
+    // Wartung: Hier kann sich niemand anmelden, auch Admins nicht. Ihnen den Weg zum Admin-Login zeigen.
+    document.getElementById('authTeam').hidden = !err.wartung;
     // Schon ein Konto, Passwort vergessen? Den Weg dorthin gleich hier zeigen (sonst erst über „Anmelden“)
     if (reg && err.status === EMAIL_TAKEN_STATUS) document.getElementById('forgotBtn').hidden = false
   } finally {
@@ -636,7 +639,8 @@ document.getElementById('resetSupport').addEventListener('click', () => {
 function showResetError(err) {
   if (resetToken && err.status === RESET_LINK_INVALID) openReset();
   document.getElementById('resetMessage').textContent = err.message;
-  document.getElementById('resetSupport').hidden = err.status !== RESET_UNAVAILABLE
+  // in der Wartung ist auch das Support-Formular zu
+  document.getElementById('resetSupport').hidden = err.status !== RESET_UNAVAILABLE || err.wartung
 }
 document.getElementById('resetForm').addEventListener('submit', async e => {
   e.preventDefault();
