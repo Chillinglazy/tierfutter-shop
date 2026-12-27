@@ -506,10 +506,13 @@ END$$
 -- Beispiel: CALL sp_support_anzahl_stunde(NULL, '127.0.0.1');
 CREATE PROCEDURE tierfutter_shop.sp_support_anzahl_stunde(IN p_user_id INT UNSIGNED, IN p_ip VARCHAR(45) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci)
 BEGIN
-  SELECT COUNT(*) AS anzahl
-  FROM support_tickets
-  WHERE created_at > NOW() - INTERVAL 1 HOUR
-    AND IF(p_user_id IS NULL, user_id IS NULL AND ip_address = p_ip, user_id = p_user_id);
+  IF p_user_id IS NULL THEN
+    SELECT COUNT(*) AS anzahl FROM support_tickets
+    WHERE created_at > NOW() - INTERVAL 1 HOUR AND user_id IS NULL AND ip_address = p_ip;
+  ELSE
+    SELECT COUNT(*) AS anzahl FROM support_tickets
+    WHERE created_at > NOW() - INTERVAL 1 HOUR AND user_id = p_user_id;
+  END IF;
 END$$
 
 -- SUPPORT: neue Anfrage mit der ersten Nachricht anlegen (Transaktion).
