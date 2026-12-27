@@ -20,7 +20,9 @@ Leerlauf-Abmeldung nur mit TEST_LEERLAUF_URL=http://127.0.0.1:<port> (Kopie auf 
 define('SESSION_IDLE_SECONDS', 3) in ihrer config.local.php).
 „Passwort vergessen“ nur mit TEST_MAIL_DIR=<ordner> (alle Testkopien mit const MAIL_TEST_DIR = '<ordner>';
 in ihrer config.local.php, siehe test_passwort.py).
-Hinweis: Support erlaubt 5 neue Anfragen pro Stunde und IP; nach mehreren Läufen Test-DB neu aufsetzen.
+Hinweis: Support erlaubt Gästen 5 neue Anfragen pro Stunde und IP (Angemeldeten 5 pro Konto); nach mehreren
+Läufen Test-DB neu aufsetzen. Tests für Grenzen pro IP und die Wegwerf-Konten (neues_konto) senden von einer
+eigenen Adresse 127.x.x.x (fremde_ip()).
 """
 import argparse, os, sys, time, traceback
 from pathlib import Path

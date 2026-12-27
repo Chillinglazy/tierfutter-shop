@@ -501,14 +501,18 @@ BEGIN
 END$$
 
 -- SUPPORT: Anzahl Anfragen der letzten Stunde (Schutz gegen Spam).
--- Zählt die Anfragen des Users bzw. von derselben IP-Adresse.
+-- Angemeldet (p_user_id gesetzt): nur die Anfragen dieses Kontos, die IP zählt nicht (eine Schulklasse
+-- teilt sich eine IP). Gast (p_user_id NULL): nur Gast-Anfragen von derselben IP-Adresse.
 -- Beispiel: CALL sp_support_anzahl_stunde(NULL, '127.0.0.1');
 CREATE PROCEDURE tierfutter_shop.sp_support_anzahl_stunde(IN p_user_id INT UNSIGNED, IN p_ip VARCHAR(45) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci)
 BEGIN
-  SELECT COUNT(*) AS anzahl
-  FROM support_tickets
-  WHERE created_at > NOW() - INTERVAL 1 HOUR
-    AND (user_id = p_user_id OR ip_address = p_ip);
+  IF p_user_id IS NULL THEN
+    SELECT COUNT(*) AS anzahl FROM support_tickets
+    WHERE created_at > NOW() - INTERVAL 1 HOUR AND user_id IS NULL AND ip_address = p_ip;
+  ELSE
+    SELECT COUNT(*) AS anzahl FROM support_tickets
+    WHERE created_at > NOW() - INTERVAL 1 HOUR AND user_id = p_user_id;
+  END IF;
 END$$
 
 -- SUPPORT: neue Anfrage mit der ersten Nachricht anlegen (Transaktion).

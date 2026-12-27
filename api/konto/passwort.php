@@ -91,10 +91,12 @@ function request_reset(PDO $pdo, array $data): never {
   $email = strtolower(trim((string) ($data['email'] ?? '')));
   if (!is_valid_email($email)) json_response(['error' => EMAIL_INVALID], 422);
   login_bremse_pruefen(null);
-  bremse_zaehlen('reset-ip', $_SERVER['REMOTE_ADDR'] ?? '', RESET_MAX_PRO_IP,
+  bremse_zaehlen('reset-ip', ip_anschluss(), RESET_MAX_PRO_IP,
     'Zu viele Anfragen für ein neues Passwort. Bitte in %d Minuten erneut versuchen.');
   $user = find_user($pdo, $email);
-  if ($user && reset_count_last_hour($pdo, (int) $user['user_id']) < RESET_MAX_PRO_STUNDE) {
+  // db_sperre: gleichzeitige Anfragen für dasselbe Konto nacheinander, sonst gehen mehr E-Mails hinaus als erlaubt
+  if ($user && db_sperre($pdo, 'reset|' . $user['user_id'])
+      && reset_count_last_hour($pdo, (int) $user['user_id']) < RESET_MAX_PRO_STUNDE) {
     $token = create_reset($pdo, (int) $user['user_id']);
     if (!send_mail($email, 'Neues Passwort für den Tierfutter-Shop', reset_mail_text($token))) {
       json_response(['error' => 'Die E-Mail konnte gerade nicht gesendet werden. Bitte versuche es später nochmals oder schreib uns über den Support (Kategorie Konto).'], 503);

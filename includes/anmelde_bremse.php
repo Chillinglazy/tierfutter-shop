@@ -15,7 +15,7 @@
 //   Passwort richtig: login_erfolgreich($konto).
 // - Registrierung und „Passwort vergessen“ (nur IP-Adresse): login_bremse_pruefen(null) zählt nichts →
 //   bei einem Fehlversuch login_fehler_merken(null). Neues Passwort gesetzt: login_fehler_vergessen($konto).
-// - Eigene Grenze für eine Aktion (z. B. Links pro IP): bremse_zaehlen().
+// - Eigene Grenze für eine Aktion (z. B. Links oder neue Konten pro IP): bremse_zaehlen().
 const LOGIN_MAX_FEHLER_EMAIL = 10; // falsche Passwörter pro Konto im Zeitfenster
 const LOGIN_MAX_FEHLER_IP = 100;   // falsche Passwörter pro IP-Adresse (hoch: in einer Schule teilen sich viele Geräte eine IP)
 const LOGIN_SPERRE_SEKUNDEN = 900; // Zeitfenster und Sperrdauer: 15 Minuten
@@ -109,7 +109,21 @@ function login_bremse_datei(string $art, string $wert): string {
 }
 
 function login_bremse_ip_datei(): string {
-  return login_bremse_datei('ip', $_SERVER['REMOTE_ADDR'] ?? '');
+  return login_bremse_datei('ip', ip_anschluss());
+}
+
+// ADRESSE FÜR GRENZEN PRO IP: Ein IPv6-Anschluss hat 2^64 Adressen (die ersten 8 Bytes = Netz /64 sind fest,
+// den Rest wählt das Gerät frei). Darum zählt das Netz, z. B. 2001:db8:1:2::, sonst hätte ein Angreifer mit jeder
+// neuen Adresse frische Versuche. IPv4 bleibt ganz, auch wenn der Server sie als ::ffff:203.0.113.7 meldet.
+// Nur REMOTE_ADDR: Kopfzeilen wie X-Forwarded-For kann jeder selbst schreiben.
+const IPV6_NETZ_BYTES = 8;
+const IPV4_IN_IPV6 = "\0\0\0\0\0\0\0\0\0\0\xFF\xFF"; // Anfang von ::ffff:a.b.c.d
+function ip_anschluss(): string {
+  $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+  $bytes = (string) @inet_pton($ip); // 4 Bytes = IPv4, 16 = IPv6, leer = keine Adresse
+  if (strlen($bytes) !== 16) return $ip;
+  if (str_starts_with($bytes, IPV4_IN_IPV6)) return inet_ntop(substr($bytes, strlen(IPV4_IN_IPV6)));
+  return inet_ntop(str_pad(substr($bytes, 0, IPV6_NETZ_BYTES), 16, "\0"));
 }
 
 // Zähler-Dateien mit ihrer Grenze: IP-Adresse und (wenn angegeben) Konto

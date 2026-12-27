@@ -2,21 +2,19 @@
 Die Testserver schreiben E-Mails als Datei statt sie zu senden: in ihrer config.local.php steht
 const MAIL_TEST_DIR = '<ordner>'; denselben Ordner bekommen die Tests über TEST_MAIL_DIR.
 Ohne TEST_MAIL_DIR werden diese Tests übersprungen."""
-import json, os, re, shutil, subprocess, sys, tempfile
+import json, os, re, subprocess, sys, tempfile
 from pathlib import Path
-from hilfe import Api, PASSWORT, WARTE_MS, im_browser_registrieren, neue_email, neues_konto
+from hilfe import Api, PASSWORT, PHP, PHP_INI, WARTE_MS, fremde_ip, im_browser_registrieren, neue_email, neues_konto
 from test_admin import ADMIN_EMAIL, ADMIN_PASSWORT, admin_api
-from test_sicherheit import LOGIN_MAX_FEHLER_EMAIL
+from test_sicherheit import APACHE, LOGIN_MAX_FEHLER_EMAIL, SALVE_ANFRAGEN, salve
 
 MAIL_DIR = os.environ.get('TEST_MAIL_DIR', '')
 # Kopie mit eigener Anmelde-Bremse (eigener Zähler-Ordner, siehe test_sicherheit.py): Der Test der IP-Grenze
 # verbraucht dort alle Anforderungen, die anderen Tests auf den --url-Servern bleiben davon unberührt.
 LEERLAUF = os.environ.get('TEST_LEERLAUF_URL', '').rstrip('/')
-# PHP auf der Kommandozeile für den Versand-Test ohne Server (sonst „php“ aus dem PATH); TEST_PHP_INI optional.
-PHP = os.environ.get('TEST_PHP', '') or shutil.which('php') or ''
-PHP_INI = os.environ.get('TEST_PHP_INI', '')
 NEUES_PASSWORT = 'neuesPasswort9'
 RESET_MAX_PRO_STUNDE = 3            # gleich wie in api/konto/passwort.php
+RESET_SALVEN = 5                    # Durchgänge im Test mit gleichzeitigen Anfragen
 RESET_MAX_PRO_IP = 20               # gleich wie in api/konto/passwort.php (pro 15 Minuten)
 LINK = re.compile(r'(https?://\S+)/#passwort-neu=([a-f0-9]{64})')
 TEXT_TYP = re.compile(r'\b(?:VAR)?CHAR\(\d+\)|\bTEXT\b')
@@ -410,6 +408,20 @@ def versand_mit_absender(ordner, absender):
   ausgabe = lauf.stdout.decode('utf-8', 'replace')
   aufrufe = [json.loads(z) for z in log.read_text(encoding='utf-8').splitlines()] if log.exists() else []
   return (json.loads(ausgabe) if lauf.returncode == 0 and ausgabe.startswith('{') else None), aufrufe
+
+
+def test_apache_reset_grenze_gleichzeitig(url, browser):
+  """Viele Link-Anfragen für dasselbe Konto im selben Augenblick (nur Apache verarbeitet sie parallel):
+  Es gehen trotzdem höchstens RESET_MAX_PRO_STUNDE E-Mails hinaus (kein Zumüllen eines fremden Postfachs).
+  Mehrere Durchgänge: Die Lücke traf vorher nur etwa jeder zweite (bis zu 5 E-Mails)."""
+  if not (APACHE and MAIL_DIR):
+    return
+  for _ in range(RESET_SALVEN):
+    email = neues_konto(Api(APACHE, fremde_ip()))  # eigene IP: Registrierungs-Grenze der anderen Tests bleibt frei
+    antworten = salve(APACHE, fremde_ip(), 'konto/passwort.php', {'action': 'anfordern', 'email': email},
+                      ['a=b'] * SALVE_ANFRAGEN)
+    assert set(antworten) == {200}, f'Antwort verrät die Grenze: {antworten}'
+    assert len(mails_an(email)) == RESET_MAX_PRO_STUNDE, f'{len(mails_an(email))} E-Mails gesendet'
 
 
 def test_absender_mail_from_sicher_an_sendmail(url, browser):
