@@ -193,4 +193,20 @@ def test_lange_meldung_bleibt_lesbar(url, browser):
   assert not seite.is_visible('#toast'), 'kurze Meldung bleibt zu lange stehen'
 
 
+def test_packung_huepft_und_warenkorb_stoesst_an(url, browser):
+  """Maus auf eine Produktkarte: die Packung hüpft (Quang 27.12.2026). Der Warenkorb-Knopf hat eine eigene
+  Bewegung: vorher hiessen beide Keyframes „huepfen“, der Knopf lief darum mit der Packungs-Drehung."""
+  seite = browser.seite(url)
+  karte = seite.locator('#products .card').first
+  karte.scroll_into_view_if_needed()
+  seite.wait_for_timeout(WARTE_MS)
+  karte.hover()
+  namen = seite.evaluate("[...document.querySelectorAll('#products .bag')].flatMap(b => b.getAnimations()).map(a => a.animationName)")
+  assert 'huepfen' in namen, f'Packung hüpft nicht beim Überfahren: {namen}'
+  seite.evaluate('bumpCart()')
+  knopf = seite.evaluate("document.querySelector('.cart-btn').getAnimations().map(a => a.animationName)")
+  assert knopf and 'huepfen' not in knopf, f'Warenkorb-Knopf nutzt die Packungs-Bewegung: {knopf}'
+  assert not seite.js_fehler, seite.js_fehler
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]

@@ -339,6 +339,8 @@ header {
 /* agb/datenschutz/admin: Kopf ohne .site-head, darum Linie direkt am Kopf */
 body > header {
   max-width: none;
+  /* ohne Navigation: „Zum Shop“ ganz rechts */
+  justify-content: space-between;
   padding-inline: max(var(--gutter), calc((100% - var(--page)) / 2 + var(--gutter)));
   border-bottom: 1px solid var(--line)
 }
