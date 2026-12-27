@@ -81,14 +81,28 @@ const DB_SPERRE_SEKUNDEN = 5;
 function db_sperre(PDO $pdo, string $name): bool {
   try {
     $stmt = $pdo->prepare('SELECT GET_LOCK(?, ?)');
-    // Der Name gilt für den ganzen Datenbank-Server (bei alwaysdata geteilt) und darf höchstens 64 Zeichen haben
-    $stmt->execute([hash('sha256', DB_NAME . '|' . $name), DB_SPERRE_SEKUNDEN]);
+    $stmt->execute([db_sperre_name($name), DB_SPERRE_SEKUNDEN]);
     $antwort = $stmt->fetchColumn(); // 1 = erhalten, 0 = besetzt, NULL = Fehler
   } catch (PDOException $e) {
     error_log('Datenbank-Sperre fehlgeschlagen: ' . $e->getMessage());
     return true;
   }
   return $antwort === null || (int) $antwort === 1;
+}
+
+// Der Name gilt für den ganzen Datenbank-Server (bei alwaysdata geteilt) und darf höchstens 64 Zeichen haben
+function db_sperre_name(string $name): string {
+  return hash('sha256', DB_NAME . '|' . $name);
+}
+
+// Sperre von db_sperre() schon vor dem Ende der Anfrage freigeben: nötig, wenn danach noch eine lange Antwort
+// folgt (wer sie absichtlich langsam liest, hielte die Sperre sonst fest).
+function db_sperre_freigeben(PDO $pdo, string $name): void {
+  try {
+    $pdo->prepare('DO RELEASE_LOCK(?)')->execute([db_sperre_name($name)]);
+  } catch (PDOException $e) {
+    error_log('Datenbank-Sperre freigeben fehlgeschlagen: ' . $e->getMessage());
+  }
 }
 
 // HTTPS erkannt? alwaysdata meldet es über HTTPS bzw. den Proxy-Header X-Forwarded-Proto.
