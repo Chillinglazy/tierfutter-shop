@@ -1,31 +1,95 @@
-/* Tierfutter-Shop – Gestaltung und responsive Ansichten */
+/* Tierfutter-Shop – Gestaltung „ruhig & hochwertig“ (27.12.2026)
+   Gilt für index.html, agb.html, datenschutz.html und (mit admin.css) admin.html.
+   Aufbau: Schriften · Variablen · Grundlagen · Kopf · Startbereich · Kategorien/Vorteile · Abschnitte ·
+   Ernährungsplan · Filter · Sortiment/Karten · Support · Fusszeile · Rechtstexte · Dialoge · Konto-Menü ·
+   Meldung · Bewegung · Responsive · Druck.
+   Regeln: weisser Grund, feine 1-px-Linien, eine Akzentfarbe (--fir), Schatten nur an Dialog und Konto-Menü,
+   keine Grossbuchstaben-Etiketten. Nur das Sortiment („Regal“) hat Flächen. */
 
-:root {
-  --green: #244e3c;
-  --mint: #e8f1e5;
-  --line: #dbe4d7;
-  --muted: #748072;
-  /* Orange der Katze im Logo, nur für Hinweise auf Neues (z. B. neue Support-Antwort) */
-  --accent: #d9682b;
-  /* gedämpftes Rot nur für "löschen/leeren" (Kontrast auf Weiss > 4.5:1) */
-  --danger: #a33a26
+/* ---------- SCHRIFTEN (lokal, Lizenzen in assets/fonts/OFL-*.txt und LIZENZEN.md) ---------- */
+@font-face {
+  font-family: Inter;
+  src: url(../assets/fonts/inter-400.woff) format('woff');
+  font-weight: 400;
+  font-display: swap
 }
 
+@font-face {
+  font-family: Inter;
+  src: url(../assets/fonts/inter-600.woff) format('woff');
+  font-weight: 600;
+  font-display: swap
+}
+
+/* Serif nur für h1 und h2 */
+@font-face {
+  font-family: 'Source Serif 4';
+  src: url(../assets/fonts/source-serif-4-600.woff) format('woff');
+  font-weight: 600;
+  font-display: swap
+}
+
+/* ---------- VARIABLEN ---------- */
+:root {
+  --paper: #fff;
+  /* einzige Fläche: Regal hinter den Packungen, dezente Hervorhebungen */
+  --stone: #f2f4f1;
+  --ink: #17251e;
+  /* einzige Akzentfarbe: Knöpfe, Links, aktive Zustände */
+  --fir: #1f4d3a;
+  --fir-dark: #163a2b;
+  --line: #dce1db;
+  /* Rahmen von Eingabefeldern: mind. 3:1 auf Weiss (erkennbar als Feld) */
+  --field: #8b968e;
+  /* Nebentext, 5.9:1 auf Weiss */
+  --muted: #5b675f;
+  /* nur Diät-Hinweise */
+  --diet: #8a5a14;
+  /* gedämpftes Rot nur für „löschen/leeren“ (Kontrast auf Weiss > 4.5:1) */
+  --danger: #a33a26;
+  --danger-soft: #f8ece8;
+  /* Orange der Katze im Logo, nur für den Hinweis „neue Support-Antwort“ */
+  --accent: #c25a1e;
+  --sans: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --serif: 'Source Serif 4', Georgia, serif;
+  --page: 1200px;
+  --gutter: 32px;
+  /* Höhe des festen Kopfs: Sprungmarken landen darunter */
+  --head-h: 84px
+}
+
+/* ---------- GRUNDLAGEN ---------- */
 * {
   box-sizing: border-box
 }
 
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: var(--head-h)
+}
+
 body {
   margin: 0;
-  background: #fcfdf9;
-  color: var(--green);
-  font-family: Arial, sans-serif
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.6 var(--sans);
+  -webkit-font-smoothing: antialiased
+}
+
+[hidden] {
+  display: none !important
+}
+
+img {
+  max-width: 100%
 }
 
 button,
 input,
-select {
-  font: inherit
+select,
+textarea {
+  font: inherit;
+  color: inherit
 }
 
 button,
@@ -34,7 +98,9 @@ a {
 }
 
 button {
-  border: 0
+  border: 0;
+  background: none;
+  padding: 0
 }
 
 a {
@@ -42,78 +108,296 @@ a {
   text-decoration: none
 }
 
-.notice {
+h1,
+h2 {
+  font-family: var(--serif);
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0;
+  text-wrap: balance
+}
+
+h1 {
+  font-size: clamp(38px, 5vw, 60px);
+  line-height: 1.05;
+  letter-spacing: -.01em
+}
+
+h2 {
+  font-size: clamp(28px, 3vw, 36px);
+  line-height: 1.15
+}
+
+h3 {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 0
+}
+
+strong,
+b {
+  font-weight: 600
+}
+
+/* Sichtbarer Rahmen nur bei Tastatur-Bedienung */
+:focus-visible {
+  outline: 2px solid var(--fir);
+  outline-offset: 3px
+}
+
+main:focus {
+  outline: none
+}
+
+/* „Zum Inhalt springen“: unsichtbar, bis man mit Tab hinkommt */
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 50;
+  padding: 10px 16px;
+  border-radius: 6px;
+  background: var(--fir);
+  color: #fff
+}
+
+.skip-link:focus {
+  top: 12px
+}
+
+/* Formularfelder */
+label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600
+}
+
+input,
+select,
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  min-height: 44px;
+  background: #fff;
+  border: 1px solid var(--field);
+  border-radius: 4px;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--ink)
+}
+
+textarea {
+  resize: vertical
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #7a857d
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--fir)
+}
+
+input:disabled {
+  background: var(--stone);
+  color: var(--muted)
+}
+
+/* Kleingedrucktes (Hinweise, Pflichtfelder) */
+.demo {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted)
+}
+
+/* Spam-Schutz: für Menschen unsichtbar */
+.hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden
+}
+
+/* Knöpfe: primär = .btn.solid, sekundär = .btn (Rahmen) oder Textlink */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid var(--fir);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--fir);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
   text-align: center;
-  background: var(--green);
-  color: white;
-  padding: 7px 10px;
-  font-size: 12px;
-  letter-spacing: 1px
+  transition: background-color .15s, color .15s, border-color .15s
+}
+
+.btn:hover {
+  background: var(--stone)
+}
+
+.btn.solid {
+  background: var(--fir);
+  border-color: var(--fir);
+  color: #fff
+}
+
+.btn.solid:hover {
+  background: var(--fir-dark);
+  border-color: var(--fir-dark)
+}
+
+.btn.danger-solid {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff
+}
+
+.btn:disabled {
+  opacity: .55;
+  cursor: default
+}
+
+/* Textknopf (Kopf: Registrieren, Warenkorb: Neu laden/Leeren) */
+.text-btn {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: 15px
+}
+
+.text-btn:hover {
+  background: var(--stone)
+}
+
+/* Textlinks mit Unterstreichung (Startbereich, „Weiter stöbern“, „Filter zurücksetzen“, Anmelden-Wechsel) */
+.text-link,
+.link-btn,
+.reset,
+.link {
+  color: var(--fir);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px
+}
+
+.text-link:hover,
+.link-btn:hover,
+.reset:hover,
+.link:hover {
+  text-decoration-thickness: 2px
+}
+
+.link-btn {
+  min-height: 44px;
+  padding: 0 12px
+}
+
+/* ---------- KOPF ---------- */
+/* schmale Leiste oben, ein Satz */
+.notice {
+  padding: 7px 16px;
+  background: var(--fir);
+  color: #fff;
+  font-size: 13px;
+  text-align: center
+}
+
+/* Kopfbereich bleibt beim Scrollen oben (nur index.html hat .site-head) */
+.site-head {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(255, 255, 255, .97);
+  border-bottom: 1px solid var(--line)
 }
 
 header {
-  max-width: 1280px;
-  margin: auto;
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 14px var(--gutter);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 10px 32px;
-  gap: 20px
+  gap: 32px
+}
+
+/* agb/datenschutz/admin: Kopf ohne .site-head, darum Linie direkt am Kopf */
+body > header {
+  max-width: none;
+  padding-inline: max(var(--gutter), calc((100% - var(--page)) / 2 + var(--gutter)));
+  border-bottom: 1px solid var(--line)
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-weight: 800;
-  font-size: 20px
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap
 }
 
 .brand img {
-  width: 66px;
-  height: 66px;
+  width: 44px;
+  height: 44px;
   object-fit: contain
 }
 
-/* im Kopf etwas kleiner als in der Fusszeile */
-header .brand img {
-  width: 52px;
-  height: 52px
-}
-
+/* Untertitel unter dem Namen (nur admin.html: „Datenbankverwaltung“) */
 .brand small {
   display: block;
-  font-size: 10px;
-  letter-spacing: 2px;
-  margin-top: 6px;
-  font-weight: 400
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted)
 }
 
-/* HEADER-AKTIONEN: Anmelden bzw. Konto-Menü, daneben der Warenkorb */
+/* Navigation zwischen Logo und Knöpfen (nur Kopf, nicht die Sprungmarken im Plan) */
+header nav {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  font-size: 15px
+}
+
+header nav a {
+  padding: 8px 0;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 6px;
+  transition: text-decoration-color .15s
+}
+
+header nav a:hover {
+  text-decoration-color: var(--fir)
+}
+
+/* Aktionen rechts: Registrieren, Anmelden bzw. Konto-Menü, Warenkorb */
 .actions {
   display: flex;
+  align-items: center;
   gap: 8px;
-  align-items: center
-}
-
-.text-btn {
-  background: none;
-  color: var(--green);
-  padding: 10px 12px;
-  border-radius: 8px;
-  font-size: 14px
+  margin-left: auto
 }
 
 .actions .btn {
-  padding: 10px 18px;
-  border-radius: 8px;
-  font-size: 14px
-}
-
-.text-btn:hover,
-.account-btn:hover,
-.cart-btn:hover {
-  background: var(--mint)
+  padding: 10px 18px
 }
 
 .account {
@@ -122,21 +406,29 @@ header .brand img {
 
 .account-btn,
 .cart-btn {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
   height: 44px;
-  padding: 0 12px 0 6px;
-  border-radius: 8px;
-  background: none;
-  color: var(--green);
-  font-size: 14px;
+  padding: 0 12px;
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: 15px;
   white-space: nowrap
 }
 
+.account-btn {
+  padding-left: 6px
+}
+
 .cart-btn {
-  padding: 0 12px;
   border: 1px solid var(--line)
+}
+
+.account-btn:hover,
+.cart-btn:hover {
+  background: var(--stone)
 }
 
 .avatar {
@@ -145,15 +437,13 @@ header .brand img {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--green);
-  color: white;
+  background: var(--fir);
+  color: #fff;
   font-size: 12px;
-  font-weight: bold;
-  letter-spacing: .5px
+  font-weight: 600
 }
 
 .account-name {
-  font-weight: bold;
   max-width: 140px;
   overflow: hidden;
   text-overflow: ellipsis
@@ -167,432 +457,597 @@ header .brand img {
   transform: rotate(180deg)
 }
 
-.account-menu {
+/* Punkt „neue Support-Antwort“ am Konto-Knopf */
+.unread-dot {
   position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
-  z-index: 20;
-  width: 240px;
-  padding: 6px;
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(36, 78, 60, .12)
+  left: 30px;
+  top: 5px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid #fff
 }
 
-.account-head {
-  margin: 0;
-  padding: 8px 10px 10px;
-  font-size: 12px;
-  color: var(--muted)
-}
-
-.account-head strong {
-  display: block;
-  margin-top: 2px;
-  font-size: 14px;
-  color: var(--green);
-  overflow-wrap: anywhere
-}
-
-.account-menu [role=menuitem] {
-  display: block;
-  width: 100%;
-  padding: 9px 10px;
-  border-radius: 6px;
-  background: none;
-  color: var(--green);
-  font-size: 14px;
-  text-align: left
-}
-
-.account-menu [role=menuitem]:hover,
-.account-menu [role=menuitem]:focus-visible {
-  background: var(--mint);
-  outline: none
-}
-
-.account-menu hr {
-  margin: 6px 0;
-  border: 0;
-  border-top: 1px solid var(--line)
-}
-
+/* Anzahl im Warenkorb: Zahl, bei 0 gedämpft */
 .cart-count {
-  min-width: 20px;
-  height: 20px;
+  min-width: 22px;
+  height: 22px;
   padding: 0 6px;
-  border-radius: 10px;
-  background: var(--green);
-  color: white;
+  border-radius: 11px;
+  background: var(--fir);
+  color: #fff;
   font-size: 12px;
-  font-weight: bold;
-  line-height: 20px;
-  text-align: center
+  font-weight: 600;
+  line-height: 22px;
+  text-align: center;
+  font-variant-numeric: tabular-nums
 }
 
 .cart-count.is-zero {
-  background: var(--mint);
+  background: none;
   color: var(--muted)
 }
 
-[hidden] {
-  display: none !important
-}
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 11px 20px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: white;
-  color: var(--green);
-  font-weight: 600;
-  transition: background .15s, border-color .15s
-}
-
-.btn:hover {
-  border-color: #b9cbb2;
-  background: #f6f9f4
-}
-
-.btn.solid:hover {
-  background: #1b3d2f;
-  border-color: #1b3d2f
-}
-
-.btn:disabled {
-  opacity: .6;
-  cursor: default
-}
-
-.solid {
-  background: var(--green);
-  color: white;
-  border-color: var(--green)
-}
-
-/* Navigation steht im Kopf zwischen Logo und Knöpfen (breite Bildschirme in einer Zeile) */
-/* 25.12.2026 Optik-Prüfer: nur die Kopf-Navigation (vorher „nav“: traf auch die Sprungmarken
-   .plan-jump im Ernährungsplan, die auf dem Handy nicht umbrachen und rechts ausgeblendet wurden) */
-header nav {
-  flex: 1;
-  display: flex;
-  justify-content: center;
-  gap: 24px;
-  font-size: 14px
-}
-
+/* ---------- STARTBEREICH ---------- */
 main {
-  max-width: 1280px;
-  margin: auto;
-  padding: 16px 32px 0
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 0 var(--gutter)
 }
 
 .hero {
-  background: var(--mint);
-  border-radius: 24px;
-  min-height: 0;
   display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  /* 25.12.2026 Optik-Prüfer: ohne Abstand stiess der Text bei 768 px direkt ans Foto */
-  column-gap: 28px;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 64px;
   align-items: center;
-  overflow: hidden;
-  padding: 30px 48px;
-  position: relative
+  padding: 64px 0;
+  border-bottom: 1px solid var(--line)
 }
 
-.eyebrow {
-  font-size: 11px;
-  letter-spacing: 2px;
-  font-weight: bold;
-  text-transform: uppercase
+.lead {
+  max-width: 44ch;
+  margin: 20px 0 0;
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--muted)
 }
 
-h1 {
-  font-family: Georgia, serif;
-  font-weight: 400;
-  font-size: 48px;
-  line-height: 1.06;
-  letter-spacing: -2px;
-  margin: 12px 0
-}
-
-h1 em {
-  color: #73916c
-}
-
-.hero p {
-  font-size: 15px;
-  line-height: 1.7;
-  max-width: 380px;
-  color: #62735e
+.hero-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+  margin-top: 32px
 }
 
 .hero-art {
-  position: relative;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  /* unten Platz für die Sprechblase, damit sie nur den Rand des Fotos überdeckt */
-  padding-bottom: 56px
+  justify-content: flex-end
 }
 
-/* Rahmen fürs Foto (bis das Foto da ist: Logo auf weichem Verlauf) */
+/* Foto 4:3; die Fläche dahinter ist nur bis zum Laden sichtbar */
 .hero-frame picture {
+  display: block;
   width: 100%;
   max-width: 420px;
   aspect-ratio: 4 / 3;
-  display: grid;
-  place-items: center;
-  border-radius: 20px;
-  background: radial-gradient(circle at 50% 45%, #f4f8f1 0, #d6e5ce 70%);
-  box-shadow: 0 14px 34px rgba(36, 78, 60, .12);
+  border-radius: 4px;
+  background: var(--stone);
   overflow: hidden
 }
 
-/* Foto füllt den Rahmen; der Verlauf dahinter ist nur bis zum Laden sichtbar */
 .hero-art img {
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  position: relative
+  object-fit: cover
 }
 
-.bubble {
-  position: absolute;
-  bottom: 0;
-  right: -6px;
-  background: white;
-  padding: 15px 20px;
-  border-radius: 16px;
-  font-size: 12px;
-  box-shadow: 0 5px 20px #254e3c09
-}
-
+/* ---------- KATEGORIEN UND VORTEILE ---------- */
+/* drei Textspalten mit senkrechten Haarlinien, ganze Spalte klickbar */
 .categories {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-  margin-top: 16px
+  border-bottom: 1px solid var(--line)
 }
 
 .cat {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 18px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: white;
-  color: var(--green);
-  text-align: left;
-  transition: border-color .15s, box-shadow .2s, transform .2s
-}
-
-.cat-icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  background: var(--mint)
-}
-
-.cat-text {
-  flex: 1;
-  min-width: 0
-}
-
-.cat-text strong {
   display: block;
-  font-size: 16px
+  padding: 28px 24px;
+  text-align: left;
+  color: var(--ink)
+}
+
+.cat:first-child {
+  padding-left: 0
+}
+
+.cat + .cat {
+  border-left: 1px solid var(--line)
+}
+
+.cat strong {
+  display: block;
+  font-size: 20px;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 5px;
+  transition: text-decoration-color .15s
+}
+
+.cat:hover strong {
+  text-decoration-color: var(--fir)
 }
 
 .cat-count {
   display: block;
-  margin-top: 3px;
-  font-size: 12px;
+  margin-top: 4px;
+  font-size: 14px;
   color: var(--muted)
-}
-
-.cat-arrow {
-  flex: none;
-  color: #73916c;
-  transition: transform .2s
-}
-
-@media (hover: hover) {
-  .cat:hover {
-    border-color: #b9cbb2;
-    box-shadow: 0 8px 20px rgba(36, 78, 60, .08);
-    transform: translateY(-2px)
-  }
-
-  .cat:hover .cat-arrow {
-    transform: translateX(3px)
-  }
 }
 
 .perks {
   display: flex;
-  justify-content: space-around;
-  padding: 14px 0;
-  font-size: 12px;
-  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+  gap: 8px 48px;
   margin: 0;
-  list-style: none
+  padding: 18px 0;
+  list-style: none;
+  font-size: 14px;
+  color: var(--muted)
+}
+
+/* ---------- ABSCHNITTE ---------- */
+.plan,
+.finder,
+#sortiment,
+.support {
+  margin-top: 88px
 }
 
 .section-head {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin: 28px 0 14px
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  margin-bottom: 32px
 }
 
-h2 {
-  font: 28px Georgia, serif;
-  margin: 0;
-  text-wrap: balance
-}
-
-.section-head span {
-  font-size: 12px;
+/* Satz unter der Überschrift */
+.section-head > div > span {
+  display: block;
+  margin-top: 8px;
+  font-size: 15px;
   color: var(--muted)
 }
 
+.sort {
+  flex: none;
+  min-width: 200px
+}
+
+/* ---------- ERNÄHRUNGSPLAN ---------- */
+/* Hinweise mit linker Linie statt Kasten (Diät-Farbe) */
+.plan-warning,
+.plan-combined {
+  max-width: 80ch;
+  margin: 0 0 32px;
+  padding: 2px 0 2px 16px;
+  border-left: 3px solid var(--diet);
+  font-size: 15px;
+  line-height: 1.6
+}
+
+.plan-warning strong,
+.plan-combined > strong {
+  color: var(--diet)
+}
+
+.plan-box {
+  margin: 0;
+  padding: 28px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  min-width: 0
+}
+
+/* Legende als Überschrift der Stufe (float: damit sie im Raster steht und umbrechen kann) */
+.plan-box legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 16px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  font-size: 18px;
+  font-weight: 600
+}
+
+.plan-box legend + * {
+  clear: both
+}
+
+/* echte Reihenfolge: schlichte Zahl in der Akzentfarbe */
+.step-no {
+  flex: none;
+  min-width: 14px;
+  color: var(--fir);
+  font-variant-numeric: tabular-nums
+}
+
+.legend-hint {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted)
+}
+
+.choice-grid {
+  display: grid;
+  gap: 12px
+}
+
+.choice-grid.animals {
+  grid-template-columns: repeat(2, minmax(0, 200px))
+}
+
+.choice-grid.conditions {
+  grid-template-columns: repeat(4, minmax(0, 1fr))
+}
+
+label.choice {
+  position: relative;
+  font-weight: 400
+}
+
+.choice input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  margin: 0
+}
+
+.choice span {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s
+}
+
+.choice span:hover {
+  border-color: var(--field)
+}
+
+.choice strong {
+  font-size: 15px
+}
+
+.choice small {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted)
+}
+
+/* gewählt: Rahmen in der Akzentfarbe, Fläche --stone, Häkchen-Text */
+.choice input:checked + span {
+  border-color: var(--fir);
+  box-shadow: inset 0 0 0 1px var(--fir);
+  background: var(--stone)
+}
+
+.choice input:focus-visible + span {
+  outline: 2px solid var(--fir);
+  outline-offset: 3px
+}
+
+.choice-check {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--fir)
+}
+
+.choice input:checked + span .choice-check {
+  display: flex
+}
+
+.choice-check svg,
+.plan-combined > strong svg {
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px
+}
+
+.plan-last {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) auto;
+  gap: 12px;
+  align-items: end;
+  justify-content: start
+}
+
+#planMessage {
+  margin: 12px 0 0;
+  font-size: 14px
+}
+
+#planResult {
+  margin-top: 8px;
+  padding: 32px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  scroll-margin-top: var(--head-h)
+}
+
+.plan-head {
+  display: flex;
+  /* Knöpfe rutschen bei mehreren Krankheiten unter den Titel, statt ihn schmal zu drücken */
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 20px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line)
+}
+
+.plan-head-text {
+  flex: 1 1 360px;
+  min-width: 0
+}
+
+.plan-kicker {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: var(--muted)
+}
+
+.plan-head h3 {
+  font-size: 24px;
+  line-height: 1.25
+}
+
+.plan-head p:not(.plan-kicker) {
+  margin: 8px 0 0;
+  font-size: 15px
+}
+
+.plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px
+}
+
+#planResult .plan-combined {
+  margin: 24px 0 0
+}
+
+.plan-combined p {
+  margin: 8px 0 0
+}
+
+/* Sprungmarken zu den Teilplänen: schlichte Links, brechen um */
+.plan-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-top: 16px
+}
+
+.plan-jump a {
+  padding: 6px 0;
+  color: var(--fir);
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 4px
+}
+
+.plan-part {
+  scroll-margin-top: var(--head-h)
+}
+
+.plan-part + .plan-part {
+  margin-top: 32px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line)
+}
+
+.plan-part-title {
+  margin: 24px 0 4px;
+  font-size: 20px
+}
+
+.plan-goal {
+  margin: 0;
+  font-size: 15px
+}
+
+.plan-steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 40px;
+  margin: 16px 0 0
+}
+
+.plan-step {
+  display: flex;
+  gap: 14px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+  line-height: 1.55
+}
+
+.plan-step p {
+  margin: 4px 0 0
+}
+
+.step-icon {
+  flex: none;
+  color: var(--fir);
+  padding-top: 1px
+}
+
+.plan-step.important {
+  grid-column: 1 / -1;
+  margin-top: 16px;
+  padding: 2px 0 2px 16px;
+  border: 0;
+  border-left: 3px solid var(--diet)
+}
+
+.plan-step.important .step-icon,
+.plan-step.important strong {
+  color: var(--diet)
+}
+
+.plan-products-title {
+  margin: 40px 0 16px
+}
+
+#planResult > .plan-warning {
+  margin: 32px 0 0
+}
+
+.plan-product {
+  display: flex;
+  flex-direction: column;
+  /* ohne min-width wächst die Rasterspalte auf die Mindestbreite der Karte (320 px zu breit) */
+  min-width: 0
+}
+
+.plan-product .card {
+  flex: 1
+}
+
+.fits {
+  padding: 0 20px 16px;
+  font-size: 13px;
+  color: var(--muted)
+}
+
+/* ---------- FILTER ---------- */
 .finder {
-  padding: 20px;
-  background: #f0f5ed;
-  border-radius: 18px;
-  margin-top: 24px
+  padding: 28px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line)
 }
 
 .finder-top {
   display: flex;
-  gap: 12px;
-  align-items: center;
-  margin-bottom: 14px
-}
-
-.finder-top h2 {
-  font: bold 18px Arial, sans-serif
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 20px;
+  margin-bottom: 20px
 }
 
 .finder-top span {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--muted)
 }
 
 .fields {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 10px
-}
-
-label {
-  font-size: 11px;
-  font-weight: bold;
-  display: block
-}
-
-select,
-input {
-  width: 100%;
-  margin-top: 8px;
-  padding: 10px;
-  background: white;
-  border: 1px solid #dce4d7;
-  border-radius: 8px;
-  color: var(--green);
-  outline-color: #71956a
-}
-
-input::placeholder {
-  color: #98a08f
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 16px
 }
 
 .filter-bottom {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  margin-top: 18px;
-  font-size: 12px;
+  gap: 8px 16px;
+  margin-top: 16px;
+  font-size: 14px;
   color: var(--muted)
 }
 
 .reset {
-  background: transparent;
-  text-decoration: underline;
-  color: var(--green)
+  min-height: 44px;
+  font-size: 15px
 }
 
+/* ---------- SORTIMENT („Regal“): Raster mit 1-px-Fugen, jede Zelle weiss ---------- */
+/* Linien an den Zellen statt Lücken-Hintergrund: halbe letzte Reihe bleibt weiss */
 .grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line)
+}
+
+.grid > * {
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: #fff
 }
 
 .card {
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  overflow: hidden;
-  background: white;
   display: flex;
-  flex-direction: column
+  flex-direction: column;
+  min-width: 0
 }
 
+/* Fläche hinter der Packung; Farben aus der Datenbank (--bag) */
 .product-art {
-  height: 190px;
-  background: var(--tint);
   position: relative;
+  margin: 16px 16px 0;
+  height: 210px;
+  border-radius: 8px;
+  background: var(--stone);
   display: flex;
   align-items: center;
   justify-content: center
 }
 
+/* Schild als Text oben links (Hintergrund = Regalfläche, falls es die Packung berührt) */
 .badge {
   position: absolute;
-  /* liegt über der gezeichneten Packung, auch auf schmalen Karten */
   z-index: 1;
-  left: 12px;
-  top: 12px;
-  background: #ffffffd9;
-  color: var(--green);
-  font-size: 11px;
+  left: 8px;
+  top: 8px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--stone);
+  font-size: 13px;
   font-weight: 600;
-  border-radius: 999px;
-  padding: 5px 10px
+  color: var(--ink)
 }
 
-/* Diätfutter: oranges Schild (nur nach Rücksprache mit der Tierarztpraxis) */
 .badge.is-diet {
-  background: #fbe7dc;
-  color: #9a4517
+  color: var(--diet)
 }
 
+/* gezeichnete Futterpackung (Platzhalter fürs Produktfoto) */
 .bag {
+  position: relative;
   height: 163px;
   width: 116px;
+  padding: 17px 8px;
+  border-top: 8px solid #ffffff30;
+  border-radius: 7px 7px 16px 16px;
   background: var(--bag);
   color: #faf9ee;
-  border-radius: 7px 7px 16px 16px;
-  box-shadow: 8px 12px 15px #23472b1a;
-  transform: rotate(-6deg) scale(.86);
   text-align: center;
-  padding: 17px 8px;
-  position: relative;
-  border-top: 8px solid #ffffff30
+  line-height: 1.3;
+  box-shadow: 6px 10px 14px #23472b1a;
+  transform: rotate(-6deg) scale(.86)
 }
 
-.bag:after {
+.bag::after {
   content: '';
   position: absolute;
   bottom: 12px;
@@ -603,7 +1058,7 @@ input::placeholder {
 
 .bag b {
   display: block;
-  font: 17px Georgia, serif
+  font: 600 17px var(--serif)
 }
 
 .bag small {
@@ -626,1089 +1081,109 @@ input::placeholder {
 }
 
 .card-body {
-  padding: 14px 16px;
   flex: 1;
   display: flex;
-  flex-direction: column
+  flex-direction: column;
+  padding: 16px 20px 20px
 }
 
 .meta {
-  font-size: 10px;
-  letter-spacing: 1px;
-  color: var(--muted);
-  text-transform: uppercase
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted)
 }
 
 .card h3 {
-  font-size: 16px;
-  margin: 8px 0 2px
+  margin: 4px 0 0;
+  font-size: 17px
 }
 
-/* Kurzer Satz zum Produkt (Feld tag) */
+/* kurzer Satz zum Produkt (Feld tag) */
 .claim {
-  margin: 0 0 6px;
-  font: italic 13px Georgia, serif;
-  color: #73916c
+  margin: 4px 0 0;
+  font-size: 15px;
+  line-height: 1.45
 }
 
 .desc {
-  font-size: 12px;
-  color: var(--muted);
-  margin: 0 0 20px;
-  margin-bottom: 14px
+  margin: 6px 0 16px;
+  font-size: 13px;
+  color: var(--muted)
 }
 
+/* Preis und Knopf immer unten: Karten einer Reihe gleich hoch */
 .price-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between
-}
-
-.price-line strong {
-  font-size: 18px
-}
-
-.add {
-  width: 100%;
-  margin-top: 10px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 0 14px;
-  border-radius: 10px;
-  background: var(--mint);
-  color: var(--green);
-  font-size: 13px;
-  font-weight: 600;
-  transition: background .15s
-}
-
-.add:hover {
-  background: #d6e7d0
-}
-
-.add.added {
-  background: var(--green);
-  color: white
-}
-
-.bottom-banner {
-  margin: 28px 0;
-  background: var(--mint);
-  padding: 22px 28px;
-  border-radius: 16px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center
-}
-
-.bottom-banner p {
-  font-size: 13px;
-  color: var(--muted)
-}
-
-footer {
-  background: #edf3e9;
-  margin-top: 32px;
-  padding: 28px 32px 16px
-}
-
-.foot {
-  max-width: 1216px;
-  margin: auto;
-  display: flex;
-  justify-content: space-between;
-  gap: 25px
-}
-
-.foot p,
-.foot a {
-  font-size: 13px;
-  line-height: 1.8
-}
-
-.foot .foot-title {
-  margin: 0 0 4px;
-  font-size: 12px;
-  font-weight: bold;
-  letter-spacing: 1px;
-  text-transform: uppercase
-}
-
-.copyright {
-  max-width: 1216px;
-  margin: 25px auto 0;
-  border-top: 1px solid #d6e2d1;
-  padding-top: 17px;
-  font-size: 11px;
-  color: var(--muted)
-}
-
-dialog {
-  border: 0;
-  border-radius: 20px;
-  padding: 28px;
-  width: 440px;
-  max-width: 92vw;
-  color: var(--green);
-  box-shadow: 0 20px 100px #0003;
-  /* 27.12.2026 (Optik-Prüfer): niedriges Fenster (Handy quer) scrollt den Dialog mit Tab bis an den Rand,
-     der Fokus-Rahmen des letzten Knopfs war dann unten abgeschnitten → etwas Luft beim Scrollen */
-  scroll-padding-block: 12px
-}
-
-dialog::backdrop {
-  background: #18382766
-}
-
-.close {
-  float: right;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  margin: -8px -8px 0 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--green)
-}
-
-.close:hover {
-  background: var(--mint)
-}
-
-dialog h2 {
-  margin-bottom: 22px
-}
-
-dialog label {
-  margin-bottom: 15px
-}
-
-dialog .btn {
-  margin-top: 12px
-}
-
-.cart-row {
-  display: grid;
-  /* 25.12.2026 Optik-Prüfer: Name und Zeilensumme teilten sich eine Spalte, darum
-     wurde ein langer Produktname auf ~130 px gequetscht (6 Zeilen). Jetzt eigene
-     Spalte für den Löschknopf; der Name reicht bis zu ihm. */
-  grid-template-columns: 48px minmax(0, 1fr) auto auto;
-  grid-template-areas:
-    "thumb info info remove"
-    "thumb qty line line";
-  align-items: center;
-  gap: 8px 12px;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--line)
-}
-
-.cart-thumb {
-  grid-area: thumb;
-  align-self: start;
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
-  border-radius: 8px 8px 12px 12px;
-  /* kleine Packung in der Farbe des Produkts */
-  background: var(--bag);
-  color: #faf9ee
-}
-
-.cart-info {
-  grid-area: info;
-  min-width: 0
-}
-
-.cart-info small {
-  display: block;
-  margin-top: 3px;
-  color: var(--muted);
-  font-size: 12px
-}
-
-.cart-row .qty {
-  grid-area: qty
-}
-
-.cart-line {
-  grid-area: line;
-  justify-self: end;
-  font-weight: 600;
-  white-space: nowrap
-}
-
-.cart-remove {
-  grid-area: remove;
-  justify-self: end;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--muted)
-}
-
-.cart-remove:hover {
-  background: #f7e9e5;
-  color: var(--danger)
-}
-
-/* Total rechtsbündig unter einer feinen Linie */
-#total {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  font-size: 15px
-}
-
-#total:empty {
-  display: none
-}
-
-#total strong {
-  font-size: 20px
-}
-
-#total small {
-  color: var(--muted)
-}
-
-.cart-buttons {
-  justify-content: flex-end;
-  align-items: center
-}
-
-/* "Weiter stöbern" als Textlink neben dem Hauptknopf */
-.link-btn {
-  margin-top: 12px;
-  min-height: 44px;
-  padding: 0 12px;
-  background: none;
-  color: var(--green);
-  text-decoration: underline;
-  text-underline-offset: 3px
-}
-
-.link-btn:hover {
-  color: #73916c
-}
-
-.qty {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 6px
-}
-
-.qty button {
-  flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  padding: 0;
-  color: var(--green)
-}
-
-/* Menge zum Eintippen: schmal, Zahl in der Mitte, ohne Pfeile des Browsers */
-.qty-input {
-  width: 3.2em;
-  height: 36px;
-  padding: 0 4px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  font: inherit;
-  text-align: center;
-  color: var(--green);
-  background: white;
-  appearance: textfield;
-  -moz-appearance: textfield
-}
-
-.qty-input::-webkit-inner-spin-button,
-.qty-input::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  margin: 0
-}
-
-.qty-input:focus {
-  border-color: var(--green)
-}
-
-/* Unter der Liste: "Neu laden" links, "Warenkorb leeren" rechts */
-.cart-tools {
-  display: flex;
-  /* 27.12.2026 (Optik-Prüfer): auf 320 px brachen „Neu laden“ und „Warenkorb leeren“ in je zwei Zeilen;
-     jetzt bleibt jeder Knopf einzeilig und rutscht bei Platzmangel in eine eigene Zeile */
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 6px
-}
-
-.cart-tools .text-btn {
-  display: inline-flex;
-  white-space: nowrap;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px
-}
-
-.cart-tools .danger {
-  margin-left: auto;
-  color: var(--danger)
-}
-
-.cart-tools .danger:hover {
-  background: #f7e9e5
-}
-
-/* Rückfrage vor dem Leeren, direkt im Warenkorb */
-.cart-confirm {
-  margin-top: 12px;
-  padding: 12px 14px;
-  border: 1px solid #ecc9bf;
-  border-radius: 10px;
-  background: #fbf1ee
-}
-
-.cart-confirm p {
-  margin: 0 0 4px;
-  color: var(--danger);
-  font-weight: bold
-}
-
-.cart-confirm .btn {
-  margin: 8px 8px 0 0
-}
-
-.btn.danger-solid {
-  background: var(--danger);
-  border-color: var(--danger);
-  color: white
-}
-
-#toast {
-  position: fixed;
-  bottom: 25px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--green);
-  color: white;
-  padding: 14px 24px;
-  border-radius: 12px;
-  display: none;
-  /* über dem festen Kopf, auf dem Handy nicht breiter als der Bildschirm */
-  z-index: 40;
-  width: max-content;
-  max-width: calc(100vw - 32px);
-  text-align: center;
-  /* reine Meldung: Klicks gehen durch zu Links darunter */
-  pointer-events: none;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
-  /* script.js zeigt die Meldung als Popover (über offenen Dialogen): Browser-Vorgaben dafür aufheben */
-  top: auto;
-  right: auto;
-  margin: 0;
-  border: 0;
-  overflow: visible
-}
-
-.empty {
-  grid-column: 1/-1;
-  text-align: center;
-  padding: 45px;
-  color: var(--muted)
-}
-
-#authMessage,
-#resetMessage,
-#checkoutMessage {
-  font-size: 13px;
-  /* 26.12.2026 Optik-Prüfer: mehrzeilige Meldungen (Passwort vergessen: 3 Zeilen) standen
-     sehr gedrängt; eine lange E-Mail-Adresse darin lief auf 320 px 49 px aus dem Fenster. */
-  line-height: 1.5;
-  overflow-wrap: anywhere
-}
-
-/* BESTELLFORMULAR UND BESTELLUNGEN */
-dialog.wide {
-  width: 620px;
-  max-height: 90vh;
-  overflow-y: auto
-}
-
-dialog fieldset {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 14px 16px 2px;
-  margin: 0 0 16px
-}
-
-dialog legend {
-  font-weight: bold;
-  font-size: 13px;
-  padding: 0 6px
-}
-
-.form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px
-}
-
-.zip-row {
-  grid-template-columns: 110px 1fr
-}
-
-label.check {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  font-size: 13px;
-  font-weight: normal;
-  line-height: 1.5
-}
-
-label.check input {
-  width: auto;
-  margin: 3px 0 0;
-  accent-color: var(--green)
-}
-
-label.check a,
-.copyright a {
-  /* Tippfläche für Finger: mindestens 32 px hoch, Link bricht nicht um */
-  display: inline-block;
-  padding: 10px 2px;
-  white-space: nowrap;
-  text-decoration: underline
-}
-
-.dialog-buttons {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap
-}
-
-.order {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 14px 16px;
-  margin-bottom: 12px;
-  font-size: 14px
-}
-
-.order-head,
-.order-line {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 3px 0
-}
-
-.order-head {
-  margin-bottom: 6px
-}
-
-/* 25.12.2026 Optik-Prüfer: Beträge und Datum brachen bei langen Produktnamen um
-   („CHF“ / „189.90“ auf zwei Zeilen). Rechte Spalte bleibt ganz, der Name bricht. */
-.order-head > :last-child,
-.order-line > :last-child {
-  flex: none;
-  white-space: nowrap
-}
-
-.order small {
-  color: var(--muted)
-}
-
-/* AGB UND DATENSCHUTZ */
-.legal {
-  max-width: 760px;
-  margin: 20px auto 60px;
-  line-height: 1.7
-}
-
-.legal h1 {
-  /* 11.12.2026 Optik-Prüfer: "Geschäftsbedingungen" war auf 320 px breiter als der Bildschirm */
-  font-size: clamp(28px, 9vw, 40px);
-  overflow-wrap: break-word;
-  hyphens: auto
-}
-
-.legal h2 {
-  font-size: 22px;
-  margin-top: 32px
-}
-
-.demo {
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--muted)
-}
-
-/* ERNÄHRUNGSPLAN */
-.hero-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 12px
-}
-
-.hero-buttons .btn:not(.solid) {
-  background: white
-}
-
-.plan {
-  margin-top: 24px;
-  scroll-margin-top: 16px
-}
-
-.plan-title h2 {
-  margin-top: 8px
-}
-
-.plan-warning {
-  margin: 0 0 20px;
-  padding: 10px 14px;
-  background: #fff7e8;
-  border: 1px solid #ecd9b0;
-  border-radius: 10px;
-  font-size: 13px;
-  line-height: 1.6;
-  color: #6b5320;
-  margin-bottom: 14px
-}
-
-.plan-box {
-  margin: 0 0 16px;
-  padding: 16px 18px;
-  background: #f0f5ed;
-  border: 0;
-  border-radius: 18px;
-  margin-bottom: 12px
-}
-
-.plan-box legend {
-  float: left;
-  width: 100%;
-  margin-bottom: 10px;
-  padding: 0;
-  font-size: 16px;
-  font-weight: bold;
-  display: flex;
-  align-items: center;
-  gap: 10px
-}
-
-.plan-box legend + * {
-  clear: both
-}
-
-.step-no {
-  flex: none; /* bleibt rund, auch wenn die Überschrift umbricht */
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--green);
-  color: white;
-  font-size: 14px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center
-}
-
-.choice-grid {
-  display: grid;
-  gap: 10px
-}
-
-.choice-grid.animals {
-  grid-template-columns: repeat(2, minmax(0, 220px))
-}
-
-.choice-grid.conditions {
-  grid-template-columns: repeat(4, 1fr)
-}
-
-label.choice {
-  position: relative;
-  font-weight: normal
-}
-
-.choice input {
-  position: absolute;
-  opacity: 0;
-  width: 1px;
-  height: 1px;
-  margin: 0
-}
-
-.choice span {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px;
-  background: white;
-  border: 2px solid var(--line);
-  border-radius: 14px;
-  cursor: pointer;
-  transition: border-color .15s, background .15s
-}
-
-.choice-grid.animals span {
-  flex-direction: row;
-  align-items: center;
-  gap: 12px
-}
-
-.choice strong {
-  font-size: 14px
-}
-
-.choice small {
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--muted)
-}
-
-.choice-icon {
-  font-size: 22px;
-  font-weight: normal
-}
-
-.choice span:hover {
-  border-color: #a9c2a1
-}
-
-.choice input:checked + span {
-  border-color: var(--green);
-  background: var(--mint)
-}
-
-.choice input:focus-visible + span {
-  outline: 3px solid #71956a;
-  outline-offset: 2px
-}
-
-.plan-last {
-  display: grid;
-  grid-template-columns: minmax(0, 320px) auto;
-  gap: 12px;
-  align-items: end;
-  justify-content: start
-}
-
-.plan-last .btn {
-  padding: 13px 22px
-}
-
-#planMessage {
-  font-size: 13px;
-  margin: 10px 0 0
-}
-
-#planResult {
-  margin-top: 10px;
-  padding: 26px;
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  scroll-margin-top: 16px
-}
-
-.plan-head {
-  display: flex;
-  /* 25.12.2026 Optik-Prüfer: Knöpfe rutschen unter den Titel, statt ihn bei mehreren
-     Krankheiten auf eine schmale Spalte zu drücken (844 px quer: 8 Zeilen) */
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 18px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--line)
-}
-
-.plan-icon {
-  flex: none;
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: var(--mint);
-  font-size: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center
-}
-
-.plan-icon.small {
-  width: 44px;
-  height: 44px;
-  font-size: 22px
-}
-
-.plan-head-text {
-  flex: 1 1 360px;
-  min-width: 0
-}
-
-.plan-head h3 {
-  font: 26px Georgia, serif;
-  margin: 6px 0
-}
-
-.plan-head p {
-  margin: 0;
-  font-size: 14px
-}
-
-.plan-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap
-}
-
-.plan-steps {
-  margin: 22px 0;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px
-}
-
-.plan-step {
-  display: flex;
-  gap: 12px;
-  padding: 14px 16px;
-  background: #f6f9f4;
-  border-radius: 12px;
-  font-size: 14px;
-  line-height: 1.5
-}
-
-.plan-step p {
-  margin: 4px 0 0
-}
-
-.step-icon {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: white;
-  color: var(--green)
-}
-
-.plan-step.important .step-icon {
-  color: #8a5a12
-}
-
-.plan-step.important {
-  grid-column: 1 / -1;
-  background: #fff7e8;
-  color: #6b5320
-}
-
-.plan-products-title {
-  margin: 28px 0 14px
-}
-
-#planResult .plan-warning {
-  margin: 22px 0 0
-}
-
-.legend-hint {
-  font-size: 12px;
-  font-weight: normal;
-  color: var(--muted)
-}
-
-.choice-check {
-  display: none;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  font-style: normal;
-  font-weight: bold;
-  color: var(--green)
-}
-
-.choice input:checked + span .choice-check {
-  display: flex
-}
-
-.choice-check svg,
-.plan-combined strong svg {
-  width: 16px;
-  height: 16px;
-  vertical-align: -3px
-}
-
-.plan-combined {
-  margin-top: 20px;
-  padding: 16px 18px;
-  background: #fff7e8;
-  border: 1px solid #ecd9b0;
-  border-radius: 12px;
-  color: #6b5320;
-  font-size: 14px;
-  line-height: 1.5
-}
-
-.plan-combined p {
-  margin: 8px 0 0
-}
-
-.plan-jump {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 16px;
-  padding: 0
-}
-
-.plan-jump a {
-  padding: 8px 14px;
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  font-size: 13px;
-  background: #f6f9f4
-}
-
-.plan-part {
-  scroll-margin-top: 16px
-}
-
-.plan-part + .plan-part {
-  margin-top: 30px;
-  padding-top: 24px;
-  border-top: 2px dashed var(--line)
-}
-
-.plan-part-title {
-  font: 24px Georgia, serif;
-  margin: 24px 0 6px
-}
-
-.plan-goal {
-  margin: 0;
-  font-size: 14px
-}
-
-.plan-product {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  /* 25.12.2026 Optik-Prüfer: ohne min-width wuchs die Rasterspalte auf die Mindestbreite
-     der Karte, die Seite wurde auf 320 px um 32 px breiter als der Bildschirm */
-  min-width: 0
-}
-
-.plan-product .card {
-  flex: 1
-}
-
-.fits {
-  font-size: 12px;
-  color: var(--muted);
-  padding: 0 4px
-}
-
-.saved-plan {
-  display: flex;
-  align-items: center;
-  gap: 14px
-}
-
-.saved-plan > div:nth-child(2) {
-  flex: 1
-}
-
-.saved-plan .dialog-buttons {
-  margin: 0
-}
-
-/* PRODUKTIONS-SCHLIFF (25.12.2026): fester Kopf, Fokus, Tastatur, Sortieren, Symbole */
-html {
-  scroll-behavior: smooth;
-  /* Abstand für Sprungmarken, damit der feste Kopf nichts verdeckt */
-  scroll-padding-top: 96px
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto
-  }
-
-  * {
-    transition: none !important;
-    animation: none !important
-  }
-}
-
-/* Sichtbarer Rahmen nur bei Tastatur-Bedienung */
-:focus-visible {
-  outline: 3px solid #71956a;
-  outline-offset: 2px
-}
-
-main:focus {
-  outline: none
-}
-
-/* "Zum Inhalt springen": unsichtbar, bis man mit Tab hinkommt */
-.skip-link {
-  position: absolute;
-  left: 12px;
-  top: -60px;
-  z-index: 50;
-  padding: 10px 16px;
-  border-radius: 10px;
-  background: var(--green);
-  color: white
-}
-
-.skip-link:focus {
-  top: 12px
-}
-
-/* Kopfbereich bleibt beim Scrollen oben */
-.site-head {
-  position: sticky;
-  top: 0;
-  z-index: 30;
-  background: rgba(252, 253, 249, .96);
-  border-bottom: 1px solid var(--line);
-  backdrop-filter: saturate(1.4) blur(6px)
-}
-
-header nav a {
-  padding: 6px 2px;
-  border-bottom: 2px solid transparent
-}
-
-header nav a:hover {
-  border-bottom-color: #b9cbb2
-}
-
-.perks li {
-  display: flex;
-  align-items: center;
-  gap: 8px
-}
-
-.perks svg {
-  flex: none;
-  color: #73916c
-}
-
-.sort {
-  flex: none;
-  min-width: 190px;
-  font-size: 12px
-}
-
-.sort select {
-  margin-top: 6px;
-  padding: 10px
-}
-
-.section-head > div > span {
-  display: block;
-  max-width: none;
-  text-align: left;
-  margin-top: 6px;
-  font-size: 13px;
-  color: var(--muted)
-}
-
-.bottom-banner h2 {
-  margin-top: 10px
-}
-
-.hero-art picture {
-  position: relative
-}
-
-/* Produktkarten gleich hoch: Preis und Knopf immer unten */
-.card-body .price-line {
   margin-top: auto
 }
 
-/* SUPPORT: häufige Fragen, Anfrage-Formular, Meine Anfragen */
-textarea {
-  font: inherit;
+.price-line strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums
+}
+
+.add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   width: 100%;
-  margin-top: 8px;
-  padding: 12px 10px;
-  background: white;
-  border: 1px solid #dce4d7;
-  border-radius: 8px;
-  color: var(--green);
-  outline-color: #71956a;
-  resize: vertical
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 0 12px;
+  border: 1px solid var(--fir);
+  border-radius: 6px;
+  color: var(--fir);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color .15s, color .15s
 }
 
-.support {
-  scroll-margin-top: 16px
+.add:hover,
+.add.added {
+  background: var(--fir);
+  color: #fff
 }
 
-.support-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
-  align-items: start
-}
-
-.support-faq,
-.support-form {
-  background: #f0f5ed;
-  border-radius: 18px;
-  padding: 24px
-}
-
-.support-form {
-  background: white;
-  border: 1px solid var(--line)
-}
-
-.support h3 {
-  font: 22px Georgia, serif;
-  margin: 0 0 14px
-}
-
-.support-form label {
-  margin-bottom: 14px
-}
-
-.support-form input:disabled {
-  background: #f3f6f1;
+.empty {
+  grid-column: 1 / -1;
+  padding: 48px 24px;
+  text-align: center;
   color: var(--muted)
 }
 
+/* ---------- SUPPORT ---------- */
+.support-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 64px;
+  align-items: start
+}
+
+.support h3 {
+  margin-bottom: 12px;
+  font-size: 20px
+}
+
+/* häufige Fragen als Liste mit Haarlinien */
+#faqList {
+  border-top: 1px solid var(--line)
+}
+
 .faq {
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  margin-bottom: 10px;
-  font-size: 14px
+  border-bottom: 1px solid var(--line)
 }
 
 .faq summary {
-  cursor: pointer;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  font-weight: bold;
-  list-style: none
+  gap: 16px;
+  min-height: 44px;
+  padding: 14px 0;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer
 }
 
 .faq summary::-webkit-details-marker {
@@ -1722,8 +1197,8 @@ textarea {
   width: 8px;
   height: 8px;
   margin-right: 4px;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
+  border-right: 2px solid var(--fir);
+  border-bottom: 2px solid var(--fir);
   transform: rotate(45deg) translateY(-2px);
   transition: transform .15s
 }
@@ -1733,29 +1208,472 @@ textarea {
 }
 
 .faq p {
+  max-width: 68ch;
   margin: 0;
-  padding: 0 16px 14px;
-  line-height: 1.6;
-  color: #4f5d4c
+  padding: 0 0 16px;
+  color: var(--muted)
 }
 
-.hp {
-  position: absolute;
-  left: -9999px;
-  width: 1px;
-  height: 1px;
-  overflow: hidden
+.support-form label {
+  margin-bottom: 16px
+}
+
+.support-form > .demo:first-of-type {
+  margin-top: 0
 }
 
 #supportMessage {
-  font-size: 13px
+  font-size: 14px
 }
 
+.form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px
+}
+
+.zip-row {
+  grid-template-columns: 110px minmax(0, 1fr)
+}
+
+/* ---------- FUSSZEILE ---------- */
+footer {
+  margin-top: 96px;
+  border-top: 1px solid var(--line);
+  font-size: 14px
+}
+
+.foot {
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 48px var(--gutter) 32px;
+  display: grid;
+  /* Logo, Shop, Hilfe, Rechtliches, Kontakt (breiter: E-Mail-Adresse in einer Zeile) */
+  grid-template-columns: 1.2fr repeat(3, minmax(0, 1fr)) minmax(0, 1.6fr);
+  gap: 32px
+}
+
+.foot-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  align-self: start;
+  font-size: 16px;
+  font-weight: 600
+}
+
+.foot-brand img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain
+}
+
+.foot-brand p {
+  margin: 0
+}
+
+.foot-title {
+  margin: 0 0 8px;
+  font-weight: 600
+}
+
+.foot-col p {
+  margin: 0 0 4px;
+  color: var(--muted)
+}
+
+/* Tippfläche für Finger: Links als eigene Zeilen mit Abstand */
+.foot-col a {
+  display: block;
+  padding: 5px 0;
+  color: var(--muted);
+  overflow-wrap: break-word
+}
+
+.foot-col a:hover {
+  color: var(--fir);
+  text-decoration: underline;
+  text-underline-offset: 3px
+}
+
+.copyright {
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 16px var(--gutter) 32px;
+  font-size: 13px;
+  color: var(--muted)
+}
+
+/* ---------- RECHTSTEXTE (agb.html, datenschutz.html) ---------- */
+.legal {
+  max-width: 68ch;
+  margin: 48px 0 80px
+}
+
+.legal h1 {
+  /* „Geschäftsbedingungen“ darf auf 320 px nicht breiter als der Bildschirm sein */
+  font-size: clamp(30px, 8vw, 44px);
+  overflow-wrap: break-word;
+  hyphens: auto
+}
+
+.legal h2 {
+  margin: 40px 0 8px;
+  font-size: 24px
+}
+
+.legal a {
+  color: var(--fir);
+  text-decoration: underline;
+  text-underline-offset: 3px
+}
+
+/* ---------- DIALOGE ---------- */
+dialog {
+  width: 460px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  padding: 32px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--ink);
+  box-shadow: 0 24px 64px rgba(23, 37, 30, .22);
+  /* niedriges Fenster (Handy quer): Fokus-Rahmen am Rand bleibt beim Scrollen mit Tab sichtbar */
+  scroll-padding-block: 12px
+}
+
+dialog.wide {
+  width: 640px
+}
+
+dialog::backdrop {
+  background: rgba(23, 37, 30, .45)
+}
+
+dialog h2 {
+  margin: 0 0 24px;
+  font-family: var(--sans);
+  font-size: 22px;
+  line-height: 1.3
+}
+
+dialog label {
+  margin-bottom: 16px
+}
+
+dialog .btn {
+  margin-top: 8px
+}
+
+.close {
+  float: right;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -12px -12px 0 0;
+  border-radius: 6px;
+  color: var(--ink)
+}
+
+.close:hover {
+  background: var(--stone)
+}
+
+dialog fieldset {
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+  min-width: 0
+}
+
+dialog legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-weight: 600
+}
+
+label.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.5
+}
+
+label.check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 2px 0 0;
+  accent-color: var(--fir)
+}
+
+/* Links im Kleingedruckten: Tippfläche für Finger, bricht nicht um */
+label.check a {
+  display: inline-block;
+  padding: 8px 2px;
+  white-space: nowrap;
+  color: var(--fir);
+  text-decoration: underline;
+  text-underline-offset: 3px
+}
+
+.dialog-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px
+}
+
+/* Meldungen unter Formularen (mehrzeilig, lange E-Mail-Adressen umbrechen) */
+#authMessage,
+#resetMessage,
+#checkoutMessage {
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere
+}
+
+/* Warenkorb: Zeilen als Raster (Packung, Name, Löschen / Menge, Summe) */
+.cart-row {
+  display: grid;
+  /* eigene Spalte für den Löschknopf: der Name reicht bis zu ihm */
+  grid-template-columns: 48px minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "thumb info info remove"
+    "thumb qty line line";
+  align-items: center;
+  gap: 8px 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line)
+}
+
+.cart-row:first-child {
+  border-top: 1px solid var(--line)
+}
+
+/* kleine Packung in der Farbe des Produkts */
+.cart-thumb {
+  grid-area: thumb;
+  align-self: start;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px 6px 10px 10px;
+  background: var(--bag);
+  color: #faf9ee
+}
+
+.cart-info {
+  grid-area: info;
+  min-width: 0
+}
+
+.cart-info small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--muted)
+}
+
+.cart-row .qty {
+  grid-area: qty
+}
+
+.cart-line {
+  grid-area: line;
+  justify-self: end;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums
+}
+
+.cart-remove {
+  grid-area: remove;
+  justify-self: end;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  color: var(--muted)
+}
+
+.cart-remove:hover {
+  background: var(--danger-soft);
+  color: var(--danger)
+}
+
+.qty {
+  display: flex;
+  align-items: center;
+  gap: 4px
+}
+
+.qty button {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  font-size: 18px;
+  color: var(--fir)
+}
+
+.qty button:hover {
+  background: var(--stone)
+}
+
+/* Menge zum Eintippen: schmal, Zahl in der Mitte, ohne Pfeile des Browsers */
+.qty-input {
+  width: 3.4em;
+  height: 40px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 4px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+  -moz-appearance: textfield
+}
+
+.qty-input::-webkit-inner-spin-button,
+.qty-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0
+}
+
+/* unter der Liste: „Neu laden“ links, „Warenkorb leeren“ rechts; jeder Knopf bleibt einzeilig */
+.cart-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px
+}
+
+.cart-tools .text-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-size: 14px
+}
+
+.cart-tools .danger {
+  margin-left: auto;
+  color: var(--danger)
+}
+
+.cart-tools .danger:hover {
+  background: var(--danger-soft)
+}
+
+/* Rückfrage vor dem Leeren, direkt im Warenkorb */
+.cart-confirm {
+  margin-top: 12px;
+  padding: 4px 0 4px 16px;
+  border-left: 3px solid var(--danger)
+}
+
+.cart-confirm p {
+  margin: 0;
+  font-weight: 600;
+  color: var(--danger)
+}
+
+.cart-confirm .btn {
+  margin: 8px 8px 0 0
+}
+
+#total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 20px 0 0;
+  font-size: 15px
+}
+
+#total:empty {
+  display: none
+}
+
+#total strong {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums
+}
+
+#total small {
+  color: var(--muted)
+}
+
+.cart-buttons {
+  justify-content: flex-end;
+  align-items: center
+}
+
+.cart-buttons .link-btn {
+  margin-top: 8px
+}
+
+/* Bestellungen, gespeicherte Pläne, Anfragen: Einträge mit Haarlinie */
+.order {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px
+}
+
+.order:first-child {
+  border-top: 1px solid var(--line)
+}
+
+.order-head,
+.order-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0
+}
+
+.order-head {
+  margin-bottom: 4px
+}
+
+/* Betrag und Datum bleiben ganz, der Name bricht um */
+.order-head > :last-child,
+.order-line > :last-child {
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums
+}
+
+.order small {
+  color: var(--muted)
+}
+
+.saved-plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px
+}
+
+.saved-plan > div:first-child {
+  flex: 1 1 240px
+}
+
+.saved-plan .dialog-buttons .btn {
+  margin: 0
+}
+
+/* Meine Anfragen */
 .ticket summary {
-  cursor: pointer;
   list-style: none;
-  /* 25.12.2026 Optik-Prüfer: langer Betreff quetschte sich auf ein Wort pro Zeile und
-     schob „in Bearbeitung“ aus dem Fenster. Schilder rutschen jetzt in die nächste Zeile. */
+  cursor: pointer;
+  /* langer Betreff: Schilder rutschen in die nächste Zeile statt aus dem Fenster */
   flex-wrap: wrap;
   row-gap: 6px
 }
@@ -1764,126 +1682,63 @@ textarea {
   display: none
 }
 
-.ticket[open] summary {
-  margin-bottom: 4px
-}
-
-.status {
-  flex-shrink: 0;
-  white-space: nowrap;
-  font-size: 11px;
-  font-weight: bold;
-  padding: 3px 10px;
-  border-radius: 20px;
-  background: #fbefd9;
-  color: #8a5a12;
-  height: fit-content
-}
-
-.status-in-Bearbeitung {
-  background: #e3edf7;
-  color: #2d5679
-}
-
-.status-erledigt {
-  background: var(--mint);
-  color: var(--green)
-}
-
-/* ANMELDEN/REGISTRIEREN: Wechsel unten im Dialog */
-.auth-switch {
-  margin: 14px 0 0;
-  font-size: 14px;
-  color: var(--muted)
-}
-
-.auth-switch .link {
-  background: none;
-  padding: 0 0 0 4px;
-  color: var(--green);
-  font-weight: bold;
-  text-decoration: underline
-}
-
-/* 26.12.2026 Optik-Prüfer: „Zurück zum Anmelden“ steht allein in der Zeile und war durch den
-   Abstand zum (fehlenden) Text davor 4 px eingerückt, nicht bündig mit Feldern und Knopf. */
-.auth-switch .link:first-child {
-  padding-left: 0
-}
-
-/* PASSWORT VERGESSEN: kleiner Link unter dem Passwort, rechtsbündig */
-.forgot-link {
-  display: block;
-  margin: -4px 0 12px auto;
-  background: none;
-  padding: 6px 0;
-  color: var(--green);
-  font-size: 14px;
-  text-decoration: underline
-}
-
-/* NEUE SUPPORT-ANTWORT: Punkt am Konto-Knopf, Zahl im Menü, Hinweis an der Anfrage */
 .ticket summary strong {
   flex: 1 1 200px;
   min-width: 0;
   overflow-wrap: anywhere
 }
 
+.ticket[open] summary {
+  margin-bottom: 4px
+}
+
 .ticket.unread {
-  border-color: var(--accent)
+  box-shadow: inset 3px 0 0 var(--accent);
+  padding-left: 12px
+}
+
+/* Status als schlichtes Schild mit Rahmen */
+.status,
+.new-tag {
+  flex-shrink: 0;
+  height: fit-content;
+  padding: 1px 8px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap
+}
+
+.status {
+  color: var(--diet)
+}
+
+.status-in-Bearbeitung {
+  color: #2d5679
+}
+
+.status-erledigt {
+  color: var(--fir)
 }
 
 .new-tag {
-  flex-shrink: 0;
-  white-space: nowrap;
-  height: fit-content;
-  padding: 3px 10px;
-  border-radius: 20px;
+  border-color: var(--accent);
   background: var(--accent);
-  color: white;
-  font-size: 11px;
-  font-weight: bold
-}
-
-.account-btn {
-  position: relative
-}
-
-.unread-dot {
-  position: absolute;
-  left: 30px;
-  top: 5px;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: var(--accent);
-  border: 2px solid #fcfdf9
-}
-
-.menu-count {
-  float: right;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 10px;
-  background: var(--accent);
-  color: white;
-  font-size: 12px;
-  font-weight: bold;
-  line-height: 20px;
-  text-align: center
+  color: #fff
 }
 
 .msg {
   margin: 10px 0;
   padding: 10px 14px;
-  border-radius: 12px;
-  background: #f6f8f4
+  border-radius: 6px;
+  background: var(--stone)
 }
 
 .msg-support {
-  background: var(--mint);
-  margin-left: 24px
+  margin-left: 24px;
+  background: #fff;
+  border: 1px solid var(--line)
 }
 
 .msg p {
@@ -1901,13 +1756,132 @@ textarea {
   margin-bottom: 0
 }
 
-/* BEWEGUNG (25.12.2026): nur opacity/transform (flüssig, kein Neuaufbau der Seite).
-   Ohne JavaScript, beim Drucken und bei "Bewegung reduzieren" ist alles sofort sichtbar.
-   Der Startbereich (Hero) bleibt unbewegt, damit er sofort steht (Ladezeit-Wertung bei Google). */
+/* Anmelden/Registrieren: Wechsel unten im Dialog */
+.auth-switch {
+  margin: 16px 0 0;
+  font-size: 15px;
+  color: var(--muted)
+}
+
+.auth-switch .link {
+  padding: 0 0 0 4px
+}
+
+/* steht allein in der Zeile (Zurück zum Anmelden): bündig mit Feldern und Knopf */
+.auth-switch .link:first-child {
+  padding-left: 0
+}
+
+/* Passwort vergessen: kleiner Link unter dem Passwort, rechtsbündig */
+.forgot-link {
+  display: block;
+  margin: -8px 0 8px auto;
+  padding: 8px 0;
+  font-size: 14px;
+  font-weight: 400
+}
+
+/* ---------- KONTO-MENÜ ---------- */
+.account-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  width: 248px;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(23, 37, 30, .14)
+}
+
+.account-head {
+  margin: 0;
+  padding: 8px 10px 10px;
+  font-size: 13px;
+  color: var(--muted)
+}
+
+.account-head strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 15px;
+  color: var(--ink);
+  overflow-wrap: anywhere
+}
+
+.account-menu [role=menuitem] {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 10px;
+  border-radius: 4px;
+  color: var(--ink);
+  font-size: 15px;
+  text-align: left
+}
+
+.account-menu [role=menuitem]:hover,
+.account-menu [role=menuitem]:focus-visible {
+  background: var(--stone);
+  outline: none
+}
+
+.account-menu hr {
+  margin: 6px 0;
+  border: 0;
+  border-top: 1px solid var(--line)
+}
+
+/* Zahl neuer Support-Antworten im Menü */
+.menu-count {
+  float: right;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center
+}
+
+/* ---------- MELDUNG (Toast) ---------- */
+/* script.js zeigt sie als Popover (über offenen Dialogen): Browser-Vorgaben dafür aufheben */
+#toast {
+  position: fixed;
+  z-index: 40;
+  bottom: 24px;
+  left: 50%;
+  top: auto;
+  right: auto;
+  display: none;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 15px;
+  text-align: center;
+  overflow: visible;
+  transform: translateX(-50%);
+  /* reine Meldung: Klicks gehen durch zu Links darunter */
+  pointer-events: none;
+  box-shadow: 0 8px 24px rgba(23, 37, 30, .2)
+}
+
+/* ---------- BEWEGUNG ---------- */
+/* Nur opacity/transform (flüssig). Ohne JavaScript, beim Drucken und bei „Bewegung reduzieren“ ist alles
+   sofort sichtbar. Der Startbereich bleibt unbewegt (Ladezeit-Wertung bei Google). */
 .js-reveal .reveal {
   opacity: 0;
-  transform: translateY(16px);
-  transition: opacity .5s ease, transform .5s ease;
+  transform: translateY(8px);
+  transition: opacity .45s ease, transform .45s ease;
   transition-delay: var(--reveal-delay, 0ms)
 }
 
@@ -1919,14 +1893,14 @@ textarea {
 @keyframes aufklappen {
   from {
     opacity: 0;
-    transform: translateY(-6px)
+    transform: translateY(-4px)
   }
 }
 
 @keyframes auftauchen {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(.98)
+    transform: translateY(8px)
   }
 }
 
@@ -1936,10 +1910,20 @@ textarea {
   }
 }
 
-@keyframes huepfen {
+/* Warenkorb-Knopf, wenn etwas dazukommt */
+@keyframes anstossen {
   40% {
-    transform: scale(1.12)
+    transform: scale(1.08)
   }
+}
+
+/* Futterpackung hüpft einmal beim Überfahren der Karte (Quang 27.12.2026).
+   Grundstellung wie .bag: rotate(-6deg) scale(.86) */
+@keyframes huepfen {
+  0%, 100% { transform: rotate(-6deg) scale(.86) translateY(0) }
+  35% { transform: rotate(-3deg) scale(.9) translateY(-12px) }
+  60% { transform: rotate(-6deg) scale(.86) translateY(0) }
+  80% { transform: rotate(-5deg) scale(.87) translateY(-4px) }
 }
 
 .account-menu:not([hidden]),
@@ -1948,15 +1932,15 @@ textarea {
 }
 
 dialog[open] {
-  animation: auftauchen .22s ease-out
+  animation: auftauchen .2s ease-out
 }
 
 dialog[open]::backdrop {
-  animation: einblenden .22s ease-out
+  animation: einblenden .2s ease-out
 }
 
 #toast {
-  animation: auftauchen .25s ease-out
+  animation: auftauchen .2s ease-out
 }
 
 .faq[open] p {
@@ -1964,37 +1948,29 @@ dialog[open]::backdrop {
 }
 
 .cart-btn.bump {
-  animation: huepfen .35s ease-out
+  animation: anstossen .35s ease-out
 }
 
 .btn:active,
 .add:active,
 .cart-btn:active {
-  transform: scale(.97)
-}
-
-/* Produktkarten heben sich beim Überfahren an, die Futterpackung hüpft einmal (nur mit Maus,
-   nicht bei „Bewegung reduzieren“). Grundstellung der Packung: rotate(-6deg) scale(.86) wie in .bag oben.
-   27.12.2026: vorher nur 3 px und 4° – auf echten Bildschirmen kaum sichtbar (Quang: „passiert nichts“). */
-.card {
-  transition: transform .2s ease, box-shadow .2s ease
-}
-
-@keyframes huepfen {
-  0%, 100% { transform: rotate(-6deg) scale(.86) translateY(0) }
-  35% { transform: rotate(-3deg) scale(.9) translateY(-12px) }
-  60% { transform: rotate(-6deg) scale(.86) translateY(0) }
-  80% { transform: rotate(-5deg) scale(.87) translateY(-4px) }
+  transform: scale(.98)
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 14px 30px rgba(36, 78, 60, .14)
-  }
-
   .card:hover .bag {
     animation: huepfen .6s ease-out
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto
+  }
+
+  * {
+    transition: none !important;
+    animation: none !important
   }
 }
 
@@ -2005,142 +1981,99 @@ dialog[open]::backdrop {
   }
 }
 
-/* Kopf: unter 1180 px passt nicht alles in eine Zeile, die Navigation rutscht darunter */
-@media(max-width:1179px) {
-  /* Kopf mit Navigationszeile ist höher: Sprungmarken entsprechend tiefer */
-  html {
-    scroll-padding-top: 124px
+/* ---------- RESPONSIVE ---------- */
+/* Kopf: unter 1100 px rutscht die Navigation in eine zweite Zeile */
+@media (max-width: 1099px) {
+  :root {
+    --head-h: 124px
   }
 
   header {
     flex-wrap: wrap;
-    row-gap: 4px
+    row-gap: 2px
   }
 
   header nav {
     order: 3;
     flex-basis: 100%;
-    padding: 4px 0 2px;
-    font-size: 13px
+    justify-content: flex-start;
+    gap: 24px
   }
 }
 
-@media(max-width:900px) {
-  .choice-grid.conditions {
-    grid-template-columns: repeat(2, 1fr)
-  }
-
-  .plan-steps {
-    grid-template-columns: 1fr
+@media (max-width: 1000px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr))
   }
 
   .fields {
-    grid-template-columns: repeat(3, 1fr)
+    grid-template-columns: repeat(3, minmax(0, 1fr))
   }
 
-  .grid {
-    grid-template-columns: repeat(2, 1fr)
+  .foot {
+    grid-template-columns: repeat(4, minmax(0, 1fr))
+  }
+
+  .foot-brand {
+    grid-column: 1 / -1
+  }
+}
+
+@media (max-width: 900px) {
+  :root {
+    --gutter: 24px
   }
 
   .hero {
-    padding: 30px
+    gap: 32px;
+    padding: 48px 0
   }
 
-  h1 {
-    font-size: 44px
+  .choice-grid.conditions {
+    grid-template-columns: repeat(2, minmax(0, 1fr))
+  }
+
+  .plan-steps {
+    grid-template-columns: minmax(0, 1fr)
+  }
+
+  .support-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px
+  }
+
+  .plan,
+  .finder,
+  #sortiment,
+  .support {
+    margin-top: 64px
+  }
+}
+
+/* Handy */
+@media (max-width: 600px) {
+  :root {
+    --gutter: 16px;
+    --head-h: 112px
+  }
+
+  header {
+    gap: 8px 12px;
+    padding-block: 10px 4px
   }
 
   .brand {
+    gap: 8px;
     font-size: 16px
   }
 
-  /* Support: FAQ und Formular untereinander */
-  .support-grid {
-    grid-template-columns: 1fr
-  }
-}
-
-/* Sehr kleine Handys: nur das Logo (der Name steht als Bild im Logo und im aria-label) */
-@media(max-width:360px) {
-  header .brand > span {
-    display: none
-  }
-}
-
-/* Schmale Handys: Untertitel weg, damit Logo und Knöpfe in eine Zeile passen */
-@media(max-width:420px) {
-  /* Zwei schmale Karten nebeneinander: Text im Knopf reicht, Symbol weg */
-  .add svg {
-    display: none
-  }
-
-  .brand small {
-    display: none
-  }
-
-  .brand {
-    gap: 6px;
-    font-size: 15px
-  }
-
-  header .brand img {
-    width: 40px;
-    height: 40px
-  }
-
-  header {
-    gap: 8px
-  }
-
-  .account-btn {
-    padding: 0 4px
-  }
-
-  .cart-btn {
-    gap: 4px;
-    padding: 0 8px
-  }
-
-  /* Warenkorb: Mengenzeile beginnt unter dem Packungsbild, damit Menge und Summe Platz haben */
-  .cart-row {
-    grid-template-areas:
-      "thumb info info remove"
-      "qty qty line line"
-  }
-}
-
-@media(max-width:600px) {
-  /* Hinweisleiste oben: auf dem Handy nur der wichtigste Teil, eine Zeile */
-  .notice-more {
-    display: none
-  }
-
-  /* Schmale Karten: Knopftext bleibt in einer Zeile */
-  .add {
-    padding: 0 8px;
-    white-space: nowrap
-  }
-
-  .form-row {
-    grid-template-columns: 1fr
-  }
-
-  .zip-row {
-    grid-template-columns: 90px 1fr
-  }
-
-  header {
-    padding: 12px 16px;
-    flex-wrap: wrap
-  }
-
   .brand img {
-    width: 46px;
-    height: 46px
+    width: 36px;
+    height: 36px
   }
 
-  /* Handy: nur Symbole, Name und "Warenkorb" stehen im Menü bzw. im Dialog;
-     "Registrieren" erreicht man über "Anmelden" → "Noch kein Konto?" */
+  /* nur Symbole: Name und „Warenkorb“ stehen im Menü bzw. im Dialog;
+     „Registrieren“ erreicht man über „Anmelden“ → „Noch kein Konto?“ */
   .actions {
     gap: 4px
   }
@@ -2152,23 +2085,26 @@ dialog[open]::backdrop {
     display: none
   }
 
-  /* Bricht die Zeile doch um (320 px), stehen die Knöpfe rechts */
-  .actions {
-    margin-left: auto
-  }
-
   .actions .btn {
     padding: 10px 14px
   }
 
-  /* Navigation: eine Zeile zum Wischen statt zwei Zeilen (kompakt) */
+  .account-btn {
+    padding: 0 6px
+  }
+
+  .cart-btn {
+    gap: 4px;
+    padding: 0 10px
+  }
+
+  /* Navigation: eine Zeile zum Wischen */
   header nav {
-    justify-content: flex-start;
     gap: 22px;
-    padding: 2px 0;
     overflow-x: auto;
     white-space: nowrap;
     scrollbar-width: none;
+    font-size: 15px;
     /* weicher Rand rechts zeigt: hier geht es weiter */
     mask-image: linear-gradient(90deg, #000 85%, transparent)
   }
@@ -2177,164 +2113,88 @@ dialog[open]::backdrop {
     display: none
   }
 
-  /* 25.12.2026 Optik-Prüfer: Die Wisch-Leiste schneidet alles ab, was über ihren Rand
-     ragt; der Tastatur-Rahmen war darum nur als Strich rechts sichtbar. Rahmen nach innen. */
+  /* die Wisch-Leiste schneidet ab, was über ihren Rand ragt: Fokus-Rahmen nach innen */
   header nav a:focus-visible {
-    outline-offset: -3px
+    outline-offset: -2px
   }
 
-  /* Startbereich: Logo steht schon im Kopf, darum hier ohne Bild */
+  /* Startbereich ohne Foto (lädt dort auch nicht, siehe <source media> in index.html) */
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 36px 0 32px
+  }
+
   .hero-art {
     display: none
   }
 
-  h1 {
-    font-size: 36px;
-    letter-spacing: -1px
+  .lead {
+    font-size: 17px
   }
 
   .hero-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px
+    margin-top: 24px
   }
 
-  main {
-    padding: 12px 16px 0
-  }
-
-  .hero {
-    grid-template-columns: 1fr;
-    padding: 27px
-  }
-
-  .hero-art {
-    margin-top: 20px
-  }
-
-  .bubble {
-    right: 5px
-  }
-
-  .perks {
-    gap: 10px;
-    font-size: 10px;
-    text-align: center
-  }
-
-  /* Kategorien: drei kleine Kacheln nebeneinander, Symbol über dem Text */
+  /* Kategorien als Liste: Name links, Anzahl rechts */
   .categories {
-    gap: 8px;
-    margin-top: 12px
+    grid-template-columns: minmax(0, 1fr)
   }
 
-  .cat {
-    flex-direction: column;
-    gap: 6px;
-    padding: 12px 6px;
-    text-align: center
+  .cat,
+  .cat:first-child {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 16px 0
   }
 
-  .cat-icon {
-    width: 40px;
-    height: 40px
+  .cat + .cat {
+    border-left: 0;
+    border-top: 1px solid var(--line)
   }
 
-  .cat-text strong {
-    font-size: 13px
+  .cat strong {
+    font-size: 17px
   }
 
   .cat-count {
-    font-size: 11px
+    margin: 0;
+    text-align: right
   }
 
-  .cat-arrow {
-    display: none
+  .perks {
+    gap: 4px 20px;
+    font-size: 13px
   }
 
-  .fields {
-    grid-template-columns: repeat(2, 1fr)
-  }
-
-  .finder {
-    padding: 18px
-  }
-
-  .finder-top {
-    align-items: start;
-    flex-direction: column
-  }
-
-  .grid {
-    gap: 12px
-  }
-
-  .product-art {
-    height: 200px
-  }
-
-  .card-body {
-    padding: 13px
+  .plan,
+  .finder,
+  #sortiment,
+  .support {
+    margin-top: 56px
   }
 
   .section-head {
-    align-items: start;
-    flex-wrap: wrap;
-    gap: 12px
+    margin-bottom: 24px
   }
 
   .sort {
     width: 100%
   }
 
-  /* Hinweis neben der Überschrift: auf dem Handy darunter, ganze Breite */
-  .section-head span {
-    max-width: none;
-    text-align: left
-  }
-
-  .bottom-banner,
-  .foot {
-    flex-direction: column;
-    align-items: start
-  }
-
-  h2 {
-    font-size: 27px
-  }
-
-  .foot {
-    gap: 8px
-  }
-
-  .filter-bottom {
-    gap: 12px
-  }
-
   .choice-grid.conditions,
   .plan-last {
-    grid-template-columns: 1fr
+    grid-template-columns: minmax(0, 1fr)
   }
 
   .choice-grid.animals {
-    grid-template-columns: repeat(2, 1fr)
+    grid-template-columns: repeat(2, minmax(0, 1fr))
   }
 
-  .plan-box,
   #planResult {
-    padding: 16px
-  }
-
-  .plan-head {
-    align-items: flex-start
-  }
-
-  /* 25.12.2026 Optik-Prüfer: Bei mehreren Krankheiten war der Titel (26 px) neben dem
-     64-px-Kreis auf 390 px Breite neun Zeilen lang. Kleinerer Kreis und Titel. */
-  .plan-head .plan-icon {
-    width: 44px;
-    height: 44px;
-    font-size: 22px
+    padding: 20px 16px
   }
 
   .plan-head h3 {
@@ -2349,13 +2209,68 @@ dialog[open]::backdrop {
     width: 100%
   }
 
-  .saved-plan {
-    flex-wrap: wrap
+  .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px
   }
 
-  .support-faq,
-  .support-form {
-    padding: 18px
+  /* Sortiment: zwei schmale Zellen nebeneinander */
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr))
+  }
+
+  .product-art {
+    margin: 10px 10px 0;
+    height: 180px
+  }
+
+  .card-body {
+    padding: 12px 12px 14px
+  }
+
+  .card h3 {
+    font-size: 16px
+  }
+
+  .claim {
+    font-size: 14px
+  }
+
+  .price-line strong {
+    font-size: 18px
+  }
+
+  .add {
+    padding: 0 8px;
+    font-size: 14px
+  }
+
+  .fits {
+    padding: 0 12px 12px
+  }
+
+  .form-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0
+  }
+
+  .zip-row {
+    grid-template-columns: 90px minmax(0, 1fr);
+    gap: 12px
+  }
+
+  footer {
+    margin-top: 64px
+  }
+
+  .foot {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 16px;
+    padding-top: 32px
+  }
+
+  dialog {
+    padding: 24px 20px
   }
 
   .msg-support {
@@ -2363,7 +2278,37 @@ dialog[open]::backdrop {
   }
 }
 
-/* DRUCKEN: nur den erstellten Ernährungsplan */
+/* schmale Handys: Symbol im Knopf weg, Mengenzeile unter dem Packungsbild */
+@media (max-width: 420px) {
+  .add svg {
+    display: none
+  }
+
+  .cart-row {
+    grid-template-areas:
+      "thumb info info remove"
+      "qty qty line line"
+  }
+}
+
+/* sehr kleine Handys: nur das Logo (der Name steht im aria-label) */
+@media (max-width: 360px) {
+  header .brand > span {
+    display: none
+  }
+
+  /* zwei Zellen à ca. 144 px: Knopftext passt nur etwas kleiner in eine Zeile */
+  .add {
+    padding: 0 4px;
+    font-size: 13px
+  }
+
+  .foot {
+    grid-template-columns: minmax(0, 1fr)
+  }
+}
+
+/* ---------- DRUCK: nur den erstellten Ernährungsplan ---------- */
 @media print {
   body * {
     visibility: hidden
@@ -2379,6 +2324,7 @@ dialog[open]::backdrop {
     top: 0;
     left: 0;
     width: 100%;
+    padding: 0;
     border: 0
   }
 
