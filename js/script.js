@@ -741,6 +741,14 @@ async function logout() {
   toast('Bis bald!')
 }
 
+// ZURÜCK-KNOPF: Der Browser kann die Seite samt Bestellungen und Anfragen aus seinem Speicher holen, auch wenn
+// man inzwischen abgemeldet ist. Stimmt das angezeigte Konto nicht mehr mit dem Server überein: neu laden.
+window.addEventListener('pageshow', async e => {
+  if (!e.persisted || !currentUser) return;
+  const { user } = await api('konto/session.php').catch(() => ({ user: null }));
+  if (user?.email !== currentUser?.email) location.reload()
+});
+
 // HEADER: Konto-Menü des eingeloggten Users oder Anmelde-Knöpfe anzeigen.
 function showUser() {
   const name = currentUser ? String(currentUser.name || '').trim() : '';
