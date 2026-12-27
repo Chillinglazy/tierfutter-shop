@@ -1,7 +1,7 @@
 """Funktions-Tests: Shop in zwei Fenstern (Tabs) gleichzeitig, Wechsel im Anmelde-Dialog,
 Tastatur im Konto-Menü, Ausfälle beim Laden und gelöschte Support-Anfragen."""
-from hilfe import Api, PASSWORT, WARTE_MS, im_browser_registrieren, js_fehler_sammeln, neues_konto, toast_text
-from test_shop import BESTELLDATEN, bestellformular_ausfuellen
+from hilfe import Api, WARTE_MS, im_browser_registrieren, js_fehler_sammeln, neues_konto, toast_text
+from test_shop import BESTELLDATEN, bestellformular_ausfuellen, wieder_anmelden
 
 
 def zweites_fenster(seite):
@@ -181,11 +181,7 @@ def test_antwort_abgelaufen_anmelden_behaelt_text(url, browser):
   seite.fill('#ticketsList textarea', 'Meine Antwort')
   seite.context.clear_cookies()
   seite.click('#ticketsList .ticket-reply button')
-  seite.wait_for_selector('#auth[open]', timeout=3000)
-  assert seite.input_value('#email') == email, 'E-Mail des Kontos nicht vorausgefüllt'
-  seite.fill('#password', PASSWORT)
-  seite.click('#authSubmit')
-  seite.wait_for_selector('#auth', state='hidden')
+  wieder_anmelden(seite, email)
   assert seite.input_value('#ticketsList textarea') == 'Meine Antwort', 'Antwort-Text ist weg'
   assert seite.is_enabled('#ticketsList .ticket-reply button'), 'Senden-Knopf bleibt gesperrt'
 
