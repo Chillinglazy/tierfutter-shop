@@ -1,5 +1,8 @@
 # Tierfutter-Shop – Verlauf
 
+## 27.12.2026 (5) – Admin-Zugang während der Wartung
+Quang: „wenn ich die Wartung-funktion einschalte dann melde ich mich ab, kann ich danach nicht mehr rein auch mit admin Konto“. Ursache: Der Admin-Login ging nur über `/admin.html`, nirgends stand ein Hinweis. Jetzt Link auf der Wartungsseite und im Anmeldefenster. Prüfer: Abmelden in der Wartung möglich, Zurück-Knopf zeigt keine alten Daten, Admin-Abmelden meldet Fehler, E-Mail-Adresse bricht nicht mehr um. 268 Tests grün. Kommt mit dem Upload-Ordner `2026-12-27-neugestaltung`.
+
 ## 27.12.2026 (4) – Zweite Support-Grenze
 Quang: „Ja baue bitte die zweite Grenze ein um Ab sturz und Ausnutzung zu vermeiden.“ Alle Konten eines Anschlusses senden zusammen höchstens 50 neue Anfragen in 15 Minuten. sicherheits-pruefer: Absturz der Liste „Meine Support-Anfragen“ bei sehr vielen Nachrichten und gleichzeitige Antworten repariert; clean-code: Ablauf der Grenzen nummeriert, Testbausteine zusammengelegt. 248 Tests grün. Kommt mit dem Upload-Ordner `2026-12-27-neugestaltung`.
 

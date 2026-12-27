@@ -834,6 +834,9 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
   *Wartung einschalten*. Kunden sehen dann eine freundliche Wartungsseite statt
   Fehlermeldungen; der Admin-Bereich bleibt erreichbar, und dein Browser sieht
   den Shop weiter als Vorschau (Cookie `tf_vorschau`). Danach *Wartung beenden*.
+  Abgemeldet während der Wartung? Auf der Wartungsseite unten *Im Admin-Bereich
+  anmelden* wählen (oder direkt `/admin.html` öffnen). Das normale
+  Anmeldefenster im Shop ist in der Wartung zu, zeigt aber denselben Link.
   Ohne Admin-Bereich geht es auch in FileZilla: `wartung.aus` in `wartung.an`
   umbenennen (und zurück).
 - **Farben:** oben in `css/style.css` unter `:root`
@@ -879,7 +882,8 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
     dem Handy (390 px) stehen Logo, Konto-Knopf und Warenkorb in einer Zeile.
 19. Wartungsmodus: im Admin-Bereich einschalten → in einem privaten Fenster
     erscheint „Wir sind gleich wieder für dich da“, der Admin-Bereich und (im
-    eigenen Browser) der Shop gehen weiter. Ausschalten → Shop wieder für alle.
+    eigenen Browser) der Shop gehen weiter. Im Shop abmelden → Wartungsseite →
+    *Im Admin-Bereich anmelden* → wieder drin. Ausschalten → Shop wieder für alle.
 20. Eine falsche Adresse (z. B. `/gibts-nicht`) öffnen → „Diese Seite haben wir
     nicht gefunden“ mit Links zurück in den Shop.
 21. Produkte: "Sortieren nach" Preis und Name; "In den Warenkorb" zeigt kurz
