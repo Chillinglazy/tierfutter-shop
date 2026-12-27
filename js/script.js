@@ -20,7 +20,7 @@ try {
 } catch {}
 let currentUser = null; // {name} wenn eingeloggt
 let authMode = 'login';
-let savePlanAfterLogin = false; // "Anmelden und Plan speichern" geklickt: nach dem Login speichern
+let afterLogin = null; // nach dem Anmelden ausführen (z. B. Plan speichern, Bestellung fortsetzen)
 let cartQueue = Promise.resolve(); // Warenkorb-Anfragen nacheinander senden
 let cartLoadFailed = false; // Konto-Warenkorb konnte nach dem Login nicht geladen werden
 let confirmingClear = false; // Rückfrage "Warenkorb leeren?" ist gerade offen
@@ -38,8 +38,10 @@ const dateTime = s => toDate(s).toLocaleString('de-CH', { dateStyle: 'medium', t
 const dateOnly = s => toDate(s).toLocaleDateString('de-CH');
 
 // Antwort-Status, auf die die Seite besonders reagiert (err.status von api())
+const SESSION_EXPIRED_STATUS = 401; // Anmeldung abgelaufen (Leerlauf, Passwort geändert)
 const NOT_FOUND_STATUS = 404;      // z. B. Support-Anfrage inzwischen gelöscht
 const CART_CHANGED_STATUS = 409;   // Warenkorb im Konto weicht von der Anzeige ab (api/shop/order.php)
+const EMAIL_TAKEN_STATUS = 409;    // Registrieren: E-Mail hat schon ein Konto (api/konto/register.php)
 
 // SERVER: PHP-Datei im Ordner api/ aufrufen, z. B. api('shop/cart.php'). Mit data als POST (JSON), sonst GET.
 async function api(file, data) {
@@ -64,6 +66,7 @@ async function api(file, data) {
 const CART_LOAD_FAILED = 'Dein Warenkorb konnte nicht geladen werden. Öffne den Warenkorb und tippe auf «Neu laden».';
 const SESSION_EXPIRED = 'Deine Anmeldung ist abgelaufen. Bitte melde dich wieder an, dein Warenkorb ist im Konto gespeichert.';
 function sessionExpired() {
+  const email = currentUser.email || '';
   currentUser = null;
   cartLoadFailed = false;
   basket = {};
@@ -71,7 +74,20 @@ function sessionExpired() {
   save();
   if (document.getElementById('cart').open) renderCart();
   toast(SESSION_EXPIRED);
-  return new Error(SESSION_EXPIRED)
+  // expired + email: Formulare können gleich das Anmeldefenster für dieses Konto anbieten (askLoginAgain)
+  return Object.assign(new Error(SESSION_EXPIRED), { status: SESSION_EXPIRED_STATUS, expired: true, email })
+}
+
+// MITTEN IM AUSFÜLLEN ABGELAUFEN (Bestellen, Plan speichern, Support): Anmeldefenster gleich über dem
+// Formular öffnen, E-Mail des Kontos vorausgefüllt. Die Eingaben dahinter bleiben stehen (vorher musste
+// man das Formular schliessen, sich oben anmelden und z. B. die Adresse neu eintippen); then läuft danach.
+const RELOGIN_TEXT = 'Deine Anmeldung ist abgelaufen (z. B. nach längerer Pause oder einer Passwort-Änderung). Melde dich wieder an, deine Eingaben bleiben stehen.';
+function askLoginAgain(email, then = null) {
+  openAuth('login');
+  afterLogin = then;
+  document.getElementById('email').value = email;
+  document.getElementById('authMessage').textContent = RELOGIN_TEXT;
+  document.getElementById(email ? 'password' : 'email').focus()
 }
 
 // PRODUKTKARTE: gleiche Darstellung im Sortiment und im Ernährungsplan.
@@ -457,11 +473,15 @@ function openAuth(mode) {
   if (!auth.open) auth.showModal()
 }
 
+// Anmelde- und Passwort-vergessen-Fenster beide zu, ohne Login: nichts mehr nachträglich ausführen.
+// Der Umweg „Passwort vergessen?“ → „Zurück zum Anmelden“ behält den Auftrag (z. B. Plan speichern).
+// (close kommt erst nach dem Öffnen des anderen Fensters an, darum genügt der Blick auf beide.)
+function forgetAfterLoginWhenClosed() {
+  if (!currentUser && !document.getElementById('auth').open && !document.getElementById('reset').open) afterLogin = null
+}
+['auth', 'reset'].forEach(id => document.getElementById(id).addEventListener('close', forgetAfterLoginWhenClosed));
+
 // Im Dialog zwischen Anmelden und Registrieren wechseln.
-// Dialog ohne Login geschlossen: nichts mehr nachträglich speichern
-document.getElementById('auth').addEventListener('close', () => {
-  if (!currentUser) savePlanAfterLogin = false
-});
 // Eingetippte E-Mail und Passwort bleiben beim Wechsel stehen.
 document.getElementById('authSwitch').addEventListener('click', () => {
   const email = fieldValue('email'), password = fieldValue('password');
@@ -484,11 +504,14 @@ document.getElementById('authForm').addEventListener('submit', async e => {
     const cartOk = await loggedIn(res.user, true);
     document.getElementById('auth').close();
     if (cartOk) toast('Hallo ' + res.user.name + ', schön, dass du da bist.');
-    // Kam der Login von "Anmelden und Plan speichern": den Plan jetzt wirklich speichern
-    if (savePlanAfterLogin && shownPlan) savePlan();
-    savePlanAfterLogin = false
+    // Kam der Login z. B. von "Anmelden und Plan speichern": den Plan jetzt wirklich speichern
+    const next = afterLogin;
+    afterLogin = null;
+    if (next) next()
   } catch (err) {
-    document.getElementById('authMessage').textContent = err.message
+    document.getElementById('authMessage').textContent = err.message;
+    // Schon ein Konto, Passwort vergessen? Den Weg dorthin gleich hier zeigen (sonst erst über „Anmelden“)
+    if (reg && err.status === EMAIL_TAKEN_STATUS) document.getElementById('forgotBtn').hidden = false
   } finally {
     button.disabled = false
   }
@@ -697,6 +720,8 @@ function showUser() {
   fillSupportForm();
   document.getElementById('registerBtn').hidden = !!currentUser;
   document.getElementById('loginBtn').hidden = !!currentUser;
+  // Link aus der E-Mail im angemeldeten Shop geöffnet: „Zurück zum Anmelden“ führte ins Leere
+  document.getElementById('resetBack').parentElement.hidden = !!currentUser;
   document.getElementById('cartNote').textContent = currentUser ? 'Dein Warenkorb ist in deinem Konto gespeichert.' : 'Als Gast wird der Warenkorb auf diesem Gerät gespeichert. Du kannst auch ohne Konto bestellen.'
 }
 
@@ -849,11 +874,18 @@ document.getElementById('checkoutForm').addEventListener('submit', async e => {
     showOrderDone(data.first_name, await api('shop/order.php', data))
   } catch (err) {
     document.getElementById('checkoutMessage').textContent = err.message;
-    if (err.status === CART_CHANGED_STATUS) await showCurrentCart()
+    if (err.status === CART_CHANGED_STATUS) await showCurrentCart();
+    if (err.expired) askLoginAgain(err.email, checkoutAfterRelogin)
   } finally {
     button.disabled = false
   }
 });
+
+// Wieder angemeldet (askLoginAgain): Adresse steht noch, Total kommt aus dem Konto-Warenkorb
+function checkoutAfterRelogin() {
+  document.getElementById('checkoutTotal').textContent = 'Gesamt: ' + money(cartTotal());
+  document.getElementById('checkoutMessage').textContent = 'Du bist wieder angemeldet. Prüfe das Total und tippe nochmals auf «Zahlungspflichtig bestellen».'
+}
 
 // WARENKORB GEÄNDERT (z. B. in einem anderen Fenster bestellt oder angemeldet): Der Server bestellt nur,
 // was hier angezeigt wird. Sonst den aktuellen Stand holen und das neue Total zeigen.
@@ -1018,8 +1050,9 @@ function updatePlanSave() {
 
 async function savePlan() {
   if (!currentUser) {
-    savePlanAfterLogin = true;
-    return openAuth('login')
+    openAuth('login');
+    afterLogin = savePlan;
+    return
   }
   const button = document.getElementById('planSave');
   if (button) button.disabled = true; // Doppelklick speichert sonst zweimal
@@ -1027,7 +1060,8 @@ async function savePlan() {
     await api('ernaehrungsplan/saved_plans.php', { action: 'save', ...shownPlan });
     toast('Plan gespeichert – zu finden im Konto-Menü unter «Meine Ernährungspläne»')
   } catch (err) {
-    toast(err.message)
+    if (err.expired) askLoginAgain(err.email, savePlan);
+    else toast(err.message)
   } finally {
     if (button) button.disabled = false
   }
@@ -1120,7 +1154,8 @@ document.getElementById('supportForm').addEventListener('submit', async e => {
     ['spCategory', 'spOrder', 'spSubject', 'spMessage'].forEach(id => document.getElementById(id).value = '');
     message.textContent = 'Danke! Deine Anfrage Nr. ' + res.ticket_id + ' ist eingegangen. ' + (currentUser ? 'Unsere Antwort findest du im Konto-Menü unter «Meine Support-Anfragen».' : 'Wir antworten dir per E-Mail.')
   } catch (err) {
-    message.textContent = err.message
+    message.textContent = err.message;
+    if (err.expired) askLoginAgain(err.email, () => message.textContent = 'Du bist wieder angemeldet. Tippe nochmals auf «Anfrage senden».')
   } finally {
     button.disabled = false
   }
@@ -1170,6 +1205,7 @@ document.getElementById('ticketsList').addEventListener('submit', async e => {
   } catch (err) {
     toast(err.message);
     button.disabled = false;
+    if (err.expired) askLoginAgain(err.email); // Nachricht bleibt im Feld, danach nochmals senden
     if (err.status === NOT_FOUND_STATUS) openTickets() // Anfrage inzwischen gelöscht: aktuelle Liste zeigen
   }
 });

@@ -118,4 +118,24 @@ def test_admin_antwort_auf_geloeschte_anfrage(url, browser):
   assert seite.is_hidden('#supportDetail'), 'gelöschte Anfrage bleibt offen, jede Antwort scheitert wieder'
 
 
+def test_admin_abgelaufen_sagt_warum_und_behaelt_eingabe(url, browser):
+  """Admin tippt im SQL-Editor, die Anmeldung läuft ab (Leerlauf): Früher stand nur 2 Sekunden
+  'Admin-Login erforderlich.' da und dann ein leeres Login-Formular. Jetzt bleibt eine Erklärung stehen,
+  und nach dem Anmelden steht der Befehl noch im Editor."""
+  seite = admin_seite(url, browser)
+  seite.click('#sqlOpen')
+  seite.wait_for_timeout(WARTE_MS)
+  seite.fill('#sqlInput', 'CALL sp_faq_liste()')
+  seite.context.clear_cookies()
+  seite.click('#sqlRun')
+  seite.wait_for_selector('#denied:not([hidden])')
+  seite.wait_for_timeout(3000)  # länger als die kurze Meldung oben
+  assert 'abgelaufen' in seite.text_content('#loginMessage'), f'Login sagt nicht warum: {seite.text_content("#loginMessage")!r}'
+  seite.fill('#loginEmail', ADMIN_EMAIL)
+  seite.fill('#loginPassword', ADMIN_PASSWORT)
+  seite.press('#loginPassword', 'Enter')
+  seite.wait_for_selector('#adminMain:not([hidden])')
+  assert seite.input_value('#sqlInput') == 'CALL sp_faq_liste()', 'Befehl im SQL-Editor ist weg'
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]

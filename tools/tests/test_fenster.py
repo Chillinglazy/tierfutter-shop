@@ -1,6 +1,6 @@
 """Funktions-Tests: Shop in zwei Fenstern (Tabs) gleichzeitig, Wechsel im Anmelde-Dialog,
 Tastatur im Konto-Menü, Ausfälle beim Laden und gelöschte Support-Anfragen."""
-from hilfe import Api, WARTE_MS, im_browser_registrieren, js_fehler_sammeln, neues_konto, toast_text
+from hilfe import Api, PASSWORT, WARTE_MS, im_browser_registrieren, js_fehler_sammeln, neues_konto, toast_text
 from test_shop import BESTELLDATEN, bestellformular_ausfuellen
 
 
@@ -166,6 +166,45 @@ def test_antwort_auf_geloeschte_anfrage_zeigt_liste(url, browser):
   seite.wait_for_timeout(WARTE_MS)
   assert 'nicht' in toast_text(seite), toast_text(seite)
   assert seite.locator('[data-ticket="999999"]').count() == 0, 'gelöschte Anfrage bleibt stehen'
+
+
+def test_antwort_abgelaufen_anmelden_behaelt_text(url, browser):
+  """Kunde schreibt in „Meine Support-Anfragen“ eine Antwort, die Anmeldung läuft ab: Anmeldefenster
+  direkt darüber, der Text bleibt im Feld (früher: Fenster schliessen, oben anmelden, Text weg)."""
+  seite = browser.seite(url)
+  email = im_browser_registrieren(seite)
+  seite.evaluate("openTickets()")
+  seite.wait_for_timeout(WARTE_MS)
+  seite.evaluate("""document.getElementById('ticketsList').innerHTML = `<details class="order ticket" open>
+    <summary>Nr. 999999</summary><form class="ticket-reply" data-ticket="999999">
+    <textarea required></textarea><button class="btn solid" type="submit">Nachricht senden</button></form></details>`""")
+  seite.fill('#ticketsList textarea', 'Meine Antwort')
+  seite.context.clear_cookies()
+  seite.click('#ticketsList .ticket-reply button')
+  seite.wait_for_selector('#auth[open]', timeout=3000)
+  assert seite.input_value('#email') == email, 'E-Mail des Kontos nicht vorausgefüllt'
+  seite.fill('#password', PASSWORT)
+  seite.click('#authSubmit')
+  seite.wait_for_selector('#auth', state='hidden')
+  assert seite.input_value('#ticketsList textarea') == 'Meine Antwort', 'Antwort-Text ist weg'
+  assert seite.is_enabled('#ticketsList .ticket-reply button'), 'Senden-Knopf bleibt gesperrt'
+
+
+def test_registrieren_mit_vorhandener_email_zeigt_passwort_vergessen(url, browser):
+  """Wer sich mit einer schon registrierten E-Mail nochmals registriert, hat meist das Passwort vergessen.
+  Früher stand nur „bereits registriert“; „Passwort vergessen?“ gab es erst nach dem Wechsel zu „Anmelden“."""
+  email = neues_konto(Api(url))
+  seite = browser.seite(url)
+  seite.click('#registerBtn')
+  seite.fill('#name', 'Test Kundin')
+  seite.fill('#email', email)
+  seite.fill('#password', 'irgendwas123')
+  seite.click('#authSubmit')
+  seite.wait_for_timeout(WARTE_MS)
+  assert 'bereits registriert' in seite.text_content('#authMessage')
+  assert seite.is_visible('#forgotBtn'), '„Passwort vergessen?“ fehlt bei schon registrierter E-Mail'
+  seite.click('#forgotBtn')
+  assert seite.input_value('#resetEmail') == email, 'E-Mail nicht übernommen'
 
 
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
