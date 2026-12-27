@@ -161,12 +161,22 @@ function render() {
   sortProducts(list, fieldValue('sort'));
   document.getElementById('resultCount').textContent = list.length === 1 ? '1 Produkt' : list.length + ' Produkte';
 
-  // alte Karten nicht mehr beobachten, bevor sie ersetzt werden
-  if (revealObserver) document.querySelectorAll('#products .card.reveal').forEach(el => revealObserver.unobserve(el));
-  document.getElementById('products').innerHTML = list.map(productCard).join('') || '<div class="empty">' + emptyFilterText() + '</div>';
-  reveal(document.querySelectorAll('#products .card'), true);
+  showProductCards(list);
 
   document.getElementById('filterInfo').textContent = vals.age || vals.weight ? 'Beispielauswahl nach Alter und Gewicht – keine Fütterungsempfehlung.' : 'Dein nächstes Lieblingsfutter wartet schon.'
+}
+// TEMPO: Karten nur neu bauen, wenn sich die Auswahl ändert. Beim Tippen ('1' → '12' → '12.5') bleibt sie
+// meist gleich; ein Neubau kostet auf schwachen Handys spürbar Zeit und liesse alle Karten neu einblenden.
+let shownCards = null; // Schlüssel der angezeigten Auswahl (Produktnummern oder Leer-Text)
+function showProductCards(list) {
+  const html = list.length ? '' : '<div class="empty">' + emptyFilterText() + '</div>';
+  const key = html || list.map(p => p.product_id).join();
+  if (key === shownCards) return;
+  shownCards = key;
+  // alte Karten nicht mehr beobachten, bevor sie ersetzt werden
+  if (revealObserver) document.querySelectorAll('#products .card.reveal').forEach(el => revealObserver.unobserve(el));
+  document.getElementById('products').innerHTML = html || list.map(productCard).join('');
+  reveal(document.querySelectorAll('#products .card'), true)
 }
 FILTER_IDS.forEach(id => document.getElementById(id).addEventListener('input', render));
 document.getElementById('sort').addEventListener('change', render);
@@ -1192,6 +1202,7 @@ async function loadProducts() {
     updateCategoryCounts()
   } catch (err) {
     document.getElementById('resultCount').textContent = '';
+    shownCards = null; // die Fehlermeldung ersetzt die Karten
     document.getElementById('products').innerHTML = '<div class="empty">Die Produkte konnten nicht geladen werden.<br>' + esc(err.message) + '</div>'
   }
   save()
