@@ -157,8 +157,11 @@ if ($action === 'create') {
   $message = support_message($data['message'] ?? '');
   $orderId = own_order_id($pdo, $userId, $data['order_id'] ?? null);
 
-  $ip = $_SERVER['REMOTE_ADDR'] ?? null;
-  if (tickets_last_hour($pdo, $userId, $ip) >= SUPPORT_MAX_PER_HOUR) {
+  // SPAM-GRENZE: angemeldet pro Konto (dann keine IP speichern, sie wird nicht gebraucht), Gäste pro Anschluss.
+  // db_sperre: Zählen und Speichern nacheinander, damit gleichzeitige Anfragen nicht vorbeikommen.
+  $ip = $userId === null ? ip_anschluss() : null;
+  $frei = db_sperre($pdo, 'support|' . ($userId ?? $ip));
+  if (!$frei || tickets_last_hour($pdo, $userId, $ip) >= SUPPORT_MAX_PER_HOUR) {
     json_response(['error' => 'Du hast in der letzten Stunde schon mehrere Anfragen gesendet. Bitte warte etwas oder schreib an die E-Mail-Adresse unten auf der Seite.'], 429);
   }
 

@@ -73,6 +73,24 @@ function db_var(PDO $pdo, string $name): mixed {
   return $pdo->query('SELECT ' . $name)->fetchColumn();
 }
 
+// NACHEINANDER STATT GLEICHZEITIG: Für Grenzen, die zuerst in der Datenbank zählen und dann speichern (Support,
+// „Passwort vergessen“). Sonst lesen viele gleichzeitige Anfragen denselben alten Stand und kommen alle durch.
+// Die Datenbank gibt die Sperre am Ende der Anfrage frei (Verbindung zu). false = nach DB_SPERRE_SEKUNDEN immer
+// noch besetzt, also viele Anfragen auf einmal. AUSFALL: Geht GET_LOCK nicht, läuft es ohne Sperre weiter (Log).
+const DB_SPERRE_SEKUNDEN = 5;
+function db_sperre(PDO $pdo, string $name): bool {
+  try {
+    $stmt = $pdo->prepare('SELECT GET_LOCK(?, ?)');
+    // Der Name gilt für den ganzen Datenbank-Server (bei alwaysdata geteilt) und darf höchstens 64 Zeichen haben
+    $stmt->execute([hash('sha256', DB_NAME . '|' . $name), DB_SPERRE_SEKUNDEN]);
+    $antwort = $stmt->fetchColumn(); // 1 = erhalten, 0 = besetzt, NULL = Fehler
+  } catch (PDOException $e) {
+    error_log('Datenbank-Sperre fehlgeschlagen: ' . $e->getMessage());
+    return true;
+  }
+  return $antwort === null || (int) $antwort === 1;
+}
+
 // HTTPS erkannt? alwaysdata meldet es über HTTPS bzw. den Proxy-Header X-Forwarded-Proto.
 function is_https(): bool {
   return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')

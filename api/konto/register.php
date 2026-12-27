@@ -30,7 +30,7 @@ if (find_user($pdo, $email)) {
 }
 
 // GRENZE PRO IP: zählt jedes neue Konto (vor dem Anlegen, damit gleichzeitige Anfragen nicht vorbeikommen)
-bremse_zaehlen('registrierung-ip', $_SERVER['REMOTE_ADDR'] ?? '', REGISTRIERUNG_MAX_PRO_IP, REGISTRIERUNG_GESPERRT);
+bremse_zaehlen('registrierung-ip', ip_anschluss(), REGISTRIERUNG_MAX_PRO_IP, REGISTRIERUNG_GESPERRT);
 
 // USER UND WARENKORB ZUSAMMEN ANLEGEN (alles oder nichts)
 try {
