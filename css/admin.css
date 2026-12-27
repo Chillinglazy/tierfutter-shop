@@ -256,6 +256,21 @@ textarea {
   font-size: 13px
 }
 
+/* Ausweg bei vergessenem Passwort; Zeile hoch genug zum Antippen */
+#adminForgot {
+  font-size: 14px
+}
+
+#adminForgot summary {
+  padding: 10px 0;
+  cursor: pointer
+}
+
+#adminForgot p {
+  margin: 0;
+  text-align: left
+}
+
 
 
 @media(max-width:900px) {
