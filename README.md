@@ -640,7 +640,10 @@ stellen" mit Kategorie, Betreff und Nachricht.
   Transaktion. Schutz gegen Spam: ein für Menschen unsichtbares Feld
   (`website`) muss leer sein, und es sind höchstens 5 neue Anfragen pro Stunde
   möglich: angemeldet pro Konto, bei Gästen pro IP-Adresse (nur Gast-Anfragen
-  zählen). So sperrt sich eine Schulklasse am gleichen Anschluss nicht aus. Die
+  zählen). So sperrt sich eine Schulklasse am gleichen Anschluss nicht aus. Gegen viele
+  Wegwerf-Konten senden alle Konten eines Anschlusses zusammen höchstens 50 neue
+  Anfragen in 15 Minuten. "Meine Support-Anfragen" lädt höchstens 1000
+  Nachrichten (Schutz vor Absturz). Die
   IP-Adresse wird nur bei Gästen gespeichert.
 - Admins öffnen in `admin.html` den Knopf "Support-Anfragen" (die Zahl zeigt die
   offenen Anfragen). Die Liste zeigt offene Anfragen zuerst; ein roter Punkt
@@ -786,7 +789,8 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
   der Session), eine Bestellung lässt sich nur verknüpfen, wenn sie zum Konto
   gehört. Nachrichten werden mit `esc()` angezeigt (HTML erscheint als Text),
   höchstens 2000 Zeichen, 50 Nachrichten pro Anfrage. Spamschutz: verstecktes
-  Feld und höchstens 5 Anfragen pro Stunde (pro Konto, Gäste pro IP). Gegen
+  Feld und höchstens 5 Anfragen pro Stunde (pro Konto, Gäste pro IP), dazu höchstens
+  50 in 15 Minuten für alle Konten eines Anschlusses. Gegen
   Wegwerf-Konten: höchstens 50 Registrierungen pro IP in 15 Minuten. Bei IPv6
   zählt das ganze Netz (/64), gleichzeitige Anfragen laufen nacheinander
   (`db_sperre()`). Die Support-Ansicht im Admin-Bereich

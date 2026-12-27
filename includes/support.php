@@ -7,8 +7,18 @@ const SUPPORT_STATUS = ['offen', 'in Bearbeitung', 'erledigt'];                 
 const SUPPORT_MAX_MESSAGE = 2000;  // Zeichen pro Nachricht
 const SUPPORT_SUBJECT_MIN = 3;     // Zeichen im Betreff (VARCHAR(120) in schema.sql)
 const SUPPORT_SUBJECT_MAX = 120;
-const SUPPORT_MAX_PER_HOUR = 5;    // neue Anfragen pro Stunde (angemeldet pro Konto, Gäste pro IP-Adresse)
+const SUPPORT_MAX_PER_HOUR = 5;    // neue Anfragen pro Stunde (angemeldet pro Konto, Gäste pro Internet-Anschluss)
+// Zusätzlich für Angemeldete: neue Anfragen aller Konten eines Internet-Anschlusses zusammen im Zeitfenster
+// der Anmelde-Bremse (LOGIN_SPERRE_SEKUNDEN = 15 Minuten). Gegen viele Wegwerf-Konten; eine Schulklasse
+// kommt normalerweise nicht so weit.
+const SUPPORT_MAX_PRO_ANSCHLUSS = 50;
+const SUPPORT_ANSCHLUSS_GESPERRT = 'Von diesem Internet-Anschluss kamen gerade sehr viele Anfragen. '
+  . 'Bitte in %d Minuten erneut versuchen oder schreib an die E-Mail-Adresse unten auf der Seite.';
 const SUPPORT_MAX_MESSAGES = 50;   // Nachrichten pro Anfrage
+// SCHUTZ VOR ABSTURZ: „Meine Support-Anfragen“ liefert höchstens so viele Nachrichten, zuletzt geänderte Anfragen
+// zuerst. Ohne Grenze sprengte ein Konto mit rund 100 vollen Anfragen den Arbeitsspeicher von PHP. Normale Kunden
+// kommen nie so weit (wären 20 volle Anfragen). Gleiche Zahl in sp_support_meine (database/procedures.sql).
+const SUPPORT_LISTE_MAX_NACHRICHTEN = 1000;
 const SUPPORT_AUFBEWAHRUNG_MONATE = 12; // erledigte Anfragen werden so lange nach der letzten Änderung gelöscht (Datenschutz)
 
 // AUSFALL: Fehlen die Support-Tabellen (1146), eine Spalte (1054, z. B. customer_unread vor
@@ -85,10 +95,22 @@ function support_cleanup(PDO $pdo): int {
 // Nachricht speichern (Kunde oder Support). Der Status ändert sich mit:
 // Kunde schreibt zu einer erledigten Anfrage → wieder offen; Support antwortet auf eine offene → in Bearbeitung.
 // customer_unread: Antwort vom Support → 1 (Zahl beim Kunden), Nachricht vom Kunden → 0 (er hat alles gesehen).
+// db_sperre: Zählen und Speichern pro Anfrage nacheinander, sonst kommen gleichzeitige Nachrichten an
+// SUPPORT_MAX_MESSAGES vorbei.
 function support_add_message(PDO $pdo, int $ticketId, int $userId, string $sender, string $text): void {
+  $sperre = 'support-nachricht|' . $ticketId;
+  if (!db_sperre($pdo, $sperre)) {
+    json_response(['error' => 'Zu dieser Anfrage kommen gerade sehr viele Nachrichten. Bitte versuch es gleich nochmals.'], 429);
+  }
   if (support_message_count($pdo, $ticketId) >= SUPPORT_MAX_MESSAGES) {
     json_response(['error' => 'Diese Anfrage hat schon sehr viele Nachrichten. Bitte eine neue Anfrage stellen.'], 400);
   }
+  support_save_message($pdo, $ticketId, $userId, $sender, $text);
+  db_sperre_freigeben($pdo, $sperre);
+}
+
+// Nachricht und neuen Stand der Anfrage zusammen speichern (nur über support_add_message aufrufen).
+function support_save_message(PDO $pdo, int $ticketId, int $userId, string $sender, string $text): void {
   if (USE_PROCEDURES) {
     db_call($pdo, 'sp_support_nachricht(?, ?, ?, ?)', [$ticketId, $userId, $sender, $text]);
     return;

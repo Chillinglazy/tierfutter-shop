@@ -13,7 +13,8 @@ require __DIR__ . '/../../includes/config.php';
 require __DIR__ . '/../../includes/support.php';
 support_errors('Der Support ist gerade nicht erreichbar. Bitte schreib uns an aiyana.leemann@tierfutter-shop.ch.');
 
-// Anfragen des Users mit allen Nachrichten (eine Zeile pro Nachricht), zuletzt geänderte zuerst
+// Anfragen des Users mit ihren Nachrichten (eine Zeile pro Nachricht), zuletzt geänderte zuerst,
+// höchstens SUPPORT_LISTE_MAX_NACHRICHTEN
 function ticket_rows(PDO $pdo, int $userId): array {
   if (USE_PROCEDURES) {
     return db_call($pdo, 'sp_support_meine(?)', [$userId])[0] ?? [];
@@ -24,7 +25,8 @@ function ticket_rows(PDO $pdo, int $userId): array {
      FROM support_tickets t
      JOIN support_messages m ON m.ticket_id = t.ticket_id
      WHERE t.user_id = ?
-     ORDER BY t.updated_at DESC, t.ticket_id DESC, m.created_at, m.message_id'
+     ORDER BY t.updated_at DESC, t.ticket_id DESC, m.created_at, m.message_id
+     LIMIT ' . SUPPORT_LISTE_MAX_NACHRICHTEN
   );
   $stmt->execute([$userId]);
   return $stmt->fetchAll();
@@ -71,6 +73,17 @@ function mark_read(PDO $pdo, int $userId): void {
     ->execute([$userId]);
 }
 
+// EIGENE ANFRAGE? Nur zu ihr darf der Kunde schreiben. Liest nur diese Anfrage, nicht alle des Kontos.
+function is_own_ticket(PDO $pdo, int $userId, int $ticketId): bool {
+  if (USE_PROCEDURES) {
+    $ticket = (db_call($pdo, 'sp_support_verlauf(?)', [$ticketId])[0] ?? [])[0] ?? null;
+    return $ticket !== null && (int) $ticket['user_id'] === $userId;
+  }
+  $stmt = $pdo->prepare('SELECT 1 FROM support_tickets WHERE ticket_id = ? AND user_id = ?');
+  $stmt->execute([$ticketId, $userId]);
+  return (bool) $stmt->fetchColumn();
+}
+
 // BESTELLUNG zur Anfrage (optional, nur eingeloggt): muss zum eigenen Konto gehören, sonst 422
 function own_order_id(PDO $pdo, ?int $userId, mixed $value): ?int {
   if (!$userId || $value === '' || $value === null) return null;
@@ -89,8 +102,7 @@ function own_order_id(PDO $pdo, ?int $userId, mixed $value): ?int {
 }
 
 // Neue Anfragen der letzten Stunde, für das Limit SUPPORT_MAX_PER_HOUR: angemeldet nur die des Kontos
-// (die IP zählt nicht, eine Schulklasse teilt sich eine IP), Gäste nur Gast-Anfragen derselben IP.
-// Gegen viele Wegwerf-Konten hilft die Registrierungs-Grenze (REGISTRIERUNG_MAX_PRO_IP).
+// (die IP zählt hier nicht, eine Schulklasse teilt sich eine IP), Gäste nur Gast-Anfragen derselben IP.
 function tickets_last_hour(PDO $pdo, ?int $userId, ?string $ip): int {
   if (USE_PROCEDURES) {
     return (int) ((db_call($pdo, 'sp_support_anzahl_stunde(?, ?)', [$userId, $ip])[0] ?? [])[0]['anzahl'] ?? 0);
@@ -157,12 +169,17 @@ if ($action === 'create') {
   $message = support_message($data['message'] ?? '');
   $orderId = own_order_id($pdo, $userId, $data['order_id'] ?? null);
 
-  // SPAM-GRENZE: angemeldet pro Konto (dann keine IP speichern, sie wird nicht gebraucht), Gäste pro Anschluss.
-  // db_sperre: Zählen und Speichern nacheinander, damit gleichzeitige Anfragen nicht vorbeikommen.
+  // SPAM-GRENZEN (erreicht → 429)
+  // 1. Pro Stunde: angemeldet pro Konto, Gäste pro Anschluss. Nur bei Gästen wird die IP gespeichert.
+  //    db_sperre: Zählen und Speichern nacheinander, damit gleichzeitige Anfragen nicht vorbeikommen.
   $ip = $userId === null ? ip_anschluss() : null;
   $frei = db_sperre($pdo, 'support|' . ($userId ?? $ip));
   if (!$frei || tickets_last_hour($pdo, $userId, $ip) >= SUPPORT_MAX_PER_HOUR) {
     json_response(['error' => 'Du hast in der letzten Stunde schon mehrere Anfragen gesendet. Bitte warte etwas oder schreib an die E-Mail-Adresse unten auf der Seite.'], 429);
+  }
+  // 2. Zusätzlich alle Konten eines Anschlusses zusammen, gegen viele Wegwerf-Konten (Gäste: siehe 1.)
+  if ($userId !== null) {
+    bremse_zaehlen('support-ip', ip_anschluss(), SUPPORT_MAX_PRO_ANSCHLUSS, SUPPORT_ANSCHLUSS_GESPERRT);
   }
 
   // DATENSCHUTZ: alte IP-Adressen entfernen (Fristen in includes/datenschutz.php)
@@ -182,8 +199,7 @@ if ($action === 'reply') {
   $ticketId = support_ticket_id($data['ticket_id'] ?? null);
   $message = support_message($data['message'] ?? '');
   // Nur zu eigenen Anfragen schreiben (user_id aus der Session)
-  $own = in_array($ticketId, array_map(fn($r) => (int) $r['ticket_id'], ticket_rows($pdo, $userId)), true);
-  if (!$own) {
+  if (!is_own_ticket($pdo, $userId, $ticketId)) {
     json_response(['error' => 'Diese Anfrage gibt es in deinem Konto nicht.'], 404);
   }
   support_add_message($pdo, $ticketId, $userId, 'kunde', $message);

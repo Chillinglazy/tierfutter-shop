@@ -551,6 +551,7 @@ END$$
 
 -- SUPPORT: Meine Anfragen – alle Anfragen eines Users mit ihren Nachrichten
 -- (eine Zeile pro Nachricht), neueste Anfrage zuerst.
+-- Höchstens 1000 Nachrichten (SUPPORT_LISTE_MAX_NACHRICHTEN in includes/support.php): Schutz vor Absturz.
 -- Beispiel: CALL sp_support_meine(1);
 CREATE PROCEDURE tierfutter_shop.sp_support_meine(IN p_user_id INT UNSIGNED)
 BEGIN
@@ -559,7 +560,8 @@ BEGIN
   FROM support_tickets t
   JOIN support_messages m ON m.ticket_id = t.ticket_id
   WHERE t.user_id = p_user_id
-  ORDER BY t.updated_at DESC, t.ticket_id DESC, m.created_at, m.message_id;
+  ORDER BY t.updated_at DESC, t.ticket_id DESC, m.created_at, m.message_id
+  LIMIT 1000;
 END$$
 
 -- SUPPORT: Nachricht zu einer Anfrage schreiben.
