@@ -28,6 +28,14 @@ let guestCartToMerge = {}; // Gast-Warenkorb, der beim Login noch nicht übernom
 const money = n => 'CHF ' + n.toFixed(2);
 // Text aus der Datenbank sicher ins HTML einsetzen (< > & " ' werden unschädlich).
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// Aufzählung aus der Datenbank ("Diät · Harnwege · 6 × 200 g") als normalen Text mit Kommas zeigen.
+// Optik-Prüfer 27.12.2026: ohne das Schild der Karte (stand doppelt: Schild „Diät“ und Zeile „Diät, …“) und
+// Mengen ohne Umbruch (auf dem Handy brach „6 × 200 / g“ zwischen Zahl und Einheit).
+const NBSP = '\u00a0';
+const productDetails = p => String(p.description ?? '').split(' · ')
+  .filter(part => part && part !== p.special)
+  .map(part => /\d/.test(part) ? part.replaceAll(' ', NBSP) : part)
+  .join(', ');
 const FILTER_IDS = ['animal', 'type', 'special', 'taste', 'weight', 'age'];
 const MAX_QUANTITY = 99; // gleich wie MAX_QUANTITY in includes/config.php
 const MAX_QUANTITY_TEXT = 'Mehr als ' + MAX_QUANTITY + ' Stück pro Produkt gehen nicht in den Warenkorb.';
@@ -98,10 +106,12 @@ const ICON_ALERT = svg('<path d="M12 4l9 16H3L12 4z"/><path d="M12 10v4M12 17.2v
 const ICON_PAW = svg('<circle cx="6.5" cy="10" r="1.7"/><circle cx="10" cy="6" r="1.7"/><circle cx="14" cy="6" r="1.7"/><circle cx="17.5" cy="10" r="1.7"/><path d="M12 12c-2.8 0-5 3-5 5 0 1.5 1.3 2.2 2.6 1.8L12 18l2.4.8c1.3.4 2.6-.3 2.6-1.8 0-2-2.2-5-5-5z"/>');
 const ICON_TRASH = svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>');
 
-function productCard(p) {
+// note: Zusatzzeile über dem Preis (Plan: „Passt zu …“). Optik-Prüfer 27.12.2026: stand sie unter dem Knopf,
+// verschob eine zweizeilige Notiz Preis und Knopf, die Preise einer Reihe standen nicht auf gleicher Höhe.
+function productCard(p, note = '') {
   return `<article class="card" data-product-id="${p.product_id}">
   <div class="product-art" style="--tint:${esc(p.tint)};--bag:${esc(p.color)}">
-  <span class="badge${p.special === 'Diät' ? ' is-diet' : ''}">${esc(p.special)}</span>
+  ${p.special ? `<span class="badge${p.special === 'Diät' ? ' is-diet' : ''}">${esc(p.special)}</span>` : ''}
   <div class="bag">
   <small>TIERFUTTER-SHOP</small>
   <div class="animal">${ICON_PAW}</div>
@@ -111,10 +121,11 @@ function productCard(p) {
   </div>
   </div>
   <div class="card-body">
-  <div class="meta">${esc(p.animal)} · ${esc(p.food_type)}</div>
+  <p class="meta">${esc(p.animal)}, ${esc(p.food_type)}</p>
   <h3>${esc(p.name)}</h3>
   ${p.tag ? `<p class="claim">${esc(p.tag)}</p>` : ''}
-  <p class="desc">${esc(p.description)}</p>
+  <p class="desc">${esc(productDetails(p))}</p>
+  ${note ? `<p class="fits">${note}</p>` : ''}
   <div class="price-line"><strong>${money(p.price)}</strong></div>
   <button class="add" type="button" onclick="add(${p.product_id}, this)" aria-label="${esc(p.name)} in den Warenkorb legen">${ICON_CART}<span>In den Warenkorb</span></button>
   </div>
@@ -178,7 +189,7 @@ function render() {
 
   showProductCards(list);
 
-  document.getElementById('filterInfo').textContent = vals.age || vals.weight ? 'Beispielauswahl nach Alter und Gewicht – keine Fütterungsempfehlung.' : 'Dein nächstes Lieblingsfutter wartet schon.'
+  document.getElementById('filterInfo').textContent = vals.age || vals.weight ? 'Beispielauswahl nach Alter und Gewicht, keine Fütterungsempfehlung.' : 'Die Auswahl passt sich sofort an.'
 }
 // TEMPO: Karten nur neu bauen, wenn sich die Auswahl ändert. Beim Tippen ('1' → '12' → '12.5') bleibt sie
 // meist gleich; ein Neubau kostet auf schwachen Handys spürbar Zeit und liesse alle Karten neu einblenden.
@@ -190,7 +201,7 @@ function showProductCards(list) {
   shownCards = key;
   // alte Karten nicht mehr beobachten, bevor sie ersetzt werden
   if (revealObserver) document.querySelectorAll('#products .card.reveal').forEach(el => revealObserver.unobserve(el));
-  document.getElementById('products').innerHTML = html || list.map(productCard).join('');
+  document.getElementById('products').innerHTML = html || list.map(p => productCard(p)).join('');
   reveal(document.querySelectorAll('#products .card'), true)
 }
 FILTER_IDS.forEach(id => document.getElementById(id).addEventListener('input', render));
@@ -365,7 +376,7 @@ function cartRow(p) {
   const id = p.product_id;
   return `<div class="cart-row">` +
     `<span class="cart-thumb" style="--bag:${esc(p.color)}">${ICON_PAW}</span>` +
-    `<div class="cart-info"><strong>${esc(p.name)}</strong><small>${esc(p.size)} · je ${money(p.price)}</small></div>` +
+    `<div class="cart-info"><strong>${esc(p.name)}</strong><small>${esc(p.size)}, je ${money(p.price)}</small></div>` +
     `<button class="cart-remove" type="button" onclick="removeFromCart(${id})" aria-label="${esc(p.name)} entfernen">${ICON_TRASH}</button>` +
     `<div class="qty"><button type="button" onclick="change(${id},-1)" aria-label="Menge reduzieren">−</button>` +
     `<input class="qty-input" type="number" inputmode="numeric" min="0" max="${MAX_QUANTITY}" step="1" value="${basket[id]}" data-qty-for="${id}" aria-label="Menge ${esc(p.name)}" onchange="setQuantity(${id}, this)">` +
@@ -955,7 +966,7 @@ async function loadConditions() {
     const { conditions } = await api('ernaehrungsplan/diet_plan.php');
     box.innerHTML = conditions.map(c => `<label class="choice">
       <input name="planCondition" type="checkbox" value="${c.condition_id}">
-      <span><b class="choice-icon">${esc(c.icon)}</b><strong>${esc(c.name)}</strong><small>${esc(c.goal)}</small><em class="choice-check">${ICON_CHECK} gewählt</em></span>
+      <span><strong>${esc(c.name)}</strong><small>${esc(c.goal)}</small><em class="choice-check">${ICON_CHECK} gewählt</em></span>
       </label>`).join('')
   } catch {
     box.innerHTML = '<p class="demo">' + esc(CONDITIONS_FAILED) + '</p>'
@@ -1007,9 +1018,8 @@ function planProducts(conditions) {
 function planHeadHtml(plan, pet, several) {
   const title = plan.conditions.map(c => esc(c.name)).join(' + ');
   return `<div class="plan-head">
-      <span class="plan-icon">${several ? '🩺' : esc(plan.conditions[0].icon)}</span>
       <div class="plan-head-text">
-      <div class="eyebrow">Ernährungsplan · ${esc(plan.animal)}${several ? ' · ' + plan.conditions.length + ' Krankheiten' : ''}</div>
+      <p class="plan-kicker">Ernährungsplan für ${plan.animal === 'Hund' ? 'Hunde' : 'Katzen'}${several ? ', ' + plan.conditions.length + ' Krankheiten' : ''}</p>
       <h3>${pet ? 'Für ' + esc(pet) + ': ' : ''}${title}</h3>
       ${several ? '' : `<p><strong>Ziel:</strong> ${esc(plan.conditions[0].goal)}</p>`}
       </div>
@@ -1027,19 +1037,19 @@ function planCombinedHtml(plan) {
         <p>Die einzelnen Pläne können sich widersprechen. Futter nicht selbst kombinieren und nicht mehrere Diätfutter mischen. Welche Diät Vorrang hat, legt die Tierarztpraxis fest.</p>
         ${plan.notes.map(n => `<p><b>${n.names.map(esc).join(' + ')}:</b> ${esc(n.note)}</p>`).join('')}
         </div>
-        <nav class="plan-jump">${plan.conditions.map(c => `<a href="#plan-c${c.condition_id}">${esc(c.icon)} ${esc(c.name)}</a>`).join('')}</nav>`
+        <nav class="plan-jump">${plan.conditions.map(c => `<a href="#plan-c${c.condition_id}">${esc(c.name)}</a>`).join('')}</nav>`
 }
 
 function planPartsHtml(plan, several) {
   return plan.conditions.map(c => `<section class="plan-part" id="plan-c${c.condition_id}">
-        ${several ? `<h3 class="plan-part-title"><span>${esc(c.icon)}</span> ${esc(c.name)}</h3><p class="plan-goal"><strong>Ziel:</strong> ${esc(c.goal)}</p>` : ''}
+        ${several ? `<h3 class="plan-part-title">${esc(c.name)}</h3><p class="plan-goal"><strong>Ziel:</strong> ${esc(c.goal)}</p>` : ''}
         <div class="plan-steps">${stepCards(c.steps)}</div>
         </section>`).join('')
 }
 
 function planProductsHtml(plan, several) {
   const cards = planProducts(plan.conditions).map(({ product, fits }) => several
-    ? `<div class="plan-product">${productCard(product)}<small class="fits">Passt zu: ${fits.map(esc).join(', ')}</small></div>`
+    ? `<div class="plan-product">${productCard(product, 'Passt zu: ' + fits.map(esc).join(', '))}</div>`
     : productCard(product)).join('');
   return `<h3 class="plan-products-title">Empfohlene Produkte für ${plan.animal === 'Hund' ? 'deinen Hund' : 'deine Katze'}</h3>
       <div class="grid">${cards || '<div class="empty">Für diese Auswahl gibt es noch kein passendes Produkt.</div>'}</div>`
@@ -1099,9 +1109,8 @@ async function openPlans(data) {
   try {
     const { plans } = await api('ernaehrungsplan/saved_plans.php', data);
     list.innerHTML = plans.length ? plans.map(p => `<div class="order saved-plan">
-      <span class="plan-icon small">${p.conditions.length > 1 ? '🩺' : esc(p.conditions[0].icon)}</span>
-      <div><strong>${p.pet_name ? esc(p.pet_name) + ' · ' : ''}${p.conditions.map(c => esc(c.name)).join(' + ')}</strong><br>
-      <small>${esc(p.animal)} · gespeichert am ${dateOnly(p.created_at)}</small></div>
+      <div><strong>${p.pet_name ? esc(p.pet_name) + ': ' : ''}${p.conditions.map(c => esc(c.name)).join(' + ')}</strong><br>
+      <small>${esc(p.animal)}, gespeichert am ${dateOnly(p.created_at)}</small></div>
       <div class="dialog-buttons">
       <button class="btn solid" onclick="openSavedPlan(this.dataset.ids, this.dataset.animal, this.dataset.pet)" data-ids="${p.conditions.map(c => c.condition_id).join(',')}" data-animal="${esc(p.animal)}" data-pet="${esc(p.pet_name)}">Anzeigen</button>
       <button class="btn" onclick="openPlans({ action: 'delete', plan_id: ${p.plan_id} })">Löschen</button>
@@ -1150,7 +1159,7 @@ async function fillSupportForm() {
   if (!currentUser) return;
   try {
     const { orders } = await api('shop/orders.php');
-    document.getElementById('spOrder').innerHTML = '<option value="">Keine</option>' + orders.map(o => `<option value="${o.order_id}">Nr. ${o.order_id} vom ${dateOnly(o.ordered_at)} · ${money(o.total)}</option>`).join('');
+    document.getElementById('spOrder').innerHTML = '<option value="">Keine</option>' + orders.map(o => `<option value="${o.order_id}">Nr. ${o.order_id} vom ${dateOnly(o.ordered_at)}, ${money(o.total)}</option>`).join('');
     orderLabel.hidden = !orders.length
   } catch {}
 }
@@ -1194,9 +1203,9 @@ async function openTickets(data) {
   try {
     const { tickets } = await api('support/tickets.php', data);
     list.innerHTML = tickets.length ? tickets.map((t, i) => `<details class="order ticket${t.unread ? ' unread' : ''}"${i === 0 || t.unread ? ' open' : ''}>
-      <summary class="order-head"><strong>Nr. ${t.ticket_id} · ${esc(t.subject)}</strong>${t.unread ? '<span class="new-tag">Neue Antwort</span>' : ''}<span class="status status-${esc(t.status.replace(' ', '-'))}">${esc(t.status)}</span></summary>
-      <small>${esc(t.category)}${t.order_id ? ' · Bestellung Nr. ' + t.order_id : ''} · gestellt am ${dateTime(t.created_at)}</small>
-      ${t.messages.map(m => `<div class="msg msg-${esc(m.sender)}"><small>${m.sender === 'support' ? 'Support' : 'Du'} · ${dateTime(m.created_at)}</small><p>${esc(m.message)}</p></div>`).join('')}
+      <summary class="order-head"><strong>Nr. ${t.ticket_id}: ${esc(t.subject)}</strong>${t.unread ? '<span class="new-tag">Neue Antwort</span>' : ''}<span class="status status-${esc(t.status.replace(' ', '-'))}">${esc(t.status)}</span></summary>
+      <small>${esc(t.category)}${t.order_id ? ', Bestellung Nr. ' + t.order_id : ''}, gestellt am ${dateTime(t.created_at)}</small>
+      ${t.messages.map(m => `<div class="msg msg-${esc(m.sender)}"><small>${m.sender === 'support' ? 'Support' : 'Du'}, ${dateTime(m.created_at)}</small><p>${esc(m.message)}</p></div>`).join('')}
       <form class="ticket-reply" data-ticket="${t.ticket_id}">
       <label>Weitere Nachricht<textarea maxlength="2000" required rows="3"></textarea></label>
       <button class="btn solid" type="submit">Nachricht senden</button>
@@ -1256,7 +1265,7 @@ async function loadProducts() {
   save()
 }
 save();
-reveal(document.querySelectorAll('.perks, .plan, .finder, #sortiment > .section-head, .support, .bottom-banner, .foot'));
+reveal(document.querySelectorAll('.perks, .plan, .finder, #sortiment > .section-head, .support, .foot'));
 loadConditions();
 loadFaq();
 openResetFromLink();

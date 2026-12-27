@@ -9,7 +9,7 @@
 }
 
 .admin-side {
-  background: var(--mint);
+  background: var(--stone);
   border-radius: 20px;
   padding: 20px;
   align-self: start
@@ -33,7 +33,7 @@
   gap: 8px;
   text-align: left;
   background: transparent;
-  color: var(--green);
+  color: var(--fir);
   padding: 8px 10px;
   border-radius: 10px
 }
@@ -110,7 +110,7 @@
 }
 
 .admin-table th {
-  background: var(--mint)
+  background: var(--stone)
 }
 
 .admin-table tr:last-child td {
@@ -133,7 +133,7 @@
 
 .link {
   background: transparent;
-  color: var(--green);
+  color: var(--fir);
   text-decoration: underline;
   padding: 0 4px
 }
@@ -186,11 +186,11 @@
   border-radius: 8px;
   background: white;
   border: 1px solid var(--line);
-  color: var(--green)
+  color: var(--fir)
 }
 
 .admin-pages button.active {
-  background: var(--green);
+  background: var(--fir);
   color: white
 }
 
@@ -208,7 +208,7 @@ textarea {
   border: 1px solid #dce4d7;
   border-radius: 8px;
   font: inherit;
-  color: var(--green)
+  color: var(--fir)
 }
 
 .create-col {
@@ -279,7 +279,7 @@ textarea {
 }
 
 .admin-side .sql-open.active {
-  background: var(--green);
+  background: var(--fir);
   color: white
 }
 
@@ -329,14 +329,14 @@ textarea {
   width: 100%;
   text-align: left;
   background: transparent;
-  color: var(--green);
+  color: var(--fir);
   padding: 6px 8px;
   border-radius: 8px;
   font-size: 13px
 }
 
 .sql-procs li button:hover {
-  background: var(--mint)
+  background: var(--stone)
 }
 
 .sql-procs li small {
@@ -375,18 +375,18 @@ textarea {
 }
 
 .sql-ok {
-  color: var(--green);
-  font-weight: 700
+  color: var(--fir);
+  font-weight: 600
 }
 
 .sql-error {
   color: #a3352b;
-  font-weight: 700;
+  font-weight: 600;
   white-space: pre-wrap
 }
 
 .sql-mode {
-  background: var(--mint);
+  background: var(--stone);
   border-radius: 10px;
   padding: 10px 14px;
   font-size: 14px
@@ -438,7 +438,7 @@ textarea {
 }
 
 .support-row:focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--fir);
   outline-offset: -2px
 }
 
@@ -474,7 +474,7 @@ textarea {
 
 .support-meta a {
   text-decoration: underline;
-  color: var(--green)
+  color: var(--fir)
 }
 
 .support-meta .status {
@@ -506,7 +506,7 @@ textarea {
 
 .maint-title {
   margin: 0;
-  font-weight: bold
+  font-weight: 600
 }
 
 .maint p {
@@ -517,8 +517,9 @@ textarea {
   margin: 0
 }
 
+/* Optik-Prüfer 27.12.2026: weiss auf Orange (--accent) hatte nur 4.4:1 bei 13 px → gedämpftes Rot (> 6:1) */
 .notice.maint-on {
-  background: var(--accent)
+  background: var(--danger)
 }
 
 /* SUPPORT: Löschen-Knopf unter dem Status, mit Hinweis daneben */

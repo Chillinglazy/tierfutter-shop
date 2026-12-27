@@ -141,6 +141,10 @@ def main():
         # reduced_motion: keine Scroll-/Einblend-Animationen während der Prüfung (sonst Zufallsbefunde „Nicht klickbar“)
         ctx = br.new_context(viewport={'width': w, 'height': h}, locale='de-CH', reduced_motion='reduce')
         pg = ctx.new_page()
+        # Links mit target=_blank (z. B. „Datenschutz“ im Support-Formular) öffnen ein neues Fenster; offen gelassen
+        # rückt es die geprüfte Seite in den Hintergrund (Browser bremst sie), spätere Klicks liefen dann in die
+        # 2-s-Grenze (Zufallsbefund „Nicht klickbar“ bei AGB/Admin, 27.12.2026). Die Seiten selbst prüft STATISCH.
+        ctx.on('page', lambda neu: neu.close())
         konsole = []
         pg.on('console', lambda m: m.type == 'error' and konsole.append(m.text))
         pg.on('pageerror', lambda e: konsole.append(str(e)))

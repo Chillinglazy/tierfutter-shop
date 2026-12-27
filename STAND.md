@@ -19,8 +19,7 @@ Stand: 25.12.2026
 
 ## Offen
 ### Als Nächstes
-- [ ] **Nutzer:** Update `2026-12-27-alles-pruefen` einspielen (SQL: Index; Dateien), Ordner danach nach `3_schon-eingespielt/`.
-- [ ] **Claude (läuft):** Neugestaltung „ruhig & hochwertig“ (Quang 27.12.: Packungen als Platzhalter behalten, Schriften Inter + Source Serif 4 liegen verkleinert in `assets/fonts/`).
+- [ ] **Nutzer:** Update `2026-12-27-neugestaltung` einspielen (enthält auch die Ergebnisse von /alles-pruefen; SQL: Index), danach Ordner nach `3_schon-eingespielt/`.
 - [ ] **Quang entscheiden:** Support-Grenze 5/Stunde pro IP auch für angemeldete Kunden (Schulklasse hinter einer IP) → angemeldete nur pro Konto zählen, dafür Registrierungs-Grenze (~50/15 Min./IP)?
 - [ ] **Quang (empfohlen):** Datenbank-Passwort bei alwaysdata ändern (Panel → Databases → MySQL → Users) und in der Server-`config.local.php` nachtragen – das alte war am 26.12. auf einem Bildschirmfoto im Chat sichtbar.
 - [ ] **Nutzer (optional):** Website bei der Google Search Console anmelden und `sitemap.xml` einreichen (optional, beschleunigt das Finden).
@@ -30,6 +29,7 @@ Stand: 25.12.2026
 ### Später / Ideen
 
 ## Erledigt zuletzt (max. 10, älteres → verlauf.md)
+- ✅ 27.12. Neugestaltung „ruhig & hochwertig“ (Plan von Quang freigegeben): `style.css` neu und geordnet, Schriften Inter + Source Serif 4 lokal, ohne Grossbuchstaben-Etiketten/Mittelpunkte/Pillen/Emojis/Sprechblase, Sortiment als Regal, Fusszeile in Spalten, 404/Wartung angepasst; geprüft von optik-pruefer (8 Fehler) und clean-code; 228 Tests grün.
 - ✅ 27.12. /alles-pruefen (5 Prüfer + Clean Code): Sicherheit – Bremse zählt pro Konto (Akzent-Schreibweise umging sie) und gleichzeitige Versuche (29 statt 10 kamen durch), überlange E-Mail kein 500; Funktion – Abmeldung mitten in Kasse/Plan/Support/Antwort öffnet das Anmeldefenster darüber, Eingaben bleiben (6 Funde); Tempo – Index `login_log.login_at` (Login/Besuch bei 300 000 Zeilen 280 → 15 ms), Bremse räumt höchstens 1×/Minute auf, Filter-Tippen 187 → 20 ms auf schwachem Handy; Optik – Warenkorb-Knöpfe einzeilig, lange Meldungen länger sichtbar; Produkt-Hüpfen sichtbar gemacht. 214 Tests grün.
 - ✅ 26.12. „Passwort vergessen“ (Link per E-Mail, 60 Min., einmal; Tabelle `password_resets`, 4 Prozeduren → 45), geprüft von funktions-, sicherheits-, optik-pruefer und clean-code (u. a. alte Sitzungen enden nach Passwortwechsel, Grenze pro IP, kein Name in der E-Mail, Sortierung der Prozedur-Parameter, Sackgasse bei benutztem Link, Weg zum Support); 172 Tests grün.
 - ✅ 26.12. `database/update_ernaehrungsplan.sql` läuft auch auf MySQL 8 (information_schema + PREPARE statt `ALTER … IF [NOT] EXISTS`), Spalte `icon` immer utf8mb4; clean-code geprüft; auf MariaDB in 4 Fällen getestet (MySQL 8 selbst nicht installiert → Quang kann es in Workbench bestätigen).

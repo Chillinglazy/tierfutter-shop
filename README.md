@@ -63,7 +63,7 @@ Warenkorb und bestellt. Auch nach dem Login bleibt man auf dieser Seite.
 | Support: häufige Fragen (FAQ aus der Datenbank), Anfrage-Formular auch für Gäste, "Anfragen" mit Verlauf und Antworten für Kunden, Support-Ansicht im Admin-Bereich (`api/support/`, `api/admin/support.php`) | ✅ fertig |
 | Zahl bei "Meine Support-Anfragen", wenn der Support geantwortet hat und der Kunde es noch nicht gesehen hat | ✅ fertig |
 | Support-Anfragen löschen (Admin) und erledigte Anfragen nach 12 Monaten automatisch löschen (Datenschutz) | ✅ fertig |
-| Kompaktere Gestaltung und dezente Animationen (ohne Nachteile für SEO und Bedienung) | ✅ fertig |
+| Neugestaltung „ruhig & hochwertig“ mit eigenen Schriften, dezente Animationen (ohne Nachteile für SEO und Bedienung) | ✅ fertig |
 | Online bei alwaysdata (https://tierfutter-shop.alwaysdata.net), PHP ruft die Stored Procedures auf | ✅ online |
 | Admin-Rolle und Datenbankverwaltung im Browser (`admin.html`, `api/admin/admin_db.php`), Link *Admin* unten auf der Seite (Admins zusätzlich im Konto-Menü) mit eigenem Admin-Login | ✅ fertig |
 | SQL-Editor im Admin-Bereich: Stored Procedures mit `CALL` aufrufen, Ergebnisse als Tabelle (`api/admin/sql_editor.php`) | ✅ fertig |
@@ -592,16 +592,18 @@ oder Löschen. Der Hinweis, dass der Plan keine
 tierärztliche Beratung ersetzt und man die Tierarztpraxis kontaktieren soll,
 steht immer sichtbar über dem Formular und unter jedem Plan.
 
-**Gestaltung:** Kopf in einer Zeile (Logo, Navigation, Konto und Warenkorb; auf
-schmaleren Bildschirmen rutscht die Navigation in eine zweite Zeile), Startbereich mit
-Bild im abgerundeten Rahmen (vorerst das Logo, später ein Foto), darunter drei Kacheln
-"Für Hunde", "Für Katzen", "Diätfutter" mit Anzahl Produkte: ein Klick setzt den Filter
-und springt zum Sortiment. Produktkarten mit Schild (Spezialfutter, Diät in Orange),
-Pfoten-Symbol auf der gezeichneten Packung und Knopf über die ganze Breite. Der
-Warenkorb zeigt pro Produkt eine kleine Packung, Grösse und Stückpreis, Menge,
-Zeilensumme und einen Papierkorb; darunter das Total mit Anzahl Artikel. Ideen
-von hyperui.dev und colorlib.com, eigener Code; fremde Dateien stehen in
-`LIZENZEN.md`.
+**Gestaltung (27.12.2026, „ruhig & hochwertig“):** weisser Grund, Tannengrün als
+einzige Akzentfarbe, feine Linien statt Kästen und Schatten. Schriften lokal in
+`assets/fonts/`: Inter für Text und Bedienung, Source Serif 4 nur für die grossen
+Überschriften (Lizenzen in `LIZENZEN.md`). Bewusst weggelassen, weil es nach
+Vorlage aussieht: Grossbuchstaben-Etiketten, Mittelpunkte als Trenner, Pillen-Schilder,
+Emojis, Sprechblasen. Kopf in einer Zeile (auf schmalen Bildschirmen Navigation in einer
+zweiten Zeile, auf niedrigen Querformaten als Wischleiste), Startbereich mit
+Überschrift, einem Knopf und dem Foto, darunter drei Textspalten "Für Hunde", "Für
+Katzen", "Diätfutter" mit Anzahl (Klick setzt den Filter). Das Sortiment ist ein
+"Regal" mit feinen Fugen: Die gezeichnete Packung dient als Platzhalter für
+Produktfotos und hüpft beim Überfahren mit der Maus. Fusszeile in Spalten. Die
+Stil-Datei `css/style.css` ist nach Abschnitten geordnet (Übersicht im Kopf der Datei).
 
 **Kopfbereich:** Gäste sehen "Registrieren", "Anmelden" und den Warenkorb
 (auf dem Handy nur "Anmelden"; im Dialog wechselt "Noch kein Konto?
@@ -881,7 +883,7 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
     Admin-Bereich, Bestätigung trotz geschlossenem Dialog, Meldungen über Dialogen,
     Datenbank weg, Warenkorb neu laden nach einem Ladefehler beim Anmelden,
     Menge eintippen (auch 0, 150, leer), Warenkorb leeren mit Rückfrage,
-    Kategorie-Kacheln (Anzahl und Filter).
+    Kategorie-Spalten (Anzahl und Filter), Hüpfen der Packung, Kopf ohne Umbruch.
     Anleitung oben in `run.py`. **Nie gegen die echte Website.**
 
 ## Stored Procedures
