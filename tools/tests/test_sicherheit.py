@@ -13,7 +13,7 @@ import json, os, secrets, socket, subprocess, tempfile, time, urllib.error, urll
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from hilfe import Api, PASSWORT, PHP, PHP_INI, fremde_ip, neue_email, neues_konto, registrieren
-from test_admin import ADMIN_EMAIL, ADMIN_PASSWORT, admin_api
+from test_admin import ADMIN_EMAIL, ADMIN_PASSWORT, admin_anmelden, admin_api, admin_seite
 from test_datenschutz import zeile_anlegen
 
 LOGIN_MAX_FEHLER_EMAIL = 10      # gleich wie in includes/anmelde_bremse.php (pro Konto)
@@ -634,6 +634,29 @@ def test_apache_vorschau_nur_mit_admin_sitzung(url, browser):
     status = roh(APACHE + '/', header={'Cookie': 'tf_vorschau=' + schluessel})[0]
     assert status == 503, f'Vorschau gilt ohne Admin-Sitzung noch: {status}'
   wartung_mit_vorschau(ablauf)
+
+
+def test_apache_admin_kommt_nach_abmelden_in_der_wartung_wieder_hinein(url, browser):
+  """Quang 27.12.2026: Wartung an, im Shop abgemeldet → kein Weg zurück. Jetzt: Abmelden zeigt die
+  Wartungsseite, ihr Link führt zum Admin-Login, dort anmelden und Wartung beenden geht."""
+  if not APACHE or not ADMIN_EMAIL:
+    return
+  admin, header = admin_api(APACHE)
+  assert admin('admin/wartung.php', {'action': 'an'}, header)[1]['aktiv']
+  try:
+    seite = admin_seite(APACHE, browser)
+    seite.goto(APACHE + '/')
+    seite.click('#accountBtn')
+    seite.click('#logoutBtn')
+    seite.wait_for_selector('text=Wir sind gleich wieder für dich da')
+    seite.click('text=Im Admin-Bereich anmelden')
+    admin_anmelden(seite)
+    seite.click('#maintToggle')
+    seite.wait_for_selector('#maintToggle:has-text("Wartung einschalten")')
+    assert roh(APACHE + '/')[0] == 200, 'Shop nach dem Beenden der Wartung nicht offen'
+  finally:
+    admin, header = admin_api(APACHE)
+    assert not admin('admin/wartung.php', {'action': 'aus'}, header)[1]['aktiv']
 
 
 def test_abmelden_mit_falschem_vorschau_cookie_loescht_nichts(url, browser):

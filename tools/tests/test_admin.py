@@ -8,12 +8,17 @@ ADMIN_PASSWORT = os.environ.get('TEST_ADMIN_PASSWORT', '')
 TESTFRAGE = 'Funktionstest Doppelklick'
 
 
-def admin_seite(url, browser):
-  seite = browser.seite(url + '/admin.html')
+def admin_anmelden(seite):
+  """Anmelde-Formular in admin.html ausfüllen und warten, bis die Verwaltung da ist."""
   seite.fill('#loginEmail', ADMIN_EMAIL)
   seite.fill('#loginPassword', ADMIN_PASSWORT)
   seite.press('#loginPassword', 'Enter')
   seite.wait_for_selector('#adminMain:not([hidden])')
+
+
+def admin_seite(url, browser):
+  seite = browser.seite(url + '/admin.html')
+  admin_anmelden(seite)
   return seite
 
 

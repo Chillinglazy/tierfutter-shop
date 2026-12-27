@@ -16,4 +16,5 @@ setcookie(session_name(), '', [
 session_destroy();
 vorschau_entziehen();
 
-json_response(['ok' => true]);
+// wartung: Der Browser zeigt dann die Wartungsseite (dort steht der Weg zurück in den Admin-Bereich)
+json_response(['ok' => true, 'wartung' => wartung_aktiv()]);
