@@ -68,8 +68,15 @@ function denied(text) {
   const wasWorking = !$('adminMain').hidden;
   showLogin();
   if (!wasWorking) throw new Error(text);
-  $('loginMessage').textContent = ADMIN_EXPIRED;
+  loginMessage(ADMIN_EXPIRED);
   throw new Error(ADMIN_EXPIRED)
+}
+
+// Meldung unter dem Login-Formular. Optik-Prüfer 27.12.2026: Auf niedrigen Bildschirmen (Handy quer,
+// 200 % Zoom) stand sie unter dem Rand, nach dem Absenden sah man nichts. Darum ins Bild holen.
+function loginMessage(text) {
+  $('loginMessage').textContent = text;
+  $('loginMessage').scrollIntoView({ block: 'nearest' })
 }
 
 function showLogin() {
@@ -96,7 +103,7 @@ onSubmit($('adminLogin'), async e => {
     $('denied').hidden = true;
     start()
   } catch (err) {
-    $('loginMessage').textContent = err.message
+    loginMessage(err.message)
   }
 });
 
@@ -567,7 +574,7 @@ function start() {
     // z. B. Datenbank weg: nicht nur kurz einblenden (sonst bleibt eine leere Seite), sondern stehen lassen
     if (!$('denied').hidden) return;
     showLogin();
-    $('loginMessage').textContent = err.message + ' Bitte die Seite später neu laden.'
+    loginMessage(err.message + ' Bitte die Seite später neu laden.')
   })
 }
 start()

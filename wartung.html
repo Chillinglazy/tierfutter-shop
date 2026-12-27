@@ -30,6 +30,11 @@
    .hint { margin-top: 28px; padding-top: 20px; border-top: 1px solid #dce1db; font-size: 14px }
    .admin { font-size: 14px }
    .admin a { display: inline-block; padding: 10px 0 }
+   /* Optik-Prüfer 27.12.2026: Rahmen lag auf dem Handy auf der Zeile „Du gehörst zum Team?“ */
+   .admin a:focus-visible { outline-offset: 0 }
+   /* Optik-Prüfer 27.12.2026: Adresse brach mitten drin um; jetzt rutscht sie ganz (mit Punkt) in die nächste
+      Zeile. <wbr> trennt nur noch, wenn sie allein zu breit ist (sehr grosse Schrift). */
+   .mail { display: inline-block }
   </style>
  </head>
  <body>
@@ -49,7 +54,7 @@
    </a>
    <p class="hint">
     Eine dringende Frage zu deiner Bestellung? Schreib uns an
-    <a href="mailto:aiyana.leemann@tierfutter-shop.ch">aiyana.leemann@<wbr/>tierfutter-shop.ch</a>.
+    <span class="mail"><a href="mailto:aiyana.leemann@tierfutter-shop.ch">aiyana.leemann@<wbr/>tierfutter-shop.ch</a>.</span>
    </p>
    <!-- WEG FÜR ADMINS: admin.html bleibt während der Wartung offen (Ausnahme in .htaccess), Login nötig -->
    <p class="admin">

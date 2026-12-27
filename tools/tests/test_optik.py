@@ -5,6 +5,8 @@ from hilfe import WARTE_MS, im_browser_registrieren
 HANDY_KLEIN, HANDY = 320, 390
 LANGER_NAME = 'Premium Wildlachs & Süsskartoffel Sensitive Senior Hypoallergen Spezialrezeptur'
 LANGER_BETREFF = 'Frage zur Lieferung und zur Futterumstellung bei empfindlichem Magen meines Hundes'
+ZEILE_MAX_PX = 30     # Link mit 14 px Schrift: eine Zeile ist rund 22 px hoch, zwei rund 45 px
+TIPPFLAECHE_MIN_PX = 40
 SPIEL_PX = 2          # Rundung beim Messen
 LUECKE_MAX_PX = 16    # Name darf höchstens so weit vor dem Löschknopf enden (Rasterabstand 12 px)
 
@@ -284,6 +286,39 @@ def test_nebenseiten_mit_eigener_schrift(url, browser):
     seite.evaluate('document.fonts.ready')
     geladen = seite.evaluate("[...document.fonts].filter(f => f.status === 'loaded').map(f => f.family)")
     assert 'Inter' in geladen and 'Source Serif 4' in geladen, f'{seite_name}: Schriften {geladen}'
+
+
+def test_wartungsseite_adresse_einzeilig_und_admin_link_antippbar(url, browser):
+  """Die E-Mail-Adresse brach nach dem @ (PC) bzw. im Namen „tierfutter-/shop“ (Handy) um; der
+  Fokus-Rahmen des Admin-Links lag auf der Zeile darüber."""
+  for breite, hoehe in ((HANDY_KLEIN, 568), (375, 812), (768, 1024), (1440, 900), QUER):
+    seite = browser.seite(f'{url}/wartung.html', breite, hoehe)
+    seite.evaluate('document.fonts.ready')
+    assert seite_breite(seite) <= 0, f'{breite} px: Seite zu breit'
+    adresse = seite.locator('a[href^="mailto:"]').bounding_box()
+    assert adresse['height'] <= ZEILE_MAX_PX, f'{breite} px: Adresse umgebrochen ({adresse})'
+    link = seite.locator('a[href="/admin.html"]')
+    assert link.bounding_box()['height'] >= TIPPFLAECHE_MIN_PX, f'{breite} px: Admin-Link zu klein'
+    seite.keyboard.press('Tab')  # Tastatur-Modus, sonst kein :focus-visible
+    link.focus()
+    rahmen = link.evaluate('a => { const s = getComputedStyle(a); return parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth) }')
+    assert 0 < rahmen <= SPIEL_PX, f'{breite} px: Fokus-Rahmen {rahmen} px ausserhalb der Tippfläche'
+
+
+def test_admin_login_meldung_im_bild(url, browser):
+  """Handy quer, kleines Handy, 200 % Zoom: Die Meldung „E-Mail oder Passwort falsch“ stand unter dem
+  Bildschirmrand, nach dem Absenden sah man nichts. Antwort nachgestellt (zählt nicht in der Anmelde-Bremse)."""
+  for breite, hoehe in (QUER, (HANDY_KLEIN, 568), (720, 450)):
+    seite = browser.seite(f'{url}/admin.html', breite, hoehe)
+    seite.route('**/admin_login.php', lambda r: r.fulfill(
+      status=401, content_type='application/json', body='{"error": "Testmeldung"}'))
+    seite.fill('#loginEmail', 'test@example.ch')
+    seite.fill('#loginPassword', 'falsch-falsch')
+    seite.press('#loginPassword', 'Enter')
+    seite.wait_for_selector('#loginMessage:has-text("Testmeldung")')
+    seite.wait_for_timeout(WARTE_MS)  # die Seite rollt weich
+    unten = seite.evaluate("document.getElementById('loginMessage').getBoundingClientRect().bottom - innerHeight")
+    assert unten <= SPIEL_PX, f'{breite}×{hoehe}: Meldung {unten:.0f} px unter dem Bildschirmrand'
 
 
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
