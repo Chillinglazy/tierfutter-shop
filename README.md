@@ -638,8 +638,10 @@ stellen" mit Kategorie, Betreff und Nachricht.
   die Zahl einfach weg.
 - `api/support/tickets.php` speichert Anfrage und erste Nachricht in einer
   Transaktion. Schutz gegen Spam: ein für Menschen unsichtbares Feld
-  (`website`) muss leer sein, und pro Konto bzw. IP-Adresse sind höchstens
-  5 neue Anfragen pro Stunde möglich.
+  (`website`) muss leer sein, und es sind höchstens 5 neue Anfragen pro Stunde
+  möglich: angemeldet pro Konto, bei Gästen pro IP-Adresse (nur Gast-Anfragen
+  zählen). So sperrt sich eine Schulklasse am gleichen Anschluss nicht aus. Die
+  IP-Adresse wird nur bei Gästen gespeichert.
 - Admins öffnen in `admin.html` den Knopf "Support-Anfragen" (die Zahl zeigt die
   offenen Anfragen). Die Liste zeigt offene Anfragen zuerst; ein roter Punkt
   heisst "letzte Nachricht vom Kunden". Ein Klick zeigt den Verlauf, darunter
@@ -784,7 +786,10 @@ Antwort: `{"items": {"1": 2, "3": 1}}` (Produkt-ID → Menge) oder
   der Session), eine Bestellung lässt sich nur verknüpfen, wenn sie zum Konto
   gehört. Nachrichten werden mit `esc()` angezeigt (HTML erscheint als Text),
   höchstens 2000 Zeichen, 50 Nachrichten pro Anfrage. Spamschutz: verstecktes
-  Feld und höchstens 5 Anfragen pro Stunde. Die Support-Ansicht im Admin-Bereich
+  Feld und höchstens 5 Anfragen pro Stunde (pro Konto, Gäste pro IP). Gegen
+  Wegwerf-Konten: höchstens 50 Registrierungen pro IP in 15 Minuten. Bei IPv6
+  zählt das ganze Netz (/64), gleichzeitige Anfragen laufen nacheinander
+  (`db_sperre()`). Die Support-Ansicht im Admin-Bereich
   braucht den Admin-Login und für Änderungen das CSRF-Token.
 - Die 18 Tabellen des Shops und ihre Spalten können dort nicht gelöscht
   werden. Der Passwort-Hash wird nicht angezeigt, neue Benutzer entstehen nur
@@ -939,7 +944,7 @@ CALL sp_support_verlauf(1);
 | `sp_plan_loeschen(plan_id, user_id)` | Eigenen Plan löschen |
 | `sp_plaene_anzeigen(user_id)` | Meine Pläne |
 | `sp_faq_liste()` | Sichtbare häufige Fragen in der festgelegten Reihenfolge |
-| `sp_support_anzahl_stunde(user_id, ip)` | Anfragen der letzten Stunde (Spamschutz) |
+| `sp_support_anzahl_stunde(user_id, ip)` | Anfragen der letzten Stunde: mit User nur die des Kontos, sonst Gast-Anfragen der IP (Spamschutz) |
 | `sp_support_anfrage_anlegen(user_id, order_id, name, email, kategorie, betreff, nachricht, ip, OUT ticket_id)` | Anfrage mit erster Nachricht anlegen (Transaktion; die Bestellung muss zum User gehören) |
 | `sp_support_meine(user_id)` | Meine Anfragen mit allen Nachrichten |
 | `sp_support_nachricht(ticket_id, user_id, 'kunde'/'support', text)` | Nachricht schreiben; Kunden nur zur eigenen Anfrage; Status wechselt automatisch |
