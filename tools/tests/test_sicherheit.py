@@ -22,6 +22,7 @@ MAX_JSON_BYTES = 256 * 1024      # gleich wie in includes/config.php
 MAX_CART_LINES = 100             # gleich wie in includes/config.php
 REGISTRIERUNG_MAX_PRO_IP = 50    # gleich wie in api/konto/register.php (15 Minuten)
 SUPPORT_MAX_PER_HOUR = 5         # gleich wie in includes/support.php
+SUPPORT_MAX_PRO_ANSCHLUSS = 50   # gleich wie in includes/support.php (15 Minuten)
 SALVE_ANFRAGEN = 15              # gleichzeitige Support-Anfragen im Test
 SALVE_WARTEN_S = 3               # so lange brauchen die PHP-Prozesse, bis alle auf das letzte Byte warten
 APACHE = os.environ.get('TEST_APACHE_URL', '').rstrip('/')
@@ -332,6 +333,25 @@ def test_ipv6_grenze_pro_netz(url, browser):
   assert netz_a == netz_a2, 'zweite Adresse im gleichen IPv6-Netz hat einen eigenen Zähler'
   assert v4 == v4_als_v6, 'gleiche IPv4-Adresse als ::ffff:… hat einen eigenen Zähler'
   assert len({netz_a, netz_b, v4, v4_andere}) == 4, 'fremde Anschlüsse teilen sich einen Zähler'
+
+
+def test_support_grenze_viele_konten_ein_anschluss(url, browser):
+  """Viele Wegwerf-Konten: Alle Konten eines Anschlusses senden zusammen höchstens SUPPORT_MAX_PRO_ANSCHLUSS
+  Anfragen in 15 Minuten. Ein Kunde an einem anderen Anschluss kann weiter schreiben."""
+  ip = fremde_ip()
+
+  def neuer_kunde(von_ip):
+    kunde = Api(url, von_ip)
+    neues_konto(kunde)
+    return kunde
+
+  for konto in range(SUPPORT_MAX_PRO_ANSCHLUSS // SUPPORT_MAX_PER_HOUR):
+    kunde = neuer_kunde(ip)
+    for nr in range(SUPPORT_MAX_PER_HOUR):
+      status = support_anfrage(kunde, f'Konto {konto} Nr {nr}', angemeldet=True)
+      assert status == 201, f'Konto {konto + 1}, Anfrage {nr + 1}: {status}'
+  assert support_anfrage(neuer_kunde(ip), 'Anschluss zu viel', angemeldet=True) == 429, 'Grenze pro Anschluss fehlt'
+  assert support_anfrage(neuer_kunde(fremde_ip()), 'anderer Anschluss', angemeldet=True) == 201, 'anderer Anschluss gesperrt'
 
 
 def test_sql_editor_nur_ein_call(url, browser):

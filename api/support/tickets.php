@@ -164,6 +164,10 @@ if ($action === 'create') {
   if (!$frei || tickets_last_hour($pdo, $userId, $ip) >= SUPPORT_MAX_PER_HOUR) {
     json_response(['error' => 'Du hast in der letzten Stunde schon mehrere Anfragen gesendet. Bitte warte etwas oder schreib an die E-Mail-Adresse unten auf der Seite.'], 429);
   }
+  // Gäste sind oben schon pro Anschluss begrenzt, hier alle Konten eines Anschlusses zusammen
+  if ($userId !== null) {
+    bremse_zaehlen('support-ip', ip_anschluss(), SUPPORT_MAX_PRO_ANSCHLUSS, SUPPORT_ANSCHLUSS_GESPERRT);
+  }
 
   // DATENSCHUTZ: alte IP-Adressen entfernen (Fristen in includes/datenschutz.php)
   // und alte erledigte Anfragen löschen (Frist in includes/support.php)
