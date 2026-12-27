@@ -215,6 +215,26 @@ def test_zurueck_zum_anmelden_behaelt_email(url, browser):
   assert seite.input_value('#email') == 'anna@example.ch', 'E-Mail muss nochmals getippt werden'
 
 
+def test_angemeldet_kein_zurueck_zum_anmelden(url, browser):
+  """Link im angemeldeten Shop geöffnet (hier ein ungültiger): Das Fenster bot „Zurück zum Anmelden“ an,
+  obwohl man angemeldet ist. Der Knopf ist dann weg, als Gast bleibt er."""
+  from hilfe import WARTE_MS, im_browser_registrieren
+  seite = browser.seite(url)
+  im_browser_registrieren(seite)
+  seite.goto('about:blank')  # Link frisch öffnen: Fenster geht auf, bevor die Anmeldung bekannt ist
+  seite.goto(url + '/#passwort-neu=' + '0' * 64)
+  seite.wait_for_selector('#reset[open]')
+  seite.wait_for_load_state('networkidle')
+  assert seite.is_hidden('#resetBack'), '„Zurück zum Anmelden“ trotz Anmeldung'
+  seite.click('#reset .close')
+  seite.click('#accountBtn')
+  seite.click('#logoutBtn')
+  seite.wait_for_timeout(WARTE_MS)
+  seite.click('#loginBtn')
+  seite.click('#forgotBtn')
+  assert seite.is_visible('#resetBack'), 'als Gast fehlt „Zurück zum Anmelden“'
+
+
 def test_ohne_email_versand_weg_zum_support(url, browser):
   """E-Mail-Versand aus oder kaputt (503): Ein Knopf führt direkt zum Support-Formular, schon ausgefüllt."""
   seite = browser.seite(url)

@@ -61,9 +61,15 @@ async function callAdmin(file, params, data) {
 const adminApi = (params, data) => callAdmin('admin_db.php', params, data);
 
 // ADMIN-LOGIN: Ohne gültigen Admin-Login (401) erscheint das Login-Formular.
+// War man gerade am Arbeiten (Leerlauf, Passwort geändert), sagt eine bleibende Zeile, was los ist;
+// vorher stand nur kurz „Admin-Login erforderlich.“ da. Eingaben (Antwort, SQL) bleiben stehen.
+const ADMIN_EXPIRED = 'Deine Admin-Anmeldung ist abgelaufen (z. B. nach längerer Pause). Bitte melde dich wieder an.';
 function denied(text) {
+  const wasWorking = !$('adminMain').hidden;
   showLogin();
-  throw new Error(text)
+  if (!wasWorking) throw new Error(text);
+  $('loginMessage').textContent = ADMIN_EXPIRED;
+  throw new Error(ADMIN_EXPIRED)
 }
 
 function showLogin() {

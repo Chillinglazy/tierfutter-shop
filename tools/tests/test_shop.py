@@ -374,4 +374,99 @@ def test_plan_mehrere_krankheiten_produkte_einmal(url, browser):
   assert not seite.js_fehler, seite.js_fehler
 
 
+# ANMELDUNG MITTEN IM AUSFÜLLEN ABGELAUFEN (Leerlauf, Passwort in einem anderen Browser geändert).
+# clear_cookies() stellt nach, dass der Server die Sitzung beendet hat.
+
+def wieder_anmelden(seite, email):
+  """Das Anmeldefenster muss von selbst über dem Formular stehen, E-Mail vorausgefüllt, mit Erklärung."""
+  seite.wait_for_selector('#auth[open]', timeout=3000)
+  assert seite.input_value('#email') == email, 'E-Mail des Kontos nicht vorausgefüllt'
+  assert 'abgelaufen' in seite.text_content('#authMessage'), 'Anmeldefenster sagt nicht, was los ist'
+  seite.fill('#password', PASSWORT)
+  seite.click('#authSubmit')
+  seite.wait_for_selector('#auth', state='hidden')
+  seite.wait_for_timeout(WARTE_MS)
+
+
+def test_bestellen_abgelaufen_anmelden_behaelt_adresse(url, browser):
+  """Kunde füllt die Kasse aus, die Anmeldung läuft ab: Früher blieb nur die Meldung, man musste die Kasse
+  schliessen, sich oben anmelden und die Adresse neu eintippen. Jetzt: Anmelden direkt darüber, Adresse bleibt."""
+  seite = browser.seite(url)
+  email = im_browser_registrieren(seite)
+  seite.locator('#products .add').first.click()
+  seite.wait_for_timeout(WARTE_MS)
+  seite.click('.cart-btn')
+  seite.click('#orderBtn')
+  total = seite.text_content('#checkoutTotal')
+  bestellformular_ausfuellen(seite)
+  seite.context.clear_cookies()
+  seite.click('#checkoutSubmit')
+  wieder_anmelden(seite, email)
+  assert seite.evaluate("document.getElementById('checkout').open"), 'Kasse wurde geschlossen'
+  assert seite.input_value('#coStreet') == FORMULAR['#coStreet'], 'Adresse ist weg'
+  assert seite.text_content('#checkoutTotal') == total, 'Total stimmt nach dem Anmelden nicht'
+  seite.click('#checkoutSubmit')
+  seite.wait_for_selector('#checkoutDone:not([hidden])', timeout=3000)
+  assert not seite.js_fehler, seite.js_fehler
+
+
+def test_plan_speichern_abgelaufen_speichert_nach_anmelden(url, browser):
+  """'Plan speichern' mit abgelaufener Anmeldung: gleich anmelden, danach ist der Plan gespeichert."""
+  seite = browser.seite(url)
+  email = im_browser_registrieren(seite)
+  plan_anzeigen(seite)
+  seite.context.clear_cookies()
+  seite.click('#planSave')
+  wieder_anmelden(seite, email)
+  assert gespeicherte_plaene(seite) == 1, 'Plan wurde nach dem erneuten Anmelden nicht gespeichert'
+
+
+def test_plan_speichern_umweg_passwort_vergessen(url, browser):
+  """Gast: 'Anmelden und Plan speichern' → 'Passwort vergessen?' → 'Zurück zum Anmelden' → anmelden.
+  Früher ging der Auftrag beim Umweg verloren: angemeldet, aber kein Plan gespeichert."""
+  seite = browser.seite(url)
+  plan_anzeigen(seite)
+  email = neues_konto(Api(url))
+  seite.click('#planSave')
+  seite.fill('#email', email)
+  seite.click('#forgotBtn')
+  seite.click('#resetBack')
+  seite.fill('#password', PASSWORT)
+  seite.click('#authSubmit')
+  seite.wait_for_timeout(2 * WARTE_MS)
+  assert gespeicherte_plaene(seite) == 1, 'Plan nach dem Umweg über "Passwort vergessen" nicht gespeichert'
+
+
+def test_plan_speichern_abbrechen_speichert_spaeter_nicht(url, browser):
+  """Gegenprobe: Anmeldefenster und 'Passwort vergessen' geschlossen → späteres Anmelden speichert nichts."""
+  seite = browser.seite(url)
+  plan_anzeigen(seite)
+  email = neues_konto(Api(url))
+  seite.click('#planSave')
+  seite.click('#forgotBtn')
+  seite.keyboard.press('Escape')
+  seite.click('#loginBtn')
+  seite.fill('#email', email)
+  seite.fill('#password', PASSWORT)
+  seite.click('#authSubmit')
+  seite.wait_for_timeout(2 * WARTE_MS)
+  assert gespeicherte_plaene(seite) == 0, 'Plan gespeichert, obwohl der Kunde abgebrochen hatte'
+
+
+def test_support_abgelaufen_behaelt_nachricht(url, browser):
+  """Support-Anfrage mit abgelaufener Anmeldung: anmelden direkt darüber, Text bleibt, Hinweis zum Nochmals-Senden."""
+  seite = browser.seite(url)
+  email = im_browser_registrieren(seite)
+  seite.select_option('#spCategory', 'Konto')
+  seite.fill('#spSubject', 'Abgelaufen im Formular')
+  seite.fill('#spMessage', 'Meine lange Nachricht')
+  seite.context.clear_cookies()
+  seite.click('#supportSubmit')
+  wieder_anmelden(seite, email)
+  assert seite.input_value('#spMessage') == 'Meine lange Nachricht', 'Nachricht ist weg'
+  assert seite.input_value('#spEmail') == email, 'E-Mail des Kontos fehlt nach dem Anmelden'
+  # Nicht nochmals wirklich senden: Support erlaubt nur 5 neue Anfragen pro Stunde und IP (ganze Sammlung)
+  assert 'nochmals' in seite.text_content('#supportMessage'), seite.text_content('#supportMessage')
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
