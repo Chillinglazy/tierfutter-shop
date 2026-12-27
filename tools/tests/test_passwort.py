@@ -17,6 +17,7 @@ PHP_INI = os.environ.get('TEST_PHP_INI', '')
 NEUES_PASSWORT = 'neuesPasswort9'
 RESET_MAX_PRO_STUNDE = 3            # gleich wie in api/konto/passwort.php
 RESET_MAX_PRO_IP = 20               # gleich wie in api/konto/passwort.php (pro 15 Minuten)
+LOGIN_MAX_FEHLER_KONTO = 10         # gleich wie LOGIN_MAX_FEHLER_EMAIL in includes/anmelde_bremse.php
 LINK = re.compile(r'(https?://\S+)/#passwort-neu=([a-f0-9]{64})')
 TEXT_TYP = re.compile(r'\b(?:VAR)?CHAR\(\d+\)|\bTEXT\b')
 SORTIERUNG = ' CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
@@ -95,6 +96,24 @@ def test_link_gilt_nur_einmal_und_altes_passwort_nicht_mehr(url, browser):
   assert status == 400 and 'ungültig' in antwort['error'], f'Link zweimal nutzbar: {status} {antwort}'
   assert api('konto/login.php', {'email': email, 'password': PASSWORT})[0] == 401, 'altes Passwort geht noch'
   assert api('konto/login.php', {'email': email, 'password': NEUES_PASSWORT})[0] == 200
+
+
+def test_neues_passwort_hebt_sperre_des_kontos_auf(url, browser):
+  """Ein Fremder sperrt das Konto mit 10 falschen Passwörtern (auch in anderer Schreibweise der E-Mail).
+  Die Kundin kommt trotzdem herein: Link anfordern, neues Passwort setzen, sofort anmelden."""
+  if not MAIL_DIR:
+    return
+  email = konto_ohne_anmeldung(url)
+  fremder = Api(url)
+  for i in range(LOGIN_MAX_FEHLER_KONTO):
+    fremder('konto/login.php', {'email': email.replace('test-', 'tést-', 1) if i % 2 else email, 'password': f'falsch-{i}'})
+  kundin = Api(url)
+  assert kundin('konto/login.php', {'email': email, 'password': PASSWORT})[0] == 429, 'Konto nicht gesperrt'
+  assert anfordern(kundin, email)[0] == 200, 'Gesperrtes Konto kann keinen Link anfordern'
+  _, token = link_aus_mail(email)
+  assert kundin('konto/passwort.php', {'action': 'setzen', 'token': token, 'password': NEUES_PASSWORT})[0] == 200
+  status, antwort = kundin('konto/login.php', {'email': email, 'password': NEUES_PASSWORT})
+  assert status == 200, f'Nach neuem Passwort noch gesperrt: {status} {antwort}'
 
 
 def test_unbekannte_email_gleiche_antwort(url, browser):

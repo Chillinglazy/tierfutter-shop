@@ -5,14 +5,18 @@ Reine HTTP-Tests (urllib), laufen über run.py wie die anderen Tests.
 Die Tests mit Apache (Sperren aus .htaccess, Sicherheits-Kopfzeilen, Wartungs-Vorschau) laufen nur,
 wenn TEST_APACHE_URL gesetzt ist (php -S liest keine .htaccess), z. B. TEST_APACHE_URL=http://127.0.0.1:8153.
 Die Apache-Kopie muss dieselbe Test-DB nutzen wie der erste --url-Server.
-Hinweis: Ein Lauf zählt pro Testserver 21 falsche Passwörter für die IP 127.0.0.1. Die Sperre pro IP
-greift bei 100 in 15 Minuten (LOGIN_MAX_FEHLER_IP): nach etwa 5 Läufen in 15 Minuten kurz warten.
+Hinweis: Ein Lauf zählt pro Testserver 31 falsche Passwörter für die IP 127.0.0.1 (dazu auf Apache bis zu 40
+gleichzeitige). Die Sperre pro IP greift bei 100 in 15 Minuten (LOGIN_MAX_FEHLER_IP): nach etwa 3 Läufen in
+15 Minuten kurz warten oder die Zähler-Ordner tierfutter-anmeldung-* im Temp-Ordner der Testkopien löschen.
 """
 import json, os, secrets, time, urllib.error, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from hilfe import Api, PASSWORT, neue_email, neues_konto
 from test_admin import ADMIN_EMAIL, ADMIN_PASSWORT, admin_api
 
-LOGIN_MAX_FEHLER_EMAIL = 10      # gleich wie in includes/config.php (pro IP: 100)
+LOGIN_MAX_FEHLER_EMAIL = 10      # gleich wie in includes/anmelde_bremse.php (pro Konto)
+LOGIN_MAX_FEHLER_IP = 100        # gleich wie in includes/anmelde_bremse.php
+GLEICHZEITIG = 40                # so viele Rateversuche schickt der Test auf einmal
 MAX_JSON_BYTES = 256 * 1024      # gleich wie in includes/config.php
 MAX_CART_LINES = 100             # gleich wie in includes/config.php
 APACHE = os.environ.get('TEST_APACHE_URL', '').rstrip('/')
@@ -68,6 +72,56 @@ def test_richtiges_passwort_setzt_zaehler_zurueck(url, browser):
     api('konto/login.php', {'email': email, 'password': 'vertippt'})
   status, antwort = api('konto/login.php', {'email': email, 'password': PASSWORT})
   assert status == 200, f'Zähler nach erfolgreicher Anmeldung nicht zurückgesetzt: {status} {antwort}'
+
+
+def test_andere_schreibweise_der_email_umgeht_bremse_nicht(url, browser):
+  """Die Datenbank findet ein Konto auch mit Akzenten (öpfer@ = opfer@, Vergleich ohne Akzente). Darum zählt
+  die Bremse pro Konto, nicht pro eingetippter Schreibweise: Nach 10 Fehlversuchen hilft „öpfer@…“ nicht weiter."""
+  api = Api(url)
+  email = neues_konto(api)
+  api('konto/logout.php', {})
+  fremder = Api(url)
+  for i in range(LOGIN_MAX_FEHLER_EMAIL):
+    fremder('konto/login.php', {'email': email, 'password': f'falsch-{i}'})
+  for variante in (email.replace('test-', 'tést-', 1), email.replace('example', 'exämple'), email.upper()):
+    for pfad in ('konto/login.php', 'admin/admin_login.php'):
+      status, antwort = fremder(pfad, {'email': variante, 'password': PASSWORT})
+      assert status == 429, f'{pfad} mit {variante!r} umgeht die Sperre: {status} {antwort}'
+
+
+def test_ueberlange_email_beim_login_kein_serverfehler(url, browser):
+  """Eine E-Mail mit Tausenden Zeichen ist einfach falsch (401), kein Serverfehler (500)."""
+  for pfad in ('konto/login.php', 'admin/admin_login.php'):
+    status, antwort = Api(url)(pfad, {'email': 'a' * 5000 + '@example.ch', 'password': 'falsch-123'})
+    assert status == 401, f'{pfad}: {status} {antwort}'
+
+
+def test_erfolgreiche_anmeldungen_zaehlen_nicht_fuer_ip(url, browser):
+  """Viele richtige Anmeldungen von einer IP (Schulklasse hinter einem Router) sperren niemanden:
+  Die Bremse zählt einen Versuch vorab und nimmt ihn beim richtigen Passwort wieder zurück."""
+  api = Api(url)
+  email = neues_konto(api)
+  for i in range(LOGIN_MAX_FEHLER_IP + 1):
+    status, antwort = api('konto/login.php', {'email': email, 'password': PASSWORT})
+    assert status == 200, f'Anmeldung {i + 1} abgelehnt: {status} {antwort}'
+
+
+def test_apache_gleichzeitige_fehlversuche_alle_gezaehlt(url, browser):
+  """Viele falsche Passwörter GLEICHZEITIG (Apache verarbeitet sie parallel, php -S nacheinander):
+  Höchstens 10 dürfen geprüft werden, der Rest bekommt 429. Vorher kamen von 40 etwa 29 durch."""
+  if not APACHE:
+    return
+  email = neues_konto(Api(APACHE))
+
+  def versuch(i):
+    daten = json.dumps({'email': email, 'password': f'falsch-{i}'}).encode()
+    return roh(APACHE + '/api/konto/login.php', daten, {'Content-Type': 'application/json'})[0]
+
+  with ThreadPoolExecutor(GLEICHZEITIG) as pool:
+    antworten = list(pool.map(versuch, range(GLEICHZEITIG)))
+  geprueft = antworten.count(401)
+  assert geprueft <= LOGIN_MAX_FEHLER_EMAIL, f'{geprueft} gleichzeitige Rateversuche geprüft: {antworten}'
+  assert set(antworten) <= {401, 429}, f'Unerwartete Antworten: {antworten}'
 
 
 def test_untergeschobene_session_id_wird_ersetzt(url, browser):
