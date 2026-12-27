@@ -210,11 +210,22 @@ def test_fremde_daten_nicht_erreichbar(url, browser):
   assert status == 401, f'Wartung von Kunden schaltbar: {status}'
 
 
-def support_anfrage(api, betreff, angemeldet=False):
-  """Neue Support-Anfrage (Gast mit Name/E-Mail, angemeldet ohne); Antwort: HTTP-Status."""
-  daten = {'action': 'create', 'category': 'Sonstiges', 'subject': betreff, 'message': 'Test', 'website': ''}
-  daten.update({'account': True} if angemeldet else {'name': 'Gast', 'email': 'gast@example.ch'})
-  return api('support/tickets.php', daten)[0]
+def support_daten(betreff, angemeldet=False):
+  """Formular-Daten einer neuen Support-Anfrage (Gast mit Name/E-Mail, angemeldet ohne)."""
+  absender = {'account': True} if angemeldet else {'name': 'Gast', 'email': 'gast@example.ch'}
+  return {'action': 'create', 'category': 'Sonstiges', 'subject': betreff, 'message': 'Test', 'website': '', **absender}
+
+
+def support_anfrage(api, betreff, angemeldet=False, header=None):
+  """Neue Support-Anfrage senden; Antwort: HTTP-Status."""
+  return api('support/tickets.php', support_daten(betreff, angemeldet), header)[0]
+
+
+def neuer_kunde(url, ip):
+  """Frisches, angemeldetes Konto, dessen Anfragen von der Adresse ip kommen."""
+  kunde = Api(url, ip)
+  neues_konto(kunde)
+  return kunde
 
 
 def test_registrierung_grenze_pro_ip(url, browser):
@@ -238,8 +249,7 @@ def test_support_grenze_angemeldet_pro_konto(url, browser):
   for nr in range(SUPPORT_MAX_PER_HOUR):
     assert support_anfrage(gast, f'Gast {nr}') == 201, f'Gast-Anfrage {nr + 1} abgelehnt'
   assert support_anfrage(gast, 'Gast zu viel') == 429, 'Gast-Grenze pro IP fehlt'
-  kunde = Api(url, ip)
-  neues_konto(kunde)
+  kunde = neuer_kunde(url, ip)
   for nr in range(SUPPORT_MAX_PER_HOUR):
     status = support_anfrage(kunde, f'Kunde {nr}', angemeldet=True)
     assert status == 201, f'angemeldete Anfrage {nr + 1}: {status} (zählt die IP der Gäste mit?)'
@@ -275,9 +285,7 @@ def test_apache_support_grenze_gleichzeitig(url, browser):
   trotzdem nur SUPPORT_MAX_PER_HOUR Mal durch. Vorher waren es bis zu 26 von 30."""
   if not APACHE:
     return
-  anfrage = {'action': 'create', 'category': 'Sonstiges', 'subject': 'Salve', 'message': 'Test', 'website': ''}
-  gast = salve(APACHE, fremde_ip(), 'support/tickets.php', {**anfrage, 'name': 'Gast', 'email': 'gast@example.ch'},
-               ['a=b'] * SALVE_ANFRAGEN)
+  gast = salve(APACHE, fremde_ip(), 'support/tickets.php', support_daten('Salve'), ['a=b'] * SALVE_ANFRAGEN)
   assert gast.count(201) == SUPPORT_MAX_PER_HOUR and set(gast) == {201, 429}, f'Gast: {gast}'
 
   email = neues_konto(Api(APACHE, fremde_ip()))
@@ -288,17 +296,15 @@ def test_apache_support_grenze_gleichzeitig(url, browser):
     status, kopf, _ = roh(APACHE + '/api/konto/login.php', daten, {'Content-Type': 'application/json'})
     assert status == 200, f'Anmeldung: {status}'
     cookies.append(kopf.get_all('Set-Cookie')[-1].split(';')[0])
-  konto = salve(APACHE, fremde_ip(), 'support/tickets.php', {**anfrage, 'account': True}, cookies)
+  konto = salve(APACHE, fremde_ip(), 'support/tickets.php', support_daten('Salve', angemeldet=True), cookies)
   assert konto.count(201) == SUPPORT_MAX_PER_HOUR and set(konto) == {201, 429}, f'Konto: {konto}'
 
 
 def test_gefaelschte_ip_kopfzeilen_wirkungslos(url, browser):
   """Selbst geschriebene Proxy-Kopfzeilen geben keine neue Adresse: Die Gast-Grenze pro IP bleibt."""
   gast = Api(url, fremde_ip())
-  daten = {'action': 'create', 'category': 'Sonstiges', 'subject': 'Kopfzeile', 'message': 'Test', 'website': '',
-           'name': 'Gast', 'email': 'gast@example.ch'}
   namen = ('X-Forwarded-For', 'X-Real-IP', 'Client-IP', 'Forwarded', 'CF-Connecting-IP')
-  antworten = [gast('support/tickets.php', daten, {name: f'203.0.113.{nr}' for name in namen})[0]
+  antworten = [support_anfrage(gast, 'Kopfzeile', header={name: f'203.0.113.{nr}' for name in namen})
                for nr in range(1, SUPPORT_MAX_PER_HOUR + 2)]
   assert antworten == [201] * SUPPORT_MAX_PER_HOUR + [429], antworten
 
@@ -339,19 +345,14 @@ def test_support_grenze_viele_konten_ein_anschluss(url, browser):
   """Viele Wegwerf-Konten: Alle Konten eines Anschlusses senden zusammen höchstens SUPPORT_MAX_PRO_ANSCHLUSS
   Anfragen in 15 Minuten. Ein Kunde an einem anderen Anschluss kann weiter schreiben."""
   ip = fremde_ip()
-
-  def neuer_kunde(von_ip):
-    kunde = Api(url, von_ip)
-    neues_konto(kunde)
-    return kunde
-
   for konto in range(SUPPORT_MAX_PRO_ANSCHLUSS // SUPPORT_MAX_PER_HOUR):
-    kunde = neuer_kunde(ip)
+    kunde = neuer_kunde(url, ip)
     for nr in range(SUPPORT_MAX_PER_HOUR):
       status = support_anfrage(kunde, f'Konto {konto} Nr {nr}', angemeldet=True)
       assert status == 201, f'Konto {konto + 1}, Anfrage {nr + 1}: {status}'
-  assert support_anfrage(neuer_kunde(ip), 'Anschluss zu viel', angemeldet=True) == 429, 'Grenze pro Anschluss fehlt'
-  assert support_anfrage(neuer_kunde(fremde_ip()), 'anderer Anschluss', angemeldet=True) == 201, 'anderer Anschluss gesperrt'
+  assert support_anfrage(neuer_kunde(url, ip), 'Anschluss zu viel', angemeldet=True) == 429, 'Grenze pro Anschluss fehlt'
+  fremder = neuer_kunde(url, fremde_ip())
+  assert support_anfrage(fremder, 'anderer Anschluss', angemeldet=True) == 201, 'anderer Anschluss gesperrt'
 
 
 def test_sql_editor_nur_ein_call(url, browser):
