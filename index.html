@@ -8,7 +8,7 @@
   </title>
   <meta content="Trocken-, Nass- und Diätfutter für Hunde und Katzen aus Bargen (SH). Futter nach Tier, Alter und Gewicht filtern, kostenlosen Ernährungsplan erstellen und auch ohne Konto bestellen." name="description"/>
   <link href="https://tierfutter-shop.alwaysdata.net/" rel="canonical"/>
-  <meta content="#244e3c" name="theme-color"/>
+  <meta content="#1f4d3a" name="theme-color"/>
   <link href="assets/logo-96.png" rel="icon" type="image/png"/>
   <link href="assets/logo-192.png" rel="apple-touch-icon"/>
   <!-- VORSCHAU beim Teilen (WhatsApp, Teams, soziale Netzwerke) -->
@@ -19,8 +19,10 @@
   <meta content="Futter nach Tier, Alter und Gewicht finden und einen kostenlosen Ernährungsplan erstellen." property="og:description"/>
   <meta content="https://tierfutter-shop.alwaysdata.net/" property="og:url"/>
   <meta content="https://tierfutter-shop.alwaysdata.net/assets/og-bild.jpg" property="og:image"/>
-  <link href="css/style.css?v=27" rel="stylesheet"/>
-  <script defer="" src="js/script.js?v=22">
+  <!-- SCHRIFT: nur die Grundschrift früh laden (Fliesstext); Fett und Serif folgen über style.css -->
+  <link as="font" crossorigin="" href="assets/fonts/inter-400.woff" rel="preload" type="font/woff"/>
+  <link href="css/style.css?v=28" rel="stylesheet"/>
+  <script defer="" src="js/script.js?v=23">
   </script>
   <!-- SEO: Angaben zum Geschäft für Suchmaschinen (schema.org). Produkte ergänzt script.js nach dem Laden. -->
   <script type="application/ld+json">
@@ -32,10 +34,7 @@
    Zum Inhalt springen
   </a>
   <div class="notice">
-   Bestellen auch ohne Konto
-   <span class="notice-more">
-    · Persönlicher Ernährungsplan für Hund und Katze
-   </span>
+   Bestellen geht auch ohne Konto.
   </div>
   <div class="site-head">
   <header>
@@ -43,15 +42,12 @@
     <img alt="" height="66" src="assets/logo-192.png" width="66"/>
     <span>
      tierfutter-shop
-     <small>
-      BARGEN · SCHAFFHAUSEN
-     </small>
     </span>
    </a>
    <nav aria-label="Bereiche der Seite">
     <a href="#ernaehrungsplan">Ernährungsplan</a>
     <a href="#finder">Futter finden</a>
-    <a href="#sortiment">Unser Sortiment</a>
+    <a href="#sortiment">Sortiment</a>
     <a href="#support">Support</a>
     <a href="#kontakt">Kontakt</a>
    </nav>
@@ -119,25 +115,18 @@
   </div>
   <main id="inhalt" tabindex="-1">
    <section aria-labelledby="hero-title" class="hero">
-    <div>
-     <div class="eyebrow">
-      Für kleine Pfoten &amp; grosse Herzen
-     </div>
+    <div class="hero-text">
      <h1 id="hero-title">
-      Gutes Futter.
-      <br/>
-      <em>
-       Glückliche Tiere.
-      </em>
+      Gutes Futter für Hund und Katze.
      </h1>
-     <p>
-      Jeder Liebling ist einzigartig. Finde das Futter, das zu ihm passt – mit Sorgfalt ausgewählt und ganz viel Liebe.
+     <p class="lead">
+      Trocken-, Nass- und Diätfutter aus Bargen im Kanton Schaffhausen. Nach Tier, Alter und Gewicht auswählen und bestellen, auch ohne Konto.
      </p>
      <div class="hero-buttons">
       <a class="btn solid" href="#finder">
        Futter finden
       </a>
-      <a class="btn" href="#ernaehrungsplan">
+      <a class="text-link" href="#ernaehrungsplan">
        Ernährungsplan erstellen
       </a>
      </div>
@@ -151,69 +140,38 @@
       <source sizes="420px" srcset="assets/hero-foto-420.webp 420w, assets/hero-foto-840.webp 840w" type="image/webp"/>
       <img alt="Hund schaut über den Tischrand auf einen Napf mit Trockenfutter" fetchpriority="high" height="315" sizes="420px" src="assets/hero-foto-420.jpg" srcset="assets/hero-foto-420.jpg 420w, assets/hero-foto-840.jpg 840w" width="420"/>
      </picture>
-     <div class="bubble">
-      Für deinen besten Freund.
-      <br/>
-      <strong>
-       Nur das Gute im Napf.
-      </strong>
-     </div>
     </div>
    </section>
    <!-- KATEGORIEN: Klick setzt den Filter und springt zum Sortiment (showCategory in script.js) -->
    <section aria-label="Kategorien" class="categories">
     <button class="cat" data-animal="Hund" data-special="" onclick="showCategory(this)" type="button">
-     <span class="cat-icon"><svg aria-hidden="true" height="26" viewbox="0 0 24 24" width="26"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M7.5 9.5a2.5 2.5 0 1 1 1.8-4.2L14.7 10.7a2.5 2.5 0 1 1 4.2 1.8 2.5 2.5 0 1 1-1.8 4.2l-5.4-5.4a2.5 2.5 0 1 1-4.2-1.8z"></path></g></svg></span>
-     <span class="cat-text">
-      <strong>Für Hunde</strong>
-      <small class="cat-count">Trocken-, Nassfutter und Snacks</small>
-     </span>
-     <svg aria-hidden="true" class="cat-arrow" height="18" viewbox="0 0 24 24" width="18"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>
+     <strong>Für Hunde</strong>
+     <span class="cat-count">Trocken-, Nassfutter und Snacks</span>
     </button>
     <button class="cat" data-animal="Katze" data-special="" onclick="showCategory(this)" type="button">
-     <span class="cat-icon"><svg aria-hidden="true" height="26" viewbox="0 0 24 24" width="26"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 12c3-4.5 8-6 12.5-3.5L20 5v14l-4.5-3.5C11 18 6 16.5 3 12z"></path><circle cx="8" cy="11.2" r=".9"></circle></g></svg></span>
-     <span class="cat-text">
-      <strong>Für Katzen</strong>
-      <small class="cat-count">Trocken-, Nassfutter und Snacks</small>
-     </span>
-     <svg aria-hidden="true" class="cat-arrow" height="18" viewbox="0 0 24 24" width="18"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>
+     <strong>Für Katzen</strong>
+     <span class="cat-count">Trocken-, Nassfutter und Snacks</span>
     </button>
     <button class="cat" data-animal="" data-special="Diät" onclick="showCategory(this)" type="button">
-     <span class="cat-icon"><svg aria-hidden="true" height="26" viewbox="0 0 24 24" width="26"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 19c8 0 14-6 14-14-8 0-14 5-14 13v1zm0 0l7-7"></path></g></svg></span>
-     <span class="cat-text">
-      <strong>Diätfutter</strong>
-      <small class="cat-count">Nach Rücksprache mit der Tierarztpraxis</small>
-     </span>
-     <svg aria-hidden="true" class="cat-arrow" height="18" viewbox="0 0 24 24" width="18"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>
+     <strong>Diätfutter</strong>
+     <span class="cat-count">Nach Rücksprache mit der Tierarztpraxis</span>
     </button>
    </section>
    <ul class="perks">
-    <li>
-     <svg aria-hidden="true" height="18" viewbox="0 0 24 24" width="18"><path d="M5 19c8 0 14-6 14-14-8 0-14 5-14 13v1zm0 0l7-7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>
-     Sorgfältig ausgewähltes Futter
-    </li>
-    <li>
-     <svg aria-hidden="true" height="18" viewbox="0 0 24 24" width="18"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8"></path></svg>
-     Für jede Lebensphase
-    </li>
-    <li>
-     <svg aria-hidden="true" height="18" viewbox="0 0 24 24" width="18"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8"></path><circle cx="12" cy="10" fill="none" r="2.2" stroke="currentColor" stroke-width="1.8"></circle></svg>
-     Zuhause in Schaffhausen
-    </li>
+    <li>Sorgfältig ausgewähltes Futter</li>
+    <li>Für jede Lebensphase</li>
+    <li>Zuhause in Schaffhausen</li>
    </ul>
    <section aria-labelledby="plan-title" class="plan" id="ernaehrungsplan">
-    <div class="section-head plan-title">
+    <div class="section-head">
      <div>
-      <div class="eyebrow">
-       Neu: Ernährungsplan
-      </div>
       <h2 id="plan-title">
-       Der passende Plan für deinen Liebling.
+       Ernährungsplan für dein Tier
       </h2>
+      <span>
+       Kostenlos, in drei Schritten
+      </span>
      </div>
-     <span>
-      In 3 Schritten zum Plan
-     </span>
     </div>
     <p class="plan-warning" role="note">
      <strong>
@@ -231,14 +189,12 @@
        <label class="choice">
         <input name="planAnimal" required="" type="radio" value="Hund"/>
         <span>
-         <b aria-hidden="true" class="choice-icon">🐕</b>
          <strong>Hund</strong>
         </span>
        </label>
        <label class="choice">
         <input name="planAnimal" type="radio" value="Katze"/>
         <span>
-         <b aria-hidden="true" class="choice-icon">🐈</b>
          <strong>Katze</strong>
         </span>
        </label>
@@ -283,7 +239,7 @@
       Was mag dein Liebling?
      </h2>
      <span>
-      Finde das passende Futter in wenigen Klicks.
+      Alle Felder sind freiwillig.
      </span>
     </div>
     <div class="fields">
@@ -369,7 +325,7 @@
     </div>
     <div class="filter-bottom">
      <span id="filterInfo">
-      Dein nächstes Lieblingsfutter wartet schon.
+      Die Auswahl passt sich sofort an.
      </span>
      <button class="reset" onclick="resetFilters()" type="button">
       Filter zurücksetzen
@@ -380,7 +336,7 @@
     <div class="section-head">
      <div>
       <h2 id="sortiment-title">
-       Für jeden Napf das Richtige.
+       Sortiment
       </h2>
       <span aria-live="polite" id="resultCount">
       </span>
@@ -410,16 +366,13 @@
    <section aria-labelledby="support-title" class="support" id="support">
     <div class="section-head">
      <div>
-      <div class="eyebrow">
-       Support
-      </div>
       <h2 id="support-title">
        Wie können wir helfen?
       </h2>
+      <span>
+       Antwort meist innert 1–2 Werktagen
+      </span>
      </div>
-     <span>
-      Antwort meist innert 1–2 Werktagen
-     </span>
     </div>
     <div class="support-grid">
      <div class="support-faq">
@@ -507,73 +460,53 @@
      </form>
     </div>
    </section>
-   <section class="bottom-banner">
-    <div>
-     <div class="eyebrow">
-      Mit Herz in Bargen
-     </div>
-     <h2>
-      Für Tiere. Für dich. Ganz nah.
-     </h2>
-     <p>
-      Fragen zu unserem Sortiment? Wir freuen uns auf deine Nachricht.
-     </p>
-    </div>
-    <a class="btn solid" href="#support">
-     Frage stellen
-    </a>
-   </section>
   </main>
   <footer id="kontakt">
    <div class="foot">
-    <div class="brand">
+    <div class="foot-brand">
      <img alt="" height="66" loading="lazy" src="assets/logo-192.png" width="66"/>
-     <span>
+     <p>
       tierfutter-shop
-      <small>
-       GUTES IM NAPF. LIEBE IM HERZEN.
-      </small>
-     </span>
+     </p>
     </div>
-    <div>
+    <nav aria-label="Shop" class="foot-col">
      <p class="foot-title">
-      Adresse
+      Shop
+     </p>
+     <a href="#ernaehrungsplan">Ernährungsplan</a>
+     <a href="#finder">Futter finden</a>
+     <a href="#sortiment">Sortiment</a>
+    </nav>
+    <nav aria-label="Hilfe" class="foot-col">
+     <p class="foot-title">
+      Hilfe
+     </p>
+     <a href="#support">Häufige Fragen</a>
+     <a href="#supportForm">Anfrage stellen</a>
+    </nav>
+    <nav aria-label="Rechtliches" class="foot-col">
+     <p class="foot-title">
+      Rechtliches
+     </p>
+     <a href="agb.html">AGB</a>
+     <a href="datenschutz.html">Datenschutz</a>
+     <a href="admin.html?v=13" title="Nur für Administratoren, Login erforderlich">Admin</a>
+    </nav>
+    <div class="foot-col">
+     <p class="foot-title">
+      Kontakt
      </p>
      <p>
       Tierfutter-Shop
       <br/>
-      Bargen, Schaffhausen
-      <br/>
-      Schweiz
+      Bargen SH, Schweiz
      </p>
-    </div>
-    <div>
-     <p class="foot-title">
-      Kontakt
-     </p>
-     <a href="mailto:aiyana.leemann@tierfutter-shop.ch">
-      aiyana.leemann@tierfutter-shop.ch
-     </a>
-     <p>
-      Wir freuen uns auf dich und deinen Liebling.
-     </p>
+     <a href="mailto:aiyana.leemann@tierfutter-shop.ch">aiyana.leemann@tierfutter-shop.ch</a>
     </div>
    </div>
-   <div class="copyright">
-    © 2026 Tierfutter-Shop Bargen · Schulprojekt mit Beispielprodukten und Beispielpreisen. Bestellungen werden gespeichert, aber nicht geliefert oder bezahlt.
-    ·
-    <a href="agb.html">
-     AGB
-    </a>
-    ·
-    <a href="datenschutz.html">
-     Datenschutz
-    </a>
-    ·
-    <a href="admin.html?v=13" title="Nur für Administratoren, Login erforderlich">
-     Admin
-    </a>
-   </div>
+   <p class="copyright">
+    © 2026 Tierfutter-Shop Bargen. Schulprojekt mit Beispielprodukten und Beispielpreisen: Bestellungen werden gespeichert, aber nicht geliefert oder bezahlt.
+   </p>
   </footer>
   <dialog id="cart">
    <button aria-label="Schliessen" class="close" onclick="this.closest('dialog').close()" type="button">

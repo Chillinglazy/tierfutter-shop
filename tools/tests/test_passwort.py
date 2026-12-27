@@ -21,6 +21,7 @@ RESET_MAX_PRO_IP = 20               # gleich wie in api/konto/passwort.php (pro 
 LINK = re.compile(r'(https?://\S+)/#passwort-neu=([a-f0-9]{64})')
 TEXT_TYP = re.compile(r'\b(?:VAR)?CHAR\(\d+\)|\bTEXT\b')
 SORTIERUNG = ' CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+SCROLL_MAX_MS = 3000                # so lange darf das weiche Scrollen zum Support-Formular dauern
 PROZEDUREN = Path(__file__).resolve().parents[2] / 'database' / 'procedures.sql'
 
 
@@ -248,9 +249,11 @@ def test_ohne_email_versand_weg_zum_support(url, browser):
   assert seite.is_hidden('#reset'), 'Fenster bleibt offen'
   assert seite.input_value('#spCategory') == 'Konto'
   assert seite.input_value('#spEmail') == 'anna@example.ch'
-  seite.wait_for_timeout(600)
-  assert seite.evaluate("document.getElementById('supportForm').getBoundingClientRect().top < innerHeight"), \
-    'Support-Formular nicht im Blick'
+  # weiches Scrollen über die ganze Seite dauert je nach Seitenlänge knapp 1 s (Neugestaltung 27.12.2026: mehr Weissraum)
+  try:
+    seite.wait_for_function("document.getElementById('supportForm').getBoundingClientRect().top < innerHeight", timeout=SCROLL_MAX_MS)
+  except Exception:
+    raise AssertionError('Support-Formular nicht im Blick')
   seite.click('#loginBtn')
   seite.click('#forgotBtn')
   assert seite.is_hidden('#resetSupport'), 'Support-Knopf bleibt beim nächsten Öffnen stehen'
