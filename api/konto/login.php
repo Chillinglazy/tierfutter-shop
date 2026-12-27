@@ -6,11 +6,11 @@ $data = read_json_post();
 $email = strtolower(trim((string) ($data['email'] ?? '')));
 $password = (string) ($data['password'] ?? '');
 
-login_bremse_pruefen($email); // zu viele Fehlversuche → 429, Passwort gar nicht erst prüfen
 $user = find_user($pdo, $email);
+$konto = login_konto($user, $email);
+login_versuch_zaehlen($konto); // zu viele Fehlversuche → 429, Passwort gar nicht erst prüfen
 if (!password_matches($user, $password)) {
-  // Gleiche Meldung für falsche E-Mail und falsches Passwort.
-  login_fehler_merken($email);
+  // Gleiche Meldung für falsche E-Mail und falsches Passwort (der Versuch ist schon gezählt).
   json_response(['error' => 'E-Mail oder Passwort ist falsch.'], 401);
 }
 
@@ -24,7 +24,7 @@ if (password_needs_rehash($user['password_hash'], PASSWORD_DEFAULT)) {
   }
 }
 
-login_fehler_vergessen($email);
+login_erfolgreich($konto);
 log_in($pdo, (int) $user['user_id'], $user['name'], $email);
 json_response(['user' => [
   'name' => $user['name'],

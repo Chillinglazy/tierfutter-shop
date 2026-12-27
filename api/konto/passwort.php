@@ -118,7 +118,7 @@ function set_new_password(PDO $pdo, array $data): never {
     login_fehler_merken(null); // Raten von Schlüsseln bremsen
     json_response(['error' => RESET_UNGUELTIG], 400);
   }
-  login_fehler_vergessen($user['email']); // altes Raten auf dieses Konto zählt nicht mehr
+  login_fehler_vergessen(login_konto($user, $user['email'])); // Sperre durch fremdes Raten aufheben
   // Alle anderen Sitzungen des Kontos enden (end_session_after_password_change); ist dieser Browser selbst
   // mit dem Konto angemeldet, bleibt er es.
   if ((int) ($_SESSION['user_id'] ?? 0) === (int) $user['user_id']) {

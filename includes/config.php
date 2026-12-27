@@ -3,6 +3,10 @@
 // Wird von allen PHP-Endpunkten in api/ mit require eingebunden.
 
 const MAX_QUANTITY = 99; // gleich wie CHECK in schema.sql
+// HÖCHSTLÄNGEN wie in schema.sql (Registrierung, Support-Anfrage, Login). Oben, weil schon start_session()
+// sie braucht (find_user beim Prüfen der Sitzung).
+const NAME_MAX_LENGTH = 100;   // users.name, support_tickets.name
+const EMAIL_MAX_LENGTH = 255;  // users.email, orders.email, support_tickets.email
 
 // Alle Antworten sind JSON. Fehlerdetails nie an den Browser senden.
 header('Content-Type: application/json; charset=utf-8');
@@ -168,9 +172,7 @@ function cart_lines(mixed $items): array {
   return $items;
 }
 
-// NAME UND E-MAIL PRÜFEN (Registrierung, Support-Anfrage): Höchstlängen wie in schema.sql.
-const NAME_MAX_LENGTH = 100;   // users.name, support_tickets.name
-const EMAIL_MAX_LENGTH = 255;  // users.email, orders.email, support_tickets.email
+// NAME UND E-MAIL PRÜFEN (Registrierung, Support-Anfrage), Höchstlängen oben.
 const EMAIL_INVALID = 'Bitte eine gültige E-Mail-Adresse eingeben.';
 // PASSWORT (Registrierung, Passwort vergessen, SQL-Editor): password_hash (bcrypt) berücksichtigt nur die
 // ersten 72 Bytes. Darum zählt die Länge in Bytes: Umlaute (ä, é …) brauchen zwei, das sagt auch die Meldung.
@@ -256,7 +258,9 @@ function ensure_cart_and_log_login(PDO $pdo, int $userId): void {
 }
 
 // USER zur E-Mail suchen (Login, Admin-Login, Registrierung). false = nicht gefunden.
+// Zu lange Eingaben gibt es als Konto nicht (die Prozedur würde sie mit einem Serverfehler ablehnen).
 function find_user(PDO $pdo, string $email): array|false {
+  if (strlen($email) > EMAIL_MAX_LENGTH) return false;
   if (USE_PROCEDURES) {
     return (db_call($pdo, 'sp_benutzer_suchen(?)', [$email])[0] ?? [])[0] ?? false;
   }

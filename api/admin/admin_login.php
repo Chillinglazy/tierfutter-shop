@@ -18,17 +18,17 @@ if (($data['action'] ?? '') === 'logout') {
 $email = strtolower(trim((string) ($data['email'] ?? '')));
 $password = (string) ($data['password'] ?? '');
 
-login_bremse_pruefen($email); // gleiche Sperre wie beim Shop-Login
 $user = find_user($pdo, $email);
+$konto = login_konto($user, $email);
+login_versuch_zaehlen($konto); // gleiche Sperre wie beim Shop-Login
 if (!password_matches($user, $password)) {
-  login_fehler_merken($email);
   json_response(['error' => 'E-Mail oder Passwort ist falsch.'], 401);
 }
+login_erfolgreich($konto); // Passwort stimmt (auch wenn das Konto kein Admin ist): kein Fehlversuch
 if (!user_is_admin($pdo, (int) $user['user_id'])) {
   json_response(['error' => 'Dieses Konto hat keine Admin-Rechte.'], 403);
 }
 
-login_fehler_vergessen($email);
 log_in($pdo, (int) $user['user_id'], $user['name'], $email);
 $_SESSION['admin_ok'] = true;
 json_response(['user' => ['name' => $user['name'], 'email' => $email, 'admin' => true]]);
