@@ -8,12 +8,17 @@ ADMIN_PASSWORT = os.environ.get('TEST_ADMIN_PASSWORT', '')
 TESTFRAGE = 'Funktionstest Doppelklick'
 
 
-def admin_seite(url, browser):
-  seite = browser.seite(url + '/admin.html')
+def admin_anmelden(seite):
+  """Anmelde-Formular in admin.html ausfüllen und warten, bis die Verwaltung da ist."""
   seite.fill('#loginEmail', ADMIN_EMAIL)
   seite.fill('#loginPassword', ADMIN_PASSWORT)
   seite.press('#loginPassword', 'Enter')
   seite.wait_for_selector('#adminMain:not([hidden])')
+
+
+def admin_seite(url, browser):
+  seite = browser.seite(url + '/admin.html')
+  admin_anmelden(seite)
   return seite
 
 
@@ -131,10 +136,7 @@ def test_admin_abgelaufen_sagt_warum_und_behaelt_eingabe(url, browser):
   seite.wait_for_selector('#denied:not([hidden])')
   seite.wait_for_timeout(3000)  # länger als die kurze Meldung oben
   assert 'abgelaufen' in seite.text_content('#loginMessage'), f'Login sagt nicht warum: {seite.text_content("#loginMessage")!r}'
-  seite.fill('#loginEmail', ADMIN_EMAIL)
-  seite.fill('#loginPassword', ADMIN_PASSWORT)
-  seite.press('#loginPassword', 'Enter')
-  seite.wait_for_selector('#adminMain:not([hidden])')
+  admin_anmelden(seite)
   assert seite.input_value('#sqlInput') == 'CALL sp_faq_liste()', 'Befehl im SQL-Editor ist weg'
 
 

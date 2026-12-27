@@ -68,8 +68,15 @@ function denied(text) {
   const wasWorking = !$('adminMain').hidden;
   showLogin();
   if (!wasWorking) throw new Error(text);
-  $('loginMessage').textContent = ADMIN_EXPIRED;
+  loginMessage(ADMIN_EXPIRED);
   throw new Error(ADMIN_EXPIRED)
+}
+
+// Meldung unter dem Login-Formular. Optik-Prüfer 27.12.2026: Auf niedrigen Bildschirmen (Handy quer,
+// 200 % Zoom) stand sie unter dem Rand, nach dem Absenden sah man nichts. Darum ins Bild holen.
+function loginMessage(text) {
+  $('loginMessage').textContent = text;
+  $('loginMessage').scrollIntoView({ block: 'nearest' })
 }
 
 function showLogin() {
@@ -96,16 +103,32 @@ onSubmit($('adminLogin'), async e => {
     $('denied').hidden = true;
     start()
   } catch (err) {
-    $('loginMessage').textContent = err.message
+    loginMessage(err.message)
   }
 });
 
-// Admin abmelden: beendet nur den Zugang zur Datenbankverwaltung.
+// Admin abmelden: beendet nur den Zugang zur Datenbankverwaltung. Neu laden entfernt auch die geladenen
+// Kundendaten aus der Seite. Klappt es nicht, bleibt man angemeldet und erfährt es (geteiltes Gerät).
 $('logoutAdmin').addEventListener('click', async () => {
   try {
-    await fetch('api/admin/admin_login.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) })
-  } catch {}
-  showLogin()
+    await callAdmin('admin_login.php', null, { action: 'logout' });
+    location.reload()
+  } catch (err) {
+    toast('Abmelden hat nicht geklappt. ' + err.message)
+  }
+});
+
+// ZURÜCK-KNOPF: Der Browser kann die Seite samt Kundendaten aus seinem Speicher holen, auch wenn man sich
+// inzwischen (z. B. im Shop) abgemeldet hat. Darum erst zeigen, wenn der Server den Admin-Login bestätigt.
+window.addEventListener('pageshow', async e => {
+  if (!e.persisted || $('adminMain').hidden) return;
+  document.body.style.visibility = 'hidden';
+  try {
+    showWartung(await callAdmin('wartung.php'));
+    document.body.style.visibility = ''
+  } catch {
+    location.reload()
+  }
 });
 
 let toastTimer;
@@ -567,7 +590,7 @@ function start() {
     // z. B. Datenbank weg: nicht nur kurz einblenden (sonst bleibt eine leere Seite), sondern stehen lassen
     if (!$('denied').hidden) return;
     showLogin();
-    $('loginMessage').textContent = err.message + ' Bitte die Seite später neu laden.'
+    loginMessage(err.message + ' Bitte die Seite später neu laden.')
   })
 }
 start()

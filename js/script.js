@@ -65,7 +65,7 @@ async function api(file, data) {
     throw new Error('Server nicht erreichbar. Bitte Seite neu laden oder später erneut versuchen.')
   }
   if (res.status === 401 && currentUser) throw sessionExpired();
-  if (!res.ok) throw Object.assign(new Error(json.error || 'Unbekannter Fehler.'), { status: res.status });
+  if (!res.ok) throw Object.assign(new Error(json.error || 'Unbekannter Fehler.'), { status: res.status, wartung: json.wartung === true });
   return json
 }
 
@@ -481,6 +481,7 @@ function openAuth(mode) {
   document.getElementById('authForm').reset();
 
   document.getElementById('authMessage').textContent = '';
+  document.getElementById('authTeam').hidden = true;
 
   const reg = mode === 'register';
 
@@ -541,6 +542,8 @@ document.getElementById('authForm').addEventListener('submit', async e => {
     if (next) next()
   } catch (err) {
     document.getElementById('authMessage').textContent = err.message;
+    // Wartung: Hier kann sich niemand anmelden, auch Admins nicht. Ihnen den Weg zum Admin-Login zeigen.
+    document.getElementById('authTeam').hidden = !err.wartung;
     // Schon ein Konto, Passwort vergessen? Den Weg dorthin gleich hier zeigen (sonst erst über „Anmelden“)
     if (reg && err.status === EMAIL_TAKEN_STATUS) document.getElementById('forgotBtn').hidden = false
   } finally {
@@ -636,7 +639,8 @@ document.getElementById('resetSupport').addEventListener('click', () => {
 function showResetError(err) {
   if (resetToken && err.status === RESET_LINK_INVALID) openReset();
   document.getElementById('resetMessage').textContent = err.message;
-  document.getElementById('resetSupport').hidden = err.status !== RESET_UNAVAILABLE
+  // in der Wartung ist auch das Support-Formular zu
+  document.getElementById('resetSupport').hidden = err.status !== RESET_UNAVAILABLE || err.wartung
 }
 document.getElementById('resetForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -721,8 +725,9 @@ async function reloadCart() {
 }
 
 async function logout() {
+  let res;
   try {
-    await api('konto/logout.php', {})
+    res = await api('konto/logout.php', {})
   } catch (err) {
     return toast(err.message)
   }
@@ -731,11 +736,22 @@ async function logout() {
   basket = {};
   showUser();
   save();
+  // WARTUNG: Ohne Admin-Vorschau antwortet der Shop nicht mehr, auch „Anmelden“ hier nicht.
+  // Neu laden zeigt die Wartungsseite mit dem Link zum Admin-Login.
+  if (res.wartung) return location.reload();
   // Optik-Prüfer 26.12.2026: Der fokussierte Menüknopf verschwindet beim Abmelden, der Fokus fiel
   // auf den Seitenanfang. Darum auf „Anmelden“ setzen (Tastatur bleibt an derselben Stelle im Kopf).
   document.getElementById('loginBtn').focus();
   toast('Bis bald!')
 }
+
+// ZURÜCK-KNOPF: Der Browser kann die Seite samt Bestellungen und Anfragen aus seinem Speicher holen, auch wenn
+// man inzwischen abgemeldet ist. Stimmt das angezeigte Konto nicht mehr mit dem Server überein: neu laden.
+window.addEventListener('pageshow', async e => {
+  if (!e.persisted || !currentUser) return;
+  const { user } = await api('konto/session.php').catch(() => ({ user: null }));
+  if (user?.email !== currentUser?.email) location.reload()
+});
 
 // HEADER: Konto-Menü des eingeloggten Users oder Anmelde-Knöpfe anzeigen.
 function showUser() {

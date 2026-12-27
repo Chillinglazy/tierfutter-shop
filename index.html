@@ -22,7 +22,7 @@
   <!-- SCHRIFT: nur die Grundschrift früh laden (Fliesstext); Fett und Serif folgen über style.css -->
   <link as="font" crossorigin="" href="assets/fonts/inter-400.woff" rel="preload" type="font/woff"/>
   <link href="css/style.css?v=28" rel="stylesheet"/>
-  <script defer="" src="js/script.js?v=23">
+  <script defer="" src="js/script.js?v=24">
   </script>
   <!-- SEO: Angaben zum Geschäft für Suchmaschinen (schema.org). Produkte ergänzt script.js nach dem Laden. -->
   <script type="application/ld+json">
@@ -89,7 +89,7 @@
        <span class="menu-count" hidden="" id="ticketsCount">
        </span>
       </button>
-      <a hidden="" href="admin.html?v=13" id="adminBtn" role="menuitem">
+      <a hidden="" href="admin.html?v=14" id="adminBtn" role="menuitem">
        Admin-Bereich
       </a>
       <hr/>
@@ -489,7 +489,7 @@
      </p>
      <a href="agb.html">AGB</a>
      <a href="datenschutz.html">Datenschutz</a>
-     <a href="admin.html?v=13" title="Nur für Administratoren, Login erforderlich">Admin</a>
+     <a href="admin.html?v=14" title="Nur für Administratoren, Login erforderlich">Admin</a>
     </nav>
     <div class="foot-col">
      <p class="foot-title">
@@ -724,6 +724,10 @@
     </button>
    </form>
    <p id="authMessage" role="status">
+   </p>
+   <!-- nur wenn die Anmeldung an der Wartung scheitert (script.js) -->
+   <p class="demo" hidden="" id="authTeam">
+    Du gehörst zum Team? <a class="link" href="admin.html?v=14">Im Admin-Bereich anmelden</a>
    </p>
    <p class="auth-switch">
     <span id="authSwitchText">

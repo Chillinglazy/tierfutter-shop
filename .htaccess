@@ -58,7 +58,9 @@ ErrorDocument 503 /wartung.html
 
   # WARTUNGSMODUS: aktiv, solange die Datei wartung.an im Website-Ordner liegt.
   # Einschalten: im Admin-Bereich "Wartungsmodus" oder in FileZilla wartung.aus in wartung.an umbenennen.
-  # Weiterhin erreichbar: Wartungsseite, Bilder, CSS, robots.txt und der ganze Admin-Bereich.
+  # Weiterhin erreichbar: Wartungsseite, Bilder, CSS, robots.txt, der ganze Admin-Bereich (wartung.html hat einen
+  # Link zu admin.html: so kommen abgemeldete Admins wieder hinein) und das Abmelden (sonst bliebe man am
+  # geteilten Gerät während der Wartung angemeldet).
   # VORSCHAU: Der Admin-Bereich gibt Admins das Cookie tf_vorschau=<geheimer Schlüssel>; gültig ist es nur,
   # wenn es die Datei includes/wartung-vorschau/<Schlüssel> gibt (legt api/admin/wartung.php an).
   # Ein selbst gesetztes Cookie umgeht die Wartung darum nicht.
@@ -68,7 +70,7 @@ ErrorDocument 503 /wartung.html
   RewriteRule ^ - [E=TF_VORSCHAU:1]
 
   RewriteCond %{DOCUMENT_ROOT}/wartung.an -f
-  RewriteCond %{REQUEST_URI} !^/(wartung\.html|404\.html|robots\.txt|sitemap\.xml|assets/|css/|admin\.html|js/admin\.js|api/admin/|api/konto/session\.php|api/wartung\.php)
+  RewriteCond %{REQUEST_URI} !^/(wartung\.html|404\.html|robots\.txt|sitemap\.xml|assets/|css/|admin\.html|js/admin\.js|api/admin/|api/konto/(session|logout)\.php|api/wartung\.php)
   RewriteCond %{ENV:TF_VORSCHAU} !=1
   RewriteRule ^api/ api/wartung.php [L]
 

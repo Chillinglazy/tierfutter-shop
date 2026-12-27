@@ -9,8 +9,8 @@
   </title>
   <link href="assets/logo-96.png" rel="icon" type="image/png"/>
   <link href="css/style.css?v=28" rel="stylesheet"/>
-  <link href="css/admin.css?v=9" rel="stylesheet"/>
-  <script defer="" src="js/admin.js?v=13">
+  <link href="css/admin.css?v=10" rel="stylesheet"/>
+  <script defer="" src="js/admin.js?v=14">
   </script>
  </head>
  <body>
@@ -63,6 +63,17 @@
     <p id="loginMessage" role="status">
     </p>
    </form>
+   <!-- AUSWEG bei vergessenem Passwort: Zurücksetzen geht nur im Shop, und der ist in der Wartung zu -->
+   <details id="adminForgot">
+    <summary>
+     Passwort vergessen?
+    </summary>
+    <p>
+     Setze es im Shop unter «Anmelden» zurück. Während der Wartung geht das nicht: Dann beendet
+     zuerst ein anderes Team-Mitglied hier die Wartung, oder ihr löscht in FileZilla im Ordner
+     www die Datei wartung.an (oder benennt sie in wartung.aus um).
+    </p>
+   </details>
   </main>
 
   <main class="admin" hidden="" id="adminMain">

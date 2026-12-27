@@ -20,6 +20,7 @@ Stand: 25.12.2026
 ## Offen
 ### Als Nächstes
 - [ ] **Nutzer:** Update `2026-12-27-neugestaltung` einspielen (enthält auch /alles-pruefen und die neuen Grenzen; 2 SQL-Dateien), danach Ordner nach `3_schon-eingespielt/`.
+- [ ] **Quang entscheiden:** „Passwort vergessen“ auch während der Wartung direkt im Admin-Bereich (heute: Team-Mitglied oder FileZilla)?
 - [ ] **Quang entscheiden:** Grenze für Antworten im Support (Vorschlag: 200 pro Anschluss in 15 Min.)? Antworten sind bisher nur pro Anfrage begrenzt (50).
 - [ ] **Nutzer:** nach dem Update im Admin in `login_log` prüfen, ob Handy (Mobilfunk) und WLAN verschiedene IP-Adressen haben (sonst teilen sich alle Kunden die Grenzen pro IP).
 - [ ] **Quang (empfohlen):** Datenbank-Passwort bei alwaysdata ändern (Panel → Databases → MySQL → Users) und in der Server-`config.local.php` nachtragen – das alte war am 26.12. auf einem Bildschirmfoto im Chat sichtbar.
@@ -32,6 +33,7 @@ Stand: 25.12.2026
 - Prüfen, ob Bestellungen eine Mengen-Grenze pro Anschluss brauchen.
 
 ## Erledigt zuletzt (max. 10, älteres → verlauf.md)
+- ✅ 27.12. Wartung: abgemeldete Admins kommen wieder hinein (Link auf der Wartungsseite und im Anmeldefenster, Hinweis bei vergessenem Passwort); Abmelden geht auch in der Wartung; Zurück-Knopf zeigt nach dem Abmelden keine alten Konto-/Admin-Daten; Login-Meldung auch auf niedrigen Bildschirmen sichtbar. Geprüft von 4 Agenten; 268 Tests grün.
 - ✅ 27.12. Zweite Support-Grenze: alle Konten eines Anschlusses zusammen höchstens 50 neue Anfragen in 15 Min.; vom sicherheits-pruefer dazu repariert: „Meine Support-Anfragen“ stürzte bei rund 100 vollen Anfragen ab (jetzt höchstens 1000 Nachrichten), gleichzeitige Antworten umgingen die 50 pro Anfrage; 248 Tests grün.
 - ✅ 27.12. Support-Grenze neu: Angemeldete pro Konto, Gäste pro IP; Registrierungs-Grenze 50 pro IP in 15 Min.; vom sicherheits-pruefer zusätzlich geschlossen: gleichzeitige Anfragen (Support 26 statt 5, Passwort-Links 5 statt 3), IPv6 zählt pro Netz, IP nur noch bei Gästen gespeichert; clean-code: Prozedur nutzt den Index; 242 Tests grün.
 - ✅ 27.12. Neugestaltung „ruhig & hochwertig“ (Plan von Quang freigegeben): `style.css` neu und geordnet, Schriften Inter + Source Serif 4 lokal, ohne Grossbuchstaben-Etiketten/Mittelpunkte/Pillen/Emojis/Sprechblase, Sortiment als Regal, Fusszeile in Spalten, 404/Wartung angepasst; geprüft von optik-pruefer (8 Fehler) und clean-code; 228 Tests grün.

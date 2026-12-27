@@ -227,6 +227,12 @@ textarea {
   padding-bottom: 16px
 }
 
+/* Optik-Prüfer 27.12.2026: Auf 320 px bleibt nur das Logo (36 × 36 px), zu klein zum Antippen */
+header .brand {
+  min-width: 40px;
+  min-height: 40px
+}
+
 .admin-denied {
   max-width: 420px;
   text-align: center;
@@ -254,6 +260,21 @@ textarea {
 #loginMessage {
   color: #a3352b;
   font-size: 13px
+}
+
+/* Ausweg bei vergessenem Passwort; Zeile hoch genug zum Antippen */
+#adminForgot {
+  font-size: 14px
+}
+
+#adminForgot summary {
+  padding: 10px 0;
+  cursor: pointer
+}
+
+#adminForgot p {
+  margin: 0;
+  text-align: left
 }
 
 

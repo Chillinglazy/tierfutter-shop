@@ -10,13 +10,12 @@
 // zu dem es die Datei includes/wartung-vorschau/<Schlüssel> gibt. Ein selbst gesetztes Cookie
 // (z. B. tf_vorschau=1) hilft darum nicht. Beim Ausschalten werden alle Schlüssel gelöscht,
 // beim Abmelden (Knopf oder Leerlauf) der Schlüssel dieses Browsers.
-// Die Vorschau-Funktionen (vorschau_erlauben/beenden/entziehen) stehen in includes/wartung_vorschau.php.
+// WARTUNG_DATEI, wartung_aktiv() und die Vorschau-Funktionen (vorschau_erlauben/beenden/entziehen)
+// stehen in includes/wartung_vorschau.php.
 require __DIR__ . '/../../includes/config.php';
 
-const WARTUNG_DATEI = __DIR__ . '/../../wartung.an';
-
 function wartung_status(): array {
-  $aktiv = is_file(WARTUNG_DATEI);
+  $aktiv = wartung_aktiv();
   $aktiv ? vorschau_erlauben() : vorschau_beenden();
   return [
     'aktiv' => $aktiv,
@@ -37,7 +36,7 @@ $data = read_json_post();
 $action = $data['action'] ?? '';
 
 if ($action === 'an') {
-  if (!is_file(WARTUNG_DATEI) && file_put_contents(WARTUNG_DATEI, "Wartungsmodus eingeschaltet im Admin-Bereich\n") === false) {
+  if (!wartung_aktiv() && file_put_contents(WARTUNG_DATEI, "Wartungsmodus eingeschaltet im Admin-Bereich\n") === false) {
     json_response(['error' => 'Konnte den Wartungsmodus nicht einschalten (keine Schreibrechte). In FileZilla wartung.aus in wartung.an umbenennen.'], 500);
   }
   clearstatcache();
@@ -45,7 +44,7 @@ if ($action === 'an') {
 }
 
 if ($action === 'aus') {
-  if (is_file(WARTUNG_DATEI) && !unlink(WARTUNG_DATEI)) {
+  if (wartung_aktiv() && !unlink(WARTUNG_DATEI)) {
     json_response(['error' => 'Konnte den Wartungsmodus nicht ausschalten. In FileZilla wartung.an in wartung.aus umbenennen.'], 500);
   }
   clearstatcache();
