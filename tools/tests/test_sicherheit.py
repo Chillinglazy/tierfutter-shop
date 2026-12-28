@@ -310,6 +310,11 @@ def test_apache_support_grenze_gleichzeitig(url, browser):
   assert konto.count(201) == SUPPORT_MAX_PER_HOUR and set(konto) == {201, 429}, f'Konto: {konto}'
 
 
+def anfrage_nummern(api):
+  """Nummern der eigenen Support-Anfragen (zuletzt geänderte zuerst)."""
+  return [t['ticket_id'] for t in api('support/tickets.php')[1]['tickets']]
+
+
 def support_antwort(api, ticket_id):
   """Nachricht des Kunden zu einer Anfrage; Antwort: HTTP-Status."""
   return api('support/tickets.php', {'action': 'reply', 'ticket_id': ticket_id, 'message': 'Test'})[0]
@@ -323,7 +328,7 @@ def test_apache_support_antworten_gleichzeitig(url, browser):
   kunde = Api(APACHE, fremde_ip())
   email = neues_konto(kunde)
   assert support_anfrage(kunde, 'Antworten-Salve', angemeldet=True) == 201
-  ticket_id = kunde('support/tickets.php')[1]['tickets'][0]['ticket_id']
+  ticket_id = anfrage_nummern(kunde)[0]
   for nr in range(2, SUPPORT_MAX_MESSAGES):
     assert support_antwort(kunde, ticket_id) == 200, f'Nachricht {nr} abgelehnt'
   antworten = salve(APACHE, fremde_ip(), 'support/tickets.php',
@@ -344,7 +349,7 @@ def test_support_liste_eines_kontos_begrenzt(url, browser):
   neues_konto(kunde)
   assert support_anfrage(kunde, 'alt', angemeldet=True) == 201
   assert support_anfrage(kunde, 'voll', angemeldet=True) == 201
-  alt, voll = sorted(t['ticket_id'] for t in kunde('support/tickets.php')[1]['tickets'])
+  alt, voll = sorted(anfrage_nummern(kunde))
   admin, header = admin_api(url)
   try:
     for _ in range(SUPPORT_LISTE_MAX_NACHRICHTEN - 1):  # die erste Nachricht kam mit der Anfrage
@@ -423,16 +428,15 @@ def test_support_antworten_grenze_pro_anschluss(url, browser):
     assert support_anfrage(vielschreiber, f'Verlauf {nr}', angemeldet=True) == 201
   assert support_anfrage(nachbar, 'Nachbar', angemeldet=True) == 201, 'neue Anfrage des zweiten Kontos'
   assert support_anfrage(fremder, 'Fremder', angemeldet=True) == 201
-  eigene = [t['ticket_id'] for t in vielschreiber('support/tickets.php')[1]['tickets']]
+  eigene = anfrage_nummern(vielschreiber)
   for nr in range(SUPPORT_MAX_ANTWORTEN_PRO_ANSCHLUSS):
     status = support_antwort(vielschreiber, eigene[nr % len(eigene)])
     assert status == 200, f'Antwort {nr + 1}: {status}'
-  ticket_id = nachbar('support/tickets.php')[1]['tickets'][0]['ticket_id']
-  status, antwort = nachbar('support/tickets.php', {'action': 'reply', 'ticket_id': ticket_id, 'message': 'zu viel'})
+  status, antwort = nachbar('support/tickets.php',
+                            {'action': 'reply', 'ticket_id': anfrage_nummern(nachbar)[0], 'message': 'zu viel'})
   assert status == 429 and 'Minuten' in antwort['error'], f'Grenze pro Anschluss fehlt: {status}'
   assert support_anfrage(nachbar, 'neue Anfrage', angemeldet=True) == 201, 'Antworten sperren neue Anfragen mit'
-  fremdes = fremder('support/tickets.php')[1]['tickets'][0]['ticket_id']
-  assert support_antwort(fremder, fremdes) == 200, 'anderer Anschluss gesperrt'
+  assert support_antwort(fremder, anfrage_nummern(fremder)[0]) == 200, 'anderer Anschluss gesperrt'
 
 
 def test_sql_editor_nur_ein_call(url, browser):

@@ -8,18 +8,18 @@ const SUPPORT_MAX_MESSAGE = 2000;  // Zeichen pro Nachricht
 const SUPPORT_SUBJECT_MIN = 3;     // Zeichen im Betreff (VARCHAR(120) in schema.sql)
 const SUPPORT_SUBJECT_MAX = 120;
 const SUPPORT_MAX_PER_HOUR = 5;    // neue Anfragen pro Stunde (angemeldet pro Konto, Gäste pro Internet-Anschluss)
+// Gemeinsamer Schluss der beiden Meldungen „Anschluss gesperrt“ (%d = Wartezeit, setzt bremse_zaehlen() ein)
+const SUPPORT_SPAETER_ODER_EMAIL = 'Bitte in %d Minuten erneut versuchen oder schreib an die E-Mail-Adresse unten auf der Seite.';
 // Zusätzlich für Angemeldete: neue Anfragen aller Konten eines Internet-Anschlusses zusammen im Zeitfenster
 // der Anmelde-Bremse (LOGIN_SPERRE_SEKUNDEN = 15 Minuten). Gegen viele Wegwerf-Konten; eine Schulklasse
 // kommt normalerweise nicht so weit.
 const SUPPORT_MAX_PRO_ANSCHLUSS = 50;
-const SUPPORT_ANSCHLUSS_GESPERRT = 'Von diesem Internet-Anschluss kamen gerade sehr viele Anfragen. '
-  . 'Bitte in %d Minuten erneut versuchen oder schreib an die E-Mail-Adresse unten auf der Seite.';
+const SUPPORT_ANSCHLUSS_GESPERRT = 'Von diesem Internet-Anschluss kamen gerade sehr viele Anfragen. ' . SUPPORT_SPAETER_ODER_EMAIL;
 const SUPPORT_MAX_MESSAGES = 50;   // Nachrichten pro Anfrage
 // Antworten aller Konten eines Internet-Anschlusses zusammen, gleiches Zeitfenster. Ohne diese Grenze könnten
 // viele Konten ihre Anfragen gleichzeitig mit je SUPPORT_MAX_MESSAGES Nachrichten füllen.
 const SUPPORT_MAX_ANTWORTEN_PRO_ANSCHLUSS = 200;
-const SUPPORT_ANTWORTEN_GESPERRT = 'Von diesem Internet-Anschluss kamen gerade sehr viele Nachrichten. '
-  . 'Bitte in %d Minuten erneut versuchen oder schreib an die E-Mail-Adresse unten auf der Seite.';
+const SUPPORT_ANTWORTEN_GESPERRT = 'Von diesem Internet-Anschluss kamen gerade sehr viele Nachrichten. ' . SUPPORT_SPAETER_ODER_EMAIL;
 // SCHUTZ VOR ABSTURZ: „Meine Support-Anfragen“ liefert höchstens so viele Nachrichten, zuletzt geänderte Anfragen
 // zuerst. Ohne Grenze sprengte ein Konto mit rund 100 vollen Anfragen den Arbeitsspeicher von PHP. Normale Kunden
 // kommen nie so weit (wären 20 volle Anfragen). Gleiche Zahl in sp_support_meine (database/procedures.sql).
