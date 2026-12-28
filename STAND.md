@@ -1,14 +1,15 @@
 # Tierfutter-Shop – Stand
-Stand: 25.12.2026
+Stand: 28.12.2026
 
 ## Jetzt
-- Shop läuft live **nur bei alwaysdata**: https://tierfutter-shop.alwaysdata.net (Plan Free, PHP 8, MariaDB). PHP ruft die 39 Stored Procedures aus `database/procedures.sql` auf (`DB_PROCEDURES = true`). Upload-Paket: `online-upload-alwaysdata/` (lokal, nicht in git), geordnet in `1_naechstes-update/`, `2_neuinstallation/`, `3_schon-eingespielt/` (Übersicht `LIESMICH.md`).
+- Shop läuft live **nur bei alwaysdata**: https://tierfutter-shop.alwaysdata.net (Plan Free, PHP 8, MariaDB). PHP ruft die 45 Stored Procedures aus `database/procedures.sql` auf (`DB_PROCEDURES = true`). Upload-Paket: `online-upload-alwaysdata/` (lokal, nicht in git), geordnet in `1_naechstes-update/`, `2_neuinstallation/`, `3_schon-eingespielt/` (Übersicht `LIESMICH.md`).
 - Support: Menüpunkt „Support“ mit FAQ und Anfrage-Formular (auch Gäste), „Support-Anfragen“ im Admin-Bereich. Online seit 25.12.
 - Online seit 25.12. (von Quang eingespielt, SQL importiert, Wartung danach beendet): ganze Seite auf Produktions-Niveau (fester Kopf, Sortieren, „In den Warenkorb“ mit Bestätigung, Linien-Symbole statt Zierzeichen, SEO mit strukturierten Daten/robots/sitemap, Logo 760 KB → wenige KB), Wartungsmodus (Admin-Knopf oder `wartung.an`) mit freundlicher Wartungsseite, Seite „nicht gefunden“ statt 404. Dazu Kopfbereich mit Konto-Menü (Bestellungen, Ernährungspläne, Support-Anfragen, Admin-Bereich, Abmelden), Warenkorb mit Zahl, oranger Punkt + Zahl bei neuer Support-Antwort (Spalte `support_tickets.customer_unread`, 2 neue Prozeduren), Wechsel Anmelden/Registrieren im Dialog, Link „Admin“ unten auf der Seite.
-- Online seit 25.12. (zweites Update, von Quang eingespielt und getestet, 39 Prozeduren): Support-Anfragen löschen + automatisch nach 12 Monaten, kompaktere Gestaltung mit Animationen, Reparaturen aus /alles-pruefen, Warenkorb mit Menge eintippen, „Warenkorb leeren“ und „Neu laden“, neues Design mit Kategorie-Kacheln und Foto im Startbereich. Kein Update ausstehend.
-- Online seit 25.12. (drittes Update, von Quang eingespielt und getestet, 41 Prozeduren): Sicherheit aus /alles-pruefen (Anmelde-Bremse, sichere Wartungs-Vorschau, Sicherheits-Kopfzeilen, gesperrte Dateien, Grenzen), Löschfristen für IP-Adressen, Reparaturen aus Funktion/Optik/Tempo. `.htaccess` mit `Options -Indexes` läuft bei alwaysdata ohne Fehler. Kein Update ausstehend.
-- Online seit 26.12. (von Quang eingespielt und getestet): Abmeldung nach 30 Minuten Leerlauf, Wartungs-Vorschau an die Admin-Sitzung gebunden, Löschfristen auch ohne Login, Hosting-Absatz in der Datenschutzerklärung, `config.php` in Bausteine geteilt. Kein Update ausstehend.
-- Online seit 26.12. (von Quang eingespielt und getestet, 45 Prozeduren, 18 Tabellen): „Passwort vergessen“ mit Link per E-Mail; Absender `tierfutter-shop@alwaysdata.net` (`MAIL_FROM` in der Server-`config.local.php`). Kein Update ausstehend.
+- Online seit 25.12. (zweites Update, von Quang eingespielt und getestet, 39 Prozeduren): Support-Anfragen löschen + automatisch nach 12 Monaten, kompaktere Gestaltung mit Animationen, Reparaturen aus /alles-pruefen, Warenkorb mit Menge eintippen, „Warenkorb leeren“ und „Neu laden“, neues Design mit Kategorie-Kacheln und Foto im Startbereich.
+- Online seit 25.12. (drittes Update, von Quang eingespielt und getestet, 41 Prozeduren): Sicherheit aus /alles-pruefen (Anmelde-Bremse, sichere Wartungs-Vorschau, Sicherheits-Kopfzeilen, gesperrte Dateien, Grenzen), Löschfristen für IP-Adressen, Reparaturen aus Funktion/Optik/Tempo. `.htaccess` mit `Options -Indexes` läuft bei alwaysdata ohne Fehler.
+- Online seit 26.12. (von Quang eingespielt und getestet): Abmeldung nach 30 Minuten Leerlauf, Wartungs-Vorschau an die Admin-Sitzung gebunden, Löschfristen auch ohne Login, Hosting-Absatz in der Datenschutzerklärung, `config.php` in Bausteine geteilt.
+- Online seit 26.12. (von Quang eingespielt und getestet, 45 Prozeduren, 18 Tabellen): „Passwort vergessen“ mit Link per E-Mail; Absender `tierfutter-shop@alwaysdata.net` (`MAIL_FROM` in der Server-`config.local.php`).
+- Online seit 28.12. (Dateien von Claude mit FileZilla hochgeladen, SQL von Quang importiert, „es hat alles geklappt“): Neugestaltung „ruhig & hochwertig“, Ergebnisse aus /alles-pruefen, neue Grenzen für Support und Registrierung, Admin-Zugang während der Wartung. Kein Update ausstehend.
 - Admin-Bereich (`admin.html`) mit Datenbankverwaltung, SQL-Editor (nur `CALL sp_…`) und Support. Admins: Quang, Aiyana, Dmitri.
 - Lokale Testwerkzeuge: PHP 8.3 portable in `C:\Users\qhuyn\tools\php83` (Details in CLAUDE.md).
 - Lokal: MySQL 8 + Workbench für die Datenbank; die Website läuft nur online.
@@ -19,10 +20,9 @@ Stand: 25.12.2026
 
 ## Offen
 ### Als Nächstes
-- [ ] **Nutzer:** Update `2026-12-27-neugestaltung` einspielen (enthält auch /alles-pruefen und die neuen Grenzen; 2 SQL-Dateien), danach Ordner nach `3_schon-eingespielt/`.
 - [ ] **Quang entscheiden:** „Passwort vergessen“ auch während der Wartung direkt im Admin-Bereich (heute: Team-Mitglied oder FileZilla)?
 - [ ] **Quang entscheiden:** Grenze für Antworten im Support (Vorschlag: 200 pro Anschluss in 15 Min.)? Antworten sind bisher nur pro Anfrage begrenzt (50).
-- [ ] **Nutzer:** nach dem Update im Admin in `login_log` prüfen, ob Handy (Mobilfunk) und WLAN verschiedene IP-Adressen haben (sonst teilen sich alle Kunden die Grenzen pro IP).
+- [ ] **Nutzer:** im Admin in `login_log` prüfen, ob Handy (Mobilfunk) und WLAN verschiedene IP-Adressen haben (sonst teilen sich alle Kunden die Grenzen pro IP).
 - [ ] **Quang (empfohlen):** Datenbank-Passwort bei alwaysdata ändern (Panel → Databases → MySQL → Users) und in der Server-`config.local.php` nachtragen – das alte war am 26.12. auf einem Bildschirmfoto im Chat sichtbar.
 - [ ] **Nutzer (optional):** Website bei der Google Search Console anmelden und `sitemap.xml` einreichen (optional, beschleunigt das Finden).
 - [ ] Admin-Rollen bei alwaysdata setzt der Nutzer selbst im SQL-Editor der Website: `CALL sp_rolle_aendern(<user_id>, 'admin');` (Aiyana und Dmitri müssen sich zuerst im Shop registrieren).
