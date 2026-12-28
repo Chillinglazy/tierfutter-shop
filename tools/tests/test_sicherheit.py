@@ -439,6 +439,20 @@ def test_support_antworten_grenze_pro_anschluss(url, browser):
   assert support_antwort(fremder, anfrage_nummern(fremder)[0]) == 200, 'anderer Anschluss gesperrt'
 
 
+def test_abgelehnte_antworten_sperren_nachbarn_nicht(url, browser):
+  """Antworten auf eine volle Anfrage werden abgelehnt und zählen nicht zur Grenze pro Anschluss. Vorher konnte ein
+  Konto mit einer einzigen vollen Anfrage alle anderen Kunden am gleichen Anschluss sperren."""
+  ip = fremde_ip()
+  stoerer, nachbar = neuer_kunde(url, ip), neuer_kunde(url, ip)
+  for kunde in (stoerer, nachbar):
+    assert support_anfrage(kunde, 'Anfrage', angemeldet=True) == 201
+  volle, andere = (k('support/tickets.php')[1]['tickets'][0]['ticket_id'] for k in (stoerer, nachbar))
+  antworten = [support_antwort(stoerer, volle) for _ in range(SUPPORT_MAX_ANTWORTEN_PRO_ANSCHLUSS)]
+  frei = SUPPORT_MAX_MESSAGES - 1  # die erste Nachricht kam mit der Anfrage
+  assert antworten == [200] * frei + [400] * (len(antworten) - frei), antworten
+  assert support_antwort(nachbar, andere) == 200, 'abgelehnte Antworten sperren den Nachbarn'
+
+
 def test_sql_editor_nur_ein_call(url, browser):
   """SQL-Editor: nur genau ein CALL einer sp_-Prozedur, Werte nur über Platzhalter."""
   if not ADMIN_EMAIL:
