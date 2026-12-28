@@ -1,7 +1,7 @@
 # Tierfutter-Shop – Verlauf
 
 ## 28.12.2026 (2) – Grenze für Support-Antworten
-Quang: „support anworten begrenzen auch einbauen wenn du es wirklich nötig findest.“ Eingebaut, weil viele Konten sonst rund 2500 Nachrichten in 15 Minuten schreiben könnten: höchstens 200 Antworten pro Anschluss in 15 Minuten. sicherheits-pruefer: abgelehnte Antworten zählen nicht mit; clean-code: gemeinsamer Meldungstext. 272 Tests grün. Upload-Ordner `2026-12-28-support-antworten`. Datenbank-Passwort hat Quang geändert.
+Quang: „support anworten begrenzen auch einbauen wenn du es wirklich nötig findest.“ Eingebaut, weil viele Konten sonst rund 2500 Nachrichten in 15 Minuten schreiben könnten: höchstens 200 Antworten pro Anschluss in 15 Minuten. sicherheits-pruefer: abgelehnte Antworten zählen nicht mit; clean-code: gemeinsamer Meldungstext. 272 Tests grün. Am selben Tag mit FileZilla hochgeladen (Ordner `2026-12-28-support-antworten`, Quang: „Ja“). Datenbank-Passwort hat Quang geändert.
 
 ## 28.12.2026 – Neugestaltung ist online
 Quang (unterwegs): „bitte benutze die Maus und das Desktop um die nötige Datei hochzuladen“. Claude hat im offenen FileZilla alle 28 Dateien aus `2026-12-27-neugestaltung/www` nach `/www` übertragen (0 fehlgeschlagen). Die 2 SQL-Dateien hat Quang selbst in phpMyAdmin importiert: „es hat alles geklappt“. Ordner nach `3_schon-eingespielt/` verschoben.

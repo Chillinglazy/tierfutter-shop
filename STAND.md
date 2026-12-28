@@ -10,6 +10,7 @@ Stand: 28.12.2026
 - Online seit 26.12. (von Quang eingespielt und getestet): Abmeldung nach 30 Minuten Leerlauf, Wartungs-Vorschau an die Admin-Sitzung gebunden, Löschfristen auch ohne Login, Hosting-Absatz in der Datenschutzerklärung, `config.php` in Bausteine geteilt.
 - Online seit 26.12. (von Quang eingespielt und getestet, 45 Prozeduren, 18 Tabellen): „Passwort vergessen“ mit Link per E-Mail; Absender `tierfutter-shop@alwaysdata.net` (`MAIL_FROM` in der Server-`config.local.php`).
 - Online seit 28.12. (Dateien von Claude mit FileZilla hochgeladen, SQL von Quang importiert, „es hat alles geklappt“): Neugestaltung „ruhig & hochwertig“, Ergebnisse aus /alles-pruefen, neue Grenzen für Support und Registrierung, Admin-Zugang während der Wartung.
+- Online seit 28.12. (von Claude mit FileZilla hochgeladen, 3 Dateien, Grössen auf dem Server geprüft, Shop lädt Produkte): Grenze für Support-Antworten. Kein Update ausstehend.
 - Admin-Bereich (`admin.html`) mit Datenbankverwaltung, SQL-Editor (nur `CALL sp_…`) und Support. Admins: Quang, Aiyana, Dmitri.
 - Lokale Testwerkzeuge: PHP 8.3 portable in `C:\Users\qhuyn\tools\php83` (Details in CLAUDE.md).
 - Lokal: MySQL 8 + Workbench für die Datenbank; die Website läuft nur online.
@@ -21,7 +22,6 @@ Stand: 28.12.2026
 ## Offen
 ### Als Nächstes
 - [ ] **Quang entscheiden:** „Passwort vergessen“ auch während der Wartung direkt im Admin-Bereich (heute: Team-Mitglied oder FileZilla)?
-- [ ] **Hochladen:** `2026-12-28-support-antworten` (3 Dateien, kein SQL), danach Ordner nach `3_schon-eingespielt/`.
 - [ ] **Nutzer:** im Admin in `login_log` prüfen, ob Handy (Mobilfunk) und WLAN verschiedene IP-Adressen haben (sonst teilen sich alle Kunden die Grenzen pro IP).
 - [ ] **Nutzer (optional):** Website bei der Google Search Console anmelden und `sitemap.xml` einreichen (optional, beschleunigt das Finden).
 - [ ] Admin-Rollen bei alwaysdata setzt der Nutzer selbst im SQL-Editor der Website: `CALL sp_rolle_aendern(<user_id>, 'admin');` (Aiyana und Dmitri müssen sich zuerst im Shop registrieren).
