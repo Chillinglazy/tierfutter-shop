@@ -102,6 +102,8 @@ function support_cleanup(PDO $pdo): int {
 // customer_unread: Antwort vom Support → 1 (Zahl beim Kunden), Nachricht vom Kunden → 0 (er hat alles gesehen).
 // db_sperre: Zählen und Speichern pro Anfrage nacheinander, sonst kommen gleichzeitige Nachrichten an
 // SUPPORT_MAX_MESSAGES vorbei.
+// SPAM-GRENZE: Kunden-Nachrichten aller Konten eines Anschlusses zusammen (erreicht → 429). Erst nach der Prüfung auf
+// volle Anfragen: Abgelehnte Nachrichten zählen nicht, sonst sperrt ein Konto mit einer vollen Anfrage alle am Anschluss.
 function support_add_message(PDO $pdo, int $ticketId, int $userId, string $sender, string $text): void {
   $sperre = 'support-nachricht|' . $ticketId;
   if (!db_sperre($pdo, $sperre)) {
@@ -109,6 +111,9 @@ function support_add_message(PDO $pdo, int $ticketId, int $userId, string $sende
   }
   if (support_message_count($pdo, $ticketId) >= SUPPORT_MAX_MESSAGES) {
     json_response(['error' => 'Diese Anfrage hat schon sehr viele Nachrichten. Bitte eine neue Anfrage stellen.'], 400);
+  }
+  if ($sender === 'kunde') {
+    bremse_zaehlen('support-antwort-ip', ip_anschluss(), SUPPORT_MAX_ANTWORTEN_PRO_ANSCHLUSS, SUPPORT_ANTWORTEN_GESPERRT);
   }
   support_save_message($pdo, $ticketId, $userId, $sender, $text);
   db_sperre_freigeben($pdo, $sperre);
