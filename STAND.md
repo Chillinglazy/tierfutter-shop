@@ -22,7 +22,6 @@ Stand: 28.12.2026
 ## Offen
 ### Als Nächstes
 - [ ] **Quang entscheiden:** „Passwort vergessen“ auch während der Wartung direkt im Admin-Bereich (heute: Team-Mitglied oder FileZilla)?
-- [ ] **Nutzer:** im Admin in `login_log` prüfen, ob Handy (Mobilfunk) und WLAN verschiedene IP-Adressen haben (sonst teilen sich alle Kunden die Grenzen pro IP).
 - [ ] **Nutzer (optional):** Website bei der Google Search Console anmelden und `sitemap.xml` einreichen (optional, beschleunigt das Finden).
 - [ ] Admin-Rollen bei alwaysdata setzt der Nutzer selbst im SQL-Editor der Website: `CALL sp_rolle_aendern(<user_id>, 'admin');` (Aiyana und Dmitri müssen sich zuerst im Shop registrieren).
 
@@ -32,6 +31,7 @@ Stand: 28.12.2026
 - Prüfen, ob Bestellungen eine Mengen-Grenze pro Anschluss brauchen.
 
 ## Erledigt zuletzt (max. 10, älteres → verlauf.md)
+- ✅ 28.12. Online geprüft (Quang): Support-Nachricht senden und IP-Adressen in `login_log` (WLAN/Mobilfunk) erledigt, keine Probleme gemeldet.
 - ✅ 28.12. Support-Antworten: höchstens 200 pro Anschluss in 15 Min. (alle Konten zusammen); sicherheits-pruefer: abgelehnte Antworten auf volle Anfragen zählen nicht, sonst hätte ein Konto die Nachbarn gesperrt; clean-code: doppelter Meldungstext weg; 272 Tests grün.
 - ✅ 28.12. Datenbank-Passwort bei alwaysdata geändert (Quang).
 - ✅ 27.12. Wartung: abgemeldete Admins kommen wieder hinein (Link auf der Wartungsseite und im Anmeldefenster, Hinweis bei vergessenem Passwort); Abmelden geht auch in der Wartung; Zurück-Knopf zeigt nach dem Abmelden keine alten Konto-/Admin-Daten; Login-Meldung auch auf niedrigen Bildschirmen sichtbar. Geprüft von 4 Agenten; 268 Tests grün.
