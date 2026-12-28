@@ -1,5 +1,8 @@
 # Tierfutter-Shop – Verlauf
 
+## 28.12.2026 – Neugestaltung ist online
+Quang (unterwegs): „bitte benutze die Maus und das Desktop um die nötige Datei hochzuladen“. Claude hat im offenen FileZilla alle 28 Dateien aus `2026-12-27-neugestaltung/www` nach `/www` übertragen (0 fehlgeschlagen). Die 2 SQL-Dateien hat Quang selbst in phpMyAdmin importiert: „es hat alles geklappt“. Ordner nach `3_schon-eingespielt/` verschoben.
+
 ## 27.12.2026 (5) – Admin-Zugang während der Wartung
 Quang: „wenn ich die Wartung-funktion einschalte dann melde ich mich ab, kann ich danach nicht mehr rein auch mit admin Konto“. Ursache: Der Admin-Login ging nur über `/admin.html`, nirgends stand ein Hinweis. Jetzt Link auf der Wartungsseite und im Anmeldefenster. Prüfer: Abmelden in der Wartung möglich, Zurück-Knopf zeigt keine alten Daten, Admin-Abmelden meldet Fehler, E-Mail-Adresse bricht nicht mehr um. 268 Tests grün. Kommt mit dem Upload-Ordner `2026-12-27-neugestaltung`.
 
