@@ -446,7 +446,7 @@ def test_abgelehnte_antworten_sperren_nachbarn_nicht(url, browser):
   stoerer, nachbar = neuer_kunde(url, ip), neuer_kunde(url, ip)
   for kunde in (stoerer, nachbar):
     assert support_anfrage(kunde, 'Anfrage', angemeldet=True) == 201
-  volle, andere = (k('support/tickets.php')[1]['tickets'][0]['ticket_id'] for k in (stoerer, nachbar))
+  volle, andere = anfrage_nummern(stoerer)[0], anfrage_nummern(nachbar)[0]
   antworten = [support_antwort(stoerer, volle) for _ in range(SUPPORT_MAX_ANTWORTEN_PRO_ANSCHLUSS)]
   frei = SUPPORT_MAX_MESSAGES - 1  # die erste Nachricht kam mit der Anfrage
   assert antworten == [200] * frei + [400] * (len(antworten) - frei), antworten
