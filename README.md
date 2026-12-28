@@ -642,7 +642,7 @@ stellen" mit Kategorie, Betreff und Nachricht.
   möglich: angemeldet pro Konto, bei Gästen pro IP-Adresse (nur Gast-Anfragen
   zählen). So sperrt sich eine Schulklasse am gleichen Anschluss nicht aus. Gegen viele
   Wegwerf-Konten senden alle Konten eines Anschlusses zusammen höchstens 50 neue
-  Anfragen in 15 Minuten. "Meine Support-Anfragen" lädt höchstens 1000
+  Anfragen und 200 Antworten in 15 Minuten. "Meine Support-Anfragen" lädt höchstens 1000
   Nachrichten (Schutz vor Absturz). Die
   IP-Adresse wird nur bei Gästen gespeichert.
 - Admins öffnen in `admin.html` den Knopf "Support-Anfragen" (die Zahl zeigt die

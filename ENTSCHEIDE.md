@@ -26,4 +26,5 @@ Technische Entscheide zum Shop selbst (Warenkorb, Löschregeln, Zahlung …) ste
 | 26.12.2026 | „Passwort vergessen“ mit Einmal-Link per E-Mail (Ausnahme zu „keine E-Mails“ beim Support); Absender richtet Quang bei alwaysdata ein | so machen es echte Shops, Kunden helfen sich selbst |
 | 25.12.2026 | Upload-Paket geordnet: `1_naechstes-update/`, `2_neuinstallation/`, `3_schon-eingespielt/` | beim Hochladen sofort klar, was gilt |
 | 27.12.2026 | Support-Grenze (5 pro Stunde): Angemeldete zählen nur pro Konto, Gäste pro IP; dafür höchstens 50 neue Konten und 50 Support-Anfragen aller Konten pro Anschluss in 15 Minuten | eine Schulklasse am gleichen Anschluss soll sich nicht gegenseitig sperren; Schutz vor Absturz und Ausnutzung |
+| 28.12.2026 | Support-Antworten: höchstens 200 pro Anschluss in 15 Minuten, alle Konten zusammen | ohne Grenze könnten viele Konten die Datenbank mit Nachrichten füllen (Quang: einbauen, wenn nötig) |
 | 11.12.2026 | Projekt-Ordnung (STAND/ENTSCHEIDE/verlauf/archiv) nach Skill „projekt-start“; bestehende CLAUDE.md ergänzt statt ersetzt | effizient weiterarbeiten nach neuer Sitzung |
