@@ -26,6 +26,7 @@ REGISTRIERUNG_MAX_PRO_IP = 50    # gleich wie in api/konto/register.php (15 Minu
 SUPPORT_MAX_PER_HOUR = 5         # gleich wie in includes/support.php
 SUPPORT_MAX_PRO_ANSCHLUSS = 50   # gleich wie in includes/support.php (15 Minuten)
 SUPPORT_MAX_MESSAGES = 50        # gleich wie in includes/support.php (pro Anfrage)
+SUPPORT_MAX_ANTWORTEN_PRO_ANSCHLUSS = 200  # gleich wie in includes/support.php (15 Minuten)
 SUPPORT_LISTE_MAX_NACHRICHTEN = 1000  # gleich wie in includes/support.php und sp_support_meine
 SALVE_ANFRAGEN = 15              # gleichzeitige Support-Anfragen im Test
 SALVE_WARTEN_S = 3               # so lange brauchen die PHP-Prozesse, bis alle auf das letzte Byte warten
@@ -411,6 +412,27 @@ def test_support_grenze_viele_konten_ein_anschluss(url, browser):
   assert support_anfrage(neuer_kunde(url, ip), 'Anschluss zu viel', angemeldet=True) == 429, 'Grenze pro Anschluss fehlt'
   fremder = neuer_kunde(url, fremde_ip())
   assert support_anfrage(fremder, 'anderer Anschluss', angemeldet=True) == 201, 'anderer Anschluss gesperrt'
+
+
+def test_support_antworten_grenze_pro_anschluss(url, browser):
+  """Antworten: Alle Konten eines Anschlusses schreiben zusammen höchstens SUPPORT_MAX_ANTWORTEN_PRO_ANSCHLUSS
+  Nachrichten in 15 Minuten. Das zweite Konto dort ist mit gebremst, neue Anfragen und andere Anschlüsse nicht."""
+  ip = fremde_ip()
+  vielschreiber, nachbar, fremder = neuer_kunde(url, ip), neuer_kunde(url, ip), neuer_kunde(url, fremde_ip())
+  for nr in range(SUPPORT_MAX_PER_HOUR):
+    assert support_anfrage(vielschreiber, f'Verlauf {nr}', angemeldet=True) == 201
+  assert support_anfrage(nachbar, 'Nachbar', angemeldet=True) == 201, 'neue Anfrage des zweiten Kontos'
+  assert support_anfrage(fremder, 'Fremder', angemeldet=True) == 201
+  eigene = [t['ticket_id'] for t in vielschreiber('support/tickets.php')[1]['tickets']]
+  for nr in range(SUPPORT_MAX_ANTWORTEN_PRO_ANSCHLUSS):
+    status = support_antwort(vielschreiber, eigene[nr % len(eigene)])
+    assert status == 200, f'Antwort {nr + 1}: {status}'
+  ticket_id = nachbar('support/tickets.php')[1]['tickets'][0]['ticket_id']
+  status, antwort = nachbar('support/tickets.php', {'action': 'reply', 'ticket_id': ticket_id, 'message': 'zu viel'})
+  assert status == 429 and 'Minuten' in antwort['error'], f'Grenze pro Anschluss fehlt: {status}'
+  assert support_anfrage(nachbar, 'neue Anfrage', angemeldet=True) == 201, 'Antworten sperren neue Anfragen mit'
+  fremdes = fremder('support/tickets.php')[1]['tickets'][0]['ticket_id']
+  assert support_antwort(fremder, fremdes) == 200, 'anderer Anschluss gesperrt'
 
 
 def test_sql_editor_nur_ein_call(url, browser):

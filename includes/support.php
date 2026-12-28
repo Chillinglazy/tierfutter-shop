@@ -15,6 +15,11 @@ const SUPPORT_MAX_PRO_ANSCHLUSS = 50;
 const SUPPORT_ANSCHLUSS_GESPERRT = 'Von diesem Internet-Anschluss kamen gerade sehr viele Anfragen. '
   . 'Bitte in %d Minuten erneut versuchen oder schreib an die E-Mail-Adresse unten auf der Seite.';
 const SUPPORT_MAX_MESSAGES = 50;   // Nachrichten pro Anfrage
+// Antworten aller Konten eines Internet-Anschlusses zusammen, gleiches Zeitfenster. Ohne diese Grenze könnten
+// viele Konten ihre Anfragen gleichzeitig mit je SUPPORT_MAX_MESSAGES Nachrichten füllen.
+const SUPPORT_MAX_ANTWORTEN_PRO_ANSCHLUSS = 200;
+const SUPPORT_ANTWORTEN_GESPERRT = 'Von diesem Internet-Anschluss kamen gerade sehr viele Nachrichten. '
+  . 'Bitte in %d Minuten erneut versuchen oder schreib an die E-Mail-Adresse unten auf der Seite.';
 // SCHUTZ VOR ABSTURZ: „Meine Support-Anfragen“ liefert höchstens so viele Nachrichten, zuletzt geänderte Anfragen
 // zuerst. Ohne Grenze sprengte ein Konto mit rund 100 vollen Anfragen den Arbeitsspeicher von PHP. Normale Kunden
 // kommen nie so weit (wären 20 volle Anfragen). Gleiche Zahl in sp_support_meine (database/procedures.sql).

@@ -202,6 +202,8 @@ if ($action === 'reply') {
   if (!is_own_ticket($pdo, $userId, $ticketId)) {
     json_response(['error' => 'Diese Anfrage gibt es in deinem Konto nicht.'], 404);
   }
+  // SPAM-GRENZE: Antworten aller Konten eines Anschlusses zusammen (erreicht → 429)
+  bremse_zaehlen('support-antwort-ip', ip_anschluss(), SUPPORT_MAX_ANTWORTEN_PRO_ANSCHLUSS, SUPPORT_ANTWORTEN_GESPERRT);
   support_add_message($pdo, $ticketId, $userId, 'kunde', $message);
   send_tickets($pdo, $userId);
 }
